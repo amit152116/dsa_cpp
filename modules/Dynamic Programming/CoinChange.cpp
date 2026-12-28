@@ -1,3 +1,5 @@
+#include "utils/logger.hpp"
+
 #include <bits/stdc++.h>
 
 #include <ctime>
@@ -46,9 +48,9 @@ auto main() -> int {
     vector<int> arr(sum + 1, -1);
     int ans = min_coin(sum, coins, arr);
 
-    cout << ans << '\n';
+    print(ans);
 
-    cout << min_coin_tab(sum, coins) << '\n';
+    print(min_coin_tab(sum, coins));
 
     return 0;
 }

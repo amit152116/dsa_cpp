@@ -1,3 +1,5 @@
+#include "utils/logger.hpp"
+
 #include <bits/stdc++.h>
 #define FAST                          \
     ios_base::sync_with_stdio(false); \
@@ -78,7 +80,7 @@ auto main() -> int {
         level++;
     }
     if (reach) {
-        cout << "Steps :" << level << '\n';
+        print("Steps :", level);
         vector<pair<int, int>> st;
         st.emplace_back(dx, dy);
 
@@ -96,21 +98,21 @@ auto main() -> int {
             int x = i.first;
             int y = i.second;
             if (row != x) {
-                cout << '\n';
+                print();
                 row = x;
                 col = 0;
             }
             int diff = y - col;
             col = y;
             while (diff > 0) {
-                cout << "\t";
+                put('\t');
                 diff--;
             }
-            printf("(%d,%d)", x, y);
+            printfmt("({},{})", x, y);
         }
 
     } else {
-        cout << "Not possible" << '\n';
+        print("Not possible");
     }
 
     // for(auto i: parent){

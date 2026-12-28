@@ -1,3 +1,5 @@
+#include "utils/logger.hpp"
+
 #include <bits/stdc++.h>
 
 using namespace std;
@@ -69,7 +71,7 @@ auto max_sum_tab(vector<int> arr, int n) -> int {
             my::g_count++;
         }
     }
-    cout << "No. of loops :" << my::g_count << '\n';
+    print("No. of loops :", my::g_count);
     return max(dp[n - 1], dp[n - 2]);
 }
 
@@ -86,7 +88,7 @@ auto max_sum_tab2(vector<int> arr, int n) -> int {
 
         my::g_count++;
     }
-    cout << "No. of loops :" << my::g_count << '\n';
+    print("No. of loops :", my::g_count);
     return dp[n - 1];
 }
 
@@ -96,27 +98,27 @@ auto main() -> int {
                         105, 76, 70,  60, 125, 98, 73, 120, 55,
                         80,  69, 115, 67, 78,  96, 89, 106};
     int ans = max_sum(arr, 0, arr.size());
-    cout << ans << '\n';
-    cout << "no. of recursion call : " << my::g_count << '\n';
+    print(ans);
+    print("no. of recursion call :", my::g_count);
 
     my::g_count = 0;
 
     // -------------------------
     vector<int> dp = vector(arr.size(), -1);
 
-    cout << max_sum_memo(arr, 0, arr.size(), dp) << '\n';
-    cout << "no. of recursion call : " << my::g_count << '\n';
+    print(max_sum_memo(arr, 0, arr.size(), dp));
+    print("no. of recursion call :", my::g_count);
 
     my::g_count = 0;
 
     vector<int> dp2 = vector(arr.size(), -1);
 
-    cout << max_sum2(arr, arr.size() - 1, dp2) << '\n';
-    cout << "no. of recursion call : " << my::g_count << '\n';
+    print(max_sum2(arr, arr.size() - 1, dp2));
+    print("no. of recursion call :", my::g_count);
 
-    cout << max_sum_tab(arr, arr.size()) << '\n';
+    print(max_sum_tab(arr, arr.size()));
 
-    cout << max_sum_tab2(arr, arr.size()) << '\n';
+    print(max_sum_tab2(arr, arr.size()));
 
     return 0;
 }

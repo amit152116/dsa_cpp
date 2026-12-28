@@ -1,3 +1,5 @@
+#include "utils/logger.hpp"
+
 #include <bits/stdc++.h>
 
 #define FAST                          \
@@ -73,7 +75,7 @@ auto prims_mst(int n = 9) -> int {
         visit[u] = true;
         cost += w;
         int v = parent[u];
-        cout << v << ' ' << u << '\n';
+        print(v, u);
         st.erase(x);
         for (auto i : g_graph[u]) {
             int child = i.first;
@@ -88,7 +90,7 @@ auto prims_mst(int n = 9) -> int {
         }
     }
 
-    cout << "Cost of MST : " << cost << '\n';
+    print("Cost of MST :", cost);
     return cost;
 }
 

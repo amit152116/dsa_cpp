@@ -1,7 +1,7 @@
 #include "utils/check.hpp"
+#include "utils/logger.hpp"
 #include "utils/randomNumbers.hpp"
 
-#include <iostream>
 #include <vector>
 
 using namespace std;
@@ -55,15 +55,15 @@ void merge_sort(vector<int>& arr, int start, int end) {
 auto main() -> int {
     int n = 1000;
     auto arr = generate_random_nums(n, 42, 1000);
-    cout << "Size : " << n << '\n';
+    print("Size :", n);
     int start = 0;
     int end = n - 1;
     merge_sort(arr, start, end);
 
     for (int i = 0; i < n; i++) {
-        cout << arr[i] << " ";
+        put(arr[i], ' ');
     }
-    cout << '\n' << "No. of swaps : " << g_swaps;
+    print("\nNo. of swaps :", g_swaps);
 
     auto sort_all = [](vector<int>& nums) {
         merge_sort(nums, 0, static_cast<int>(nums.size()) - 1);

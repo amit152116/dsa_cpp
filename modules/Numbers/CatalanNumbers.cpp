@@ -1,3 +1,5 @@
+#include "utils/logger.hpp"
+
 #include <bits/stdc++.h>
 #define FAST                          \
     ios_base::sync_with_stdio(false); \
@@ -21,14 +23,14 @@ auto catalan2(int n) -> int {
         for (int j = 0; j < i; j++) {
             ans[i] += ans[j] * ans[i - j - 1];
         }
-        cout << ans[i] << '\n';
+        print(ans[i]);
     }
     return ans[n];
 }
 
 auto main() -> int {
     int n = 15;
-    cout << catalan(n) << '\n';
+    print(catalan(n));
     catalan2(n);
     return 0;
 }

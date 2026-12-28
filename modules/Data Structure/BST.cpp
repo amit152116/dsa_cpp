@@ -1,3 +1,4 @@
+#include "utils/logger.hpp"
 #include "utils/tree.hpp"
 
 #include <bits/stdc++.h>
@@ -215,12 +216,12 @@ auto main() -> int {
     root = build_tree_sorted(sorted, 0, sorted.size() - 1);
     display(root);
 
-    cout << "Is Tree is valid BST? " << is_valid_bst(root) << '\n';
+    print("Is Tree is valid BST?", is_valid_bst(root));
 
     vector<Node*> trees = generate_bst(1, 7);
     for (auto* i : trees) {
         display(i);
-        cout << '\n' << '\n' << '\n';
+        print();
     }
 
     delete_tree(tree);

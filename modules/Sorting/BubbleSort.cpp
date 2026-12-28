@@ -1,7 +1,7 @@
 #include "utils/check.hpp"
+#include "utils/logger.hpp"
 #include "utils/randomNumbers.hpp"
 
-#include <iostream>
 #include <vector>
 
 using namespace std;
@@ -31,10 +31,10 @@ auto main() -> int {
     int n = 1000;
     auto arr = generate_random_nums(n, 42, 1000);
     int count = bubble_sort(arr);
-    cout << "No of swaps required : " << count << '\n';
+    print("No of swaps required :", count);
     for (int i = 0; i < n; i++) {
-        if (i % 5 == 0) { cout << '\n'; }
-        cout << arr[i] << "\t";
+        if (i % 5 == 0) { print(); }
+        put(arr[i], '\t');
     }
     return sorts_correctly(bubble_sort) ? 0 : 1;
 }

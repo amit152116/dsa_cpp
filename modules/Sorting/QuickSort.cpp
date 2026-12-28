@@ -1,4 +1,5 @@
 #include "utils/check.hpp"
+#include "utils/logger.hpp"
 
 #include <bits/stdc++.h>
 using namespace std;
@@ -42,13 +43,13 @@ auto main() -> int {
         409, 208, 493, 100, 424, 421, 329, 103, 76,  87,  291, 178, 317,
         221, 412, 360, 259, 90,  147, 447, 149, 153};
     int end = arr.size() - 1;
-    cout << "Size : " << end + 1 << '\n';
+    print("Size :", end + 1);
     int start = 0;
     quick_sort(arr, start, end);
     for (auto i : arr) {
-        cout << i << ' ';
+        put(i, ' ');
     }
-    cout << '\n' << "No.of swaps : " << g_swaps << '\n';
+    print("\nNo.of swaps :", g_swaps);
 
     auto sort_all = [](vector<int>& nums) {
         quick_sort(nums, 0, static_cast<int>(nums.size()) - 1);

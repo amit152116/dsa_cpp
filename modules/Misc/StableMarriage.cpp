@@ -1,4 +1,4 @@
-#include <fmt/format.h>
+#include "utils/logger.hpp"
 
 #include <queue>
 #include <unordered_map>
@@ -60,14 +60,14 @@ static void stable_marriage(std::vector<std::vector<int>> men_preferences,
         }
     }
 
-    fmt::print("\nStable Marriage Pairing: \n");
+    print("\nStable Marriage Pairing:");
     for (auto it : mens_pairing) {
-        fmt::print("M{}: W{}\n", it.first, it.second);
+        printfmt("M{}: W{}\n", it.first, it.second);
     }
 
-    fmt::print("\nStable Marriage Pairing: \n");
+    print("\nStable Marriage Pairing:");
     for (auto it : womens_pairing) {
-        fmt::print("W{}: M{}\n", it.first, it.second);
+        printfmt("W{}: M{}\n", it.first, it.second);
     }
 }
 
@@ -89,22 +89,22 @@ auto main(int /*argc*/, char* /*argv*/[]) -> int {
     };
 
     // Just print them to verify
-    fmt::print("Men's Preferences\n");
+    print("Men's Preferences");
     for (size_t i = 0; i < men_preferences.size(); ++i) {
-        fmt::print("M{}: ", i + 1);
+        printfmt("M{}: ", i + 1);
         for (int w : men_preferences[i]) {
-            fmt::print("W{} ", w);
+            printfmt("W{} ", w);
         }
-        fmt::print("\n");
+        print();
     }
 
-    fmt::print("Women's Preferences\n");
+    print("Women's Preferences");
     for (size_t i = 0; i < women_preferences.size(); ++i) {
-        fmt::print("W{}: ", i + 1);
+        printfmt("W{}: ", i + 1);
         for (int m : women_preferences[i]) {
-            fmt::print("M{} ", m);
+            printfmt("M{} ", m);
         }
-        fmt::print("\n");
+        print();
     }
 
     stable_marriage(men_preferences, women_preferences);

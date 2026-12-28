@@ -1,3 +1,5 @@
+#include "utils/logger.hpp"
+
 #include <bits/stdc++.h>
 #define FAST                          \
     ios_base::sync_with_stdio(false); \
@@ -22,7 +24,7 @@ auto main() -> int {
     arr[2] = 2;
     arr[3] = 3;
     // Recursive Approach
-    cout << min_square(x, arr) << '\n';
+    print(min_square(x, arr));
 
     // Iterative Approach
     for (int i = 0; i * i <= x; i++) {
@@ -30,7 +32,7 @@ auto main() -> int {
             arr[i * i + j] = min(arr[i * i + j], 1 + arr[j]);
         }
     }
-    cout << arr[x] << '\n';
+    print(arr[x]);
 
     return 0;
 }

@@ -1,3 +1,5 @@
+#include "utils/logger.hpp"
+
 #include <bits/stdc++.h>
 
 using namespace std;
@@ -27,7 +29,7 @@ void delete_trie(TrieNode* p_root) {
 void dfs(TrieNode* p_root) {
     if (!p_root) { return; }
 
-    printf("%c %d\n", p_root->data, p_root->is_terminal);
+    print(p_root->data, p_root->is_terminal ? 1 : 0);
 
     for (auto& i : p_root->children) {
         dfs(i);
@@ -79,14 +81,14 @@ auto main() -> int {
     insert(root, "akhilesh");
     dfs(root);
 
-    cout << search(root, "ajay");
-    cout << search(root, "amit");
-    cout << search(root, "kumar");
-    cout << search(root, "akhilesh");
+    print(search(root, "ajay"));
+    print(search(root, "amit"));
+    print(search(root, "kumar"));
+    print(search(root, "akhilesh"));
 
     delete_word(root, "akhil");
 
-    cout << search(root, "akhil");
+    print(search(root, "akhil"));
 
     delete_trie(root);
     return 0;

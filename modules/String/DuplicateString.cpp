@@ -1,4 +1,5 @@
 #include "utils/check.hpp"
+#include "utils/logger.hpp"
 
 #include <bits/stdc++.h>
 
@@ -64,7 +65,7 @@ auto main() -> int {
                           "amit",       "vikas", "ankit", "nikhil",
                           "anki",       "nikhl", "akhil", "jay"};
     for (const auto& group : group_duplicates(arr)) {
-        cout << arr[group[0]] << " x" << group.size() << '\n';
+        print(arr[group[0]], "x", group.size());
     }
 
     self_check();

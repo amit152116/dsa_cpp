@@ -1,4 +1,5 @@
 #include "utils/check.hpp"
+#include "utils/logger.hpp"
 
 #include <bits/stdc++.h>
 
@@ -69,8 +70,8 @@ void self_check() {
 auto main() -> int {
     URLShortner shortner;
     string short_url = shortner.encoding("https://example.com/some/long/path");
-    cout << short_url << '\n';
-    cout << shortner.decoding(short_url) << '\n';
+    print(short_url);
+    print(shortner.decoding(short_url));
 
     self_check();
     return check_result();

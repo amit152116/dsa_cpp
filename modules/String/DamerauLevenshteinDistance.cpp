@@ -1,8 +1,7 @@
 #include "utils/check.hpp"
+#include "utils/logger.hpp"
 
 #include <bits/stdc++.h>
-#include <fmt/format.h>
-#include <fmt/ranges.h>
 
 #include <algorithm>
 
@@ -84,26 +83,26 @@ void print_dp(const std::string& a, const std::string& b, int distance) {
     n = b.size();
 
     // Print top header
-    fmt::print("\n    {:>3}", " ");  // top-left empty space
+    printfmt("\n    {:>3}", " ");  // top-left empty space
     for (char c : b) {
-        fmt::print("{:>3}", c);
+        printfmt("{:>3}", c);
     }
-    fmt::print("\n");
+    print();
 
     // Print rows
     for (int i = 0; i <= m; i++) {
         if (i == 0) {
-            fmt::print("{:>3} ", " ");  // top-left empty corner
+            printfmt("{:>3} ", " ");  // top-left empty corner
         } else {
-            fmt::print("{:>3} ", a[i - 1]);  // left header
+            printfmt("{:>3} ", a[i - 1]);  // left header
         }
 
         for (int j = 0; j <= n; j++) {
-            fmt::print("{:>3}", g_dp[i][j]);
+            printfmt("{:>3}", g_dp[i][j]);
         }
-        fmt::print("\n");
+        print();
     }
-    fmt::print("\nLevenshtein distance: {}\n\n", distance);
+    printfmt("\nLevenshtein distance: {}\n\n", distance);
 }
 
 void self_check() {

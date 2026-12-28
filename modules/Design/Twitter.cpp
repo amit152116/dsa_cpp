@@ -1,4 +1,5 @@
-#include <iostream>
+#include "utils/logger.hpp"
+
 #include <memory>
 #include <unordered_map>
 #include <unordered_set>
@@ -15,7 +16,7 @@ class Twitter {
 
         Tweet(int id, string msg) : tweet_id(id), msg(std::move(msg)) {}
 
-        void print() const { cout << tweet_id << " -> " << msg << '\n'; }
+        void print() const { ::print(tweet_id, "->", msg); }
     };
 
     unordered_map<int, unordered_set<int>> users_;

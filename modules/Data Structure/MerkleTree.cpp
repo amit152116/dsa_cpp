@@ -1,3 +1,5 @@
+#include "utils/logger.hpp"
+
 #include <bits/stdc++.h>
 #define FAST                          \
     ios_base::sync_with_stdio(false); \
@@ -66,11 +68,14 @@ class TrieNode {
 auto main() -> int {
     auto* left = new TrieNode(3968306);
 
-    cout << left->val << '\n' << left->curr_hash << '\n';
+    print(left->val);
+    print(left->curr_hash);
     auto* right = new TrieNode(10);
-    cout << right->val << '\n' << right->curr_hash << '\n';
+    print(right->val);
+    print(right->curr_hash);
     auto* root = new TrieNode(11, left, right);
-    cout << root->val << '\n' << root->curr_hash << '\n';
+    print(root->val);
+    print(root->curr_hash);
     delete root;
     return 0;
 }

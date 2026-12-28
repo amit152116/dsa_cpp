@@ -1,14 +1,15 @@
+#include "utils/logger.hpp"
+
 #include <cmath>
-#include <iostream>
 #include <vector>
 using namespace std;
 
 void print_bits(int no) {
     while (no) {
-        cout << no % 2;
+        put(no % 2);
         no = no >> 1;
     }
-    cout << '\n';
+    print();
 }
 
 auto rightmost_bit(int no) -> int { return log2(no & -no); }
@@ -28,6 +29,6 @@ auto main() -> int {
     int and_bit = number & number2;
     print_bits(and_bit);
 
-    cout << ans << ' ' << and_bit << '\n';
+    print(ans, and_bit);
     return 0;
 }

@@ -1,4 +1,5 @@
 #include "utils/check.hpp"
+#include "utils/logger.hpp"
 
 #include <bits/stdc++.h>
 #define FAST                          \
@@ -61,7 +62,7 @@ auto main() -> int {
         400, 407, 409, 409, 412, 412, 421, 422, 424, 434, 438, 447, 466,
         471, 473, 476, 482, 489, 491, 492, 493, 494};
     int target = 197;
-    cout << findpos(arr, target) << '\n';
+    print(findpos(arr, target));
 
     self_check();
     return check_result();

@@ -1,3 +1,5 @@
+#include "utils/logger.hpp"
+
 #include <bits/stdc++.h>
 #define FAST                          \
     ios_base::sync_with_stdio(false); \
@@ -9,7 +11,7 @@ auto main() -> int {
     // To check if given no is power of 2
     int n = 256;
 
-    if ((n & n - 1) == 0) { cout << "Given no is power of 2 "; }
+    if ((n & n - 1) == 0) { print("Given no is power of 2"); }
 
     // All Possible Subset from Set using Bit manipulation
 
@@ -18,9 +20,9 @@ auto main() -> int {
 
     for (int i = 0; i < 1 << n; i++) {
         for (int j = 0; j < n; j++) {
-            if (i & (1 << j)) { cout << arr[j] << ' '; }
+            if (i & (1 << j)) { put(arr[j], ' '); }
         }
-        cout << '\n';
+        print();
     }
 
     // Find single unique element in k times repeating element
@@ -36,6 +38,6 @@ auto main() -> int {
         }
         if (bits % 3) { no += 1 << i; }
     }
-    cout << no << '\n';
+    print(no);
     return 0;
 }

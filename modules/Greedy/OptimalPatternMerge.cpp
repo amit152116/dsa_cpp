@@ -1,3 +1,5 @@
+#include "utils/logger.hpp"
+
 #include <bits/stdc++.h>
 #define FAST                          \
     ios_base::sync_with_stdio(false); \
@@ -23,7 +25,7 @@ auto main() -> int {
         sum += time;
         st.push(time);
     }
-    cout << sum << '\n';
-    cout << time << '\n';
+    print(sum);
+    print(time);
     return 0;
 }

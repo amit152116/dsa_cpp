@@ -1,4 +1,5 @@
 #include "../Data Structure/DisjointSet.hpp"
+#include "utils/logger.hpp"
 
 #include <bits/stdc++.h>
 #define FAST                          \
@@ -37,7 +38,7 @@ using namespace std;
  */
 void bfs(GRAPH graph, int item = 0) {
     FAST;
-    cout << '\n' << " BFS :";
+    put("\n BFS :");
     VISIT visited;
     queue<int> st;
     st.push(item);
@@ -45,7 +46,7 @@ void bfs(GRAPH graph, int item = 0) {
     while (!st.empty()) {
         int i = st.front();
         st.pop();
-        cout << i << ' ';
+        put(i, ' ');
         for (auto j : graph[i]) {
             if (!visited[j]) {
                 visited[j] = true;
@@ -88,7 +89,7 @@ void bfs(GRAPH graph, int item = 0) {
  *   - Iterates all vertices to handle disconnected graphs.
  */
 void dfs(GRAPH graph, VISIT& visited, int item = 0) {
-    cout << item << ' ';
+    put(item, ' ');
     visited[item] = true;
     for (auto i : graph[item]) {
         if (!visited[i]) { dfs(graph, visited, i); }
@@ -191,29 +192,29 @@ auto main() -> int {
         graph[x].insert(y);
         graph[y].insert(x);
     }
-    cout << '\n' << "Graph 1 : " << '\n';
+    print("\nGraph 1 :");
     for (const auto& i : graph) {
-        cout << i.first << "-> ";
+        put(i.first, "-> ");
         for (auto j : i.second) {
-            cout << j << ' ';
+            put(j, ' ');
         }
-        cout << '\n';
+        print();
     }
 
     auto matrix = adjacency_matrix(m, arr1);
 
     for (const auto& i : matrix) {
         for (auto j : i) {
-            cout << j << ' ';
+            put(j, ' ');
         }
-        cout << '\n';
+        print();
     }
 
     bfs(graph);
-    cout << '\n' << " DFS :";
+    put("\n DFS :");
     VISIT visit1;
     dfs(graph, visit1);
-    cout << '\n';
+    print();
 
     // ----------------------    Cycle detection Using Disjoint Sets
     // ------------------
@@ -232,9 +233,9 @@ auto main() -> int {
         disjoint_set.union_sets(u, v);
     }
     if (cycle) {
-        cout << " Cycle detected" << '\n';
+        print(" Cycle detected");
     } else {
-        cout << " No Cycle detected" << '\n';
+        print(" No Cycle detected");
     }
 
     vector<int> arr;
@@ -242,27 +243,27 @@ auto main() -> int {
     for (int i = 0; i < n; i++) {
         if (!visit1[i]) { arr.push_back(connected_graph(graph, visit1, i)); }
     }
-    cout << " Connected Part :";
+    put(" Connected Part :");
     for (auto i : arr) {
-        cout << i << ' ';
+        put(i, ' ');
     }
-    cout << '\n';
+    print();
 
     vector<int> set(n, -1);
     visit1.clear();
     for (int i = 0; i < n; i++) {
         if (!visit1[i]) {
             if (!is_bipartite_graph(graph, visit1, i, set, 0)) {
-                cout << "Graph is not Bipartite" << '\n';
+                print("Graph is not Bipartite");
                 break;
             }
         }
     }
-    cout << " Color of Graph :";
+    put(" Color of Graph :");
     for (auto i : set) {
-        cout << i << ' ';
+        put(i, ' ');
     }
-    cout << '\n';
+    print();
 
     // ------------------        Graph 2      -----------------------
 
@@ -295,24 +296,24 @@ auto main() -> int {
         graph[x].insert(y);
         graph[y].insert(x);
     }
-    cout << '\n' << "Graph 2 : " << '\n';
+    print("\nGraph 2 :");
     for (const auto& i : graph) {
-        cout << i.first << "-> ";
+        put(i.first, "-> ");
         for (auto j : i.second) {
-            cout << j << ' ';
+            put(j, ' ');
         }
-        cout << '\n';
+        print();
     }
 
     bfs(graph);
-    cout << '\n' << " DFS :";
+    put("\n DFS :");
     VISIT visit2;
     dfs(graph, visit2);
-    cout << '\n';
+    print();
     visit2.clear();
     for (int i = 0; i < n; i++) {
         if (!visit2[i] && cycle_detect(graph, visit2, i, -1)) {
-            cout << "Cycle Detected " << '\n';
+            print("Cycle Detected");
             break;
         }
     }
@@ -321,7 +322,7 @@ auto main() -> int {
     visit2.clear();
     for (int i = 0; i < n; i++) {
         if (!visit2[i] && !is_bipartite_graph(graph, visit2, i, color_set, 0)) {
-            cout << "Not Bipartite Graph" << '\n';
+            print("Not Bipartite Graph");
             break;
         }
     }
@@ -353,18 +354,18 @@ auto main() -> int {
         graph[x].insert(y);
         graph[y].insert(x);
     }
-    cout << '\n' << "Graph 3 : " << '\n';
+    print("\nGraph 3 :");
     for (const auto& i : graph) {
-        cout << i.first << "-> ";
+        put(i.first, "-> ");
         for (auto j : i.second) {
-            cout << j << ' ';
+            put(j, ' ');
         }
-        cout << '\n';
+        print();
     }
     visit2.clear();
     for (int i = 0; i < n; i++) {
         if (!visit2[i] && cycle_detect(graph, visit2, i, -1)) {
-            cout << "Cycle Detected " << '\n';
+            print("Cycle Detected");
             break;
         }
     }

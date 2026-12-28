@@ -1,3 +1,5 @@
+#include "utils/logger.hpp"
+
 #include <bits/stdc++.h>
 #define FAST                          \
     ios_base::sync_with_stdio(false); \
@@ -25,7 +27,7 @@ auto long_multiplication(string a, string b) -> string {
     for (i; i < size; i++) {
         ans += result[i] + '0';
     }
-    cout << '\n';
+    print();
     return ans;
 }
 
@@ -40,11 +42,11 @@ auto main() -> int {
         b = long_multiplication(a, b);
         count++;
         string c = b.substr(b.size() - len, len);
-        cout << c << '\n';
+        print(c);
         if (c == a) { break; }
     }
 
-    cout << "Count : " << count << '\n';
+    print("Count :", count);
 
     return 0;
 }

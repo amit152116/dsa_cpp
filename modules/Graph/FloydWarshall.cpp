@@ -1,3 +1,5 @@
+#include "utils/logger.hpp"
+
 #include <bits/stdc++.h>
 using namespace std;
 
@@ -73,14 +75,14 @@ void floyd_warshall(const vector<vector<int>>& graph) {
         }
     }
 
-    if (cycle) { cout << "Negative Cycle present." << '\n'; }
+    if (cycle) { print("Negative Cycle present."); }
 
     // Print distance matrix
     for (const auto& row : dist) {
         for (auto val : row) {
-            cout << val << ' ';
+            put(val, ' ');
         }
-        cout << '\n';
+        print();
     }
 }
 

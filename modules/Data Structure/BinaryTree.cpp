@@ -1,3 +1,4 @@
+#include "utils/logger.hpp"
 #include "utils/tree.hpp"
 
 #include <bits/stdc++.h>
@@ -75,7 +76,7 @@ void level_order_traversal(Node* p_root, vector<int>& arr) {
         }
         level++;
     }
-    cout << "Levels: " << level << '\n';
+    print("Levels:", level);
 }
 
 // -----------------------------    Build Tree using Inorder and Preorder
@@ -226,7 +227,7 @@ void top_view(Node* p_root) {
         if (p_root->right) { q.emplace(p_root->right, view_idx + 1); }
     }
     for (auto i : mp) {
-        cout << i.second << ' ';
+        put(i.second, ' ');
     }
 }
 
@@ -247,7 +248,7 @@ void bottom_view(Node* p_root) {
         if (p_root->right) { q.emplace(p_root->right, view_idx + 1); }
     }
     for (auto i : mp) {
-        cout << i.second << ' ';
+        put(i.second, ' ');
     }
 }
 
@@ -351,51 +352,51 @@ auto main() -> int {
 
     vector<int> preorder;
     pre_order_traversal(root, preorder);
-    cout << "PreOrder Traversal : ";
+    put("PreOrder Traversal : ");
     for (auto i : preorder) {
-        cout << i << " -> ";
+        put(i, " -> ");
     }
-    cout << '\n';
+    print();
 
     vector<int> inorder;
     in_order_traversal(root, inorder);
-    cout << "Inorder Traversal : ";
+    put("Inorder Traversal : ");
     for (auto i : inorder) {
-        cout << i << " -> ";
+        put(i, " -> ");
     }
-    cout << '\n';
+    print();
 
     Node* tree = build_tree_pre_order(preorder, inorder, 0, inorder.size() - 1);
     vector<int> arr;
     level_order_traversal(tree, arr);
     for (auto i : arr) {
-        cout << i << ',';
+        put(i, ',');
     }
-    cout << '\n' << "No. of nodes " << count_nodes(tree) << '\n';
-    cout << "Sum of Nodes " << sum_nodes(tree) << '\n';
-    cout << "Height of Tree " << tree_height(tree) << '\n';
-    cout << "Diameter of Tree " << tree_diameter(tree) << '\n';
+    print("\nNo. of nodes", count_nodes(tree));
+    print("Sum of Nodes", sum_nodes(tree));
+    print("Height of Tree", tree_height(tree));
+    print("Diameter of Tree", tree_diameter(tree));
     int height = 0;
-    cout << "Diameter of tree " << tree_diameter(tree, height) << '\n';
+    print("Diameter of tree", tree_diameter(tree, height));
     display(root);
     sum_replacement(root);
     display(root);
     height = 0;
-    cout << is_balanced(root, height) << '\n';
+    print(is_balanced(root, height));
 
-    cout << dist_nodes(root, 11, 6) << '\n' << '\n';
+    print(dist_nodes(root, 11, 6));
 
-    cout << "Top view of Binary Tree: ";
+    put("Top view of Binary Tree: ");
     top_view(root);
-    cout << '\n';
-    cout << "Bottom view of Binary Tree: ";
+    print();
+    put("Bottom view of Binary Tree: ");
     bottom_view(root);
-    cout << '\n';
+    print();
 
-    cout << "MAX Path Sum : ";
+    put("MAX Path Sum : ");
     int max = INT_MIN;
     max_path_sum(root, max);
-    cout << max << '\n';
+    print(max);
 
     delete_tree(root);
     delete_tree(tree);

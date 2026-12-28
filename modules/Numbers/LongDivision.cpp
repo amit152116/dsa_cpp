@@ -1,3 +1,5 @@
+#include "utils/logger.hpp"
+
 #include <bits/stdc++.h>
 #define FAST                          \
     ios_base::sync_with_stdio(false); \
@@ -22,7 +24,7 @@ auto main() -> int {
         }
     }
     temp = temp % divisor;
-    cout << temp << '\n';
-    cout << ans << '\n';
+    print(temp);
+    print(ans);
     return 0;
 }

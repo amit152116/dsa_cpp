@@ -1,4 +1,5 @@
 #include "utils/check.hpp"
+#include "utils/logger.hpp"
 
 #include <bits/stdc++.h>
 #define FAST                          \
@@ -80,7 +81,7 @@ auto main() -> int {
     string text = "geeksforgeeks";
     string pattern = "geeks";
     for (size_t i : rabin_karp(text, pattern)) {
-        cout << i << "->" << i + pattern.size() << '\n';
+        print(i, "->", i + pattern.size());
     }
 
     self_check();

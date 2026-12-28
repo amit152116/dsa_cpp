@@ -1,4 +1,5 @@
 #include "utils/check.hpp"
+#include "utils/logger.hpp"
 
 #include <bits/stdc++.h>
 #define FAST                          \
@@ -86,9 +87,9 @@ auto main() -> int {
     vector<int> arr = {-2, 1, -3, 4, -1, 2, 1, -5, 4};
 
     int n = arr.size();
-    cout << "Max Sum Subarray" << kadane(arr, n) << '\n' << '\n';
+    print("Max Sum Subarray", kadane(arr, n));
 
-    cout << "MAX Circular Sum Subarray " << circular_kadane(arr, n) << '\n';
+    print("MAX Circular Sum Subarray", circular_kadane(arr, n));
 
     self_check();
     return check_result();

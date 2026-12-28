@@ -1,3 +1,5 @@
+#include "utils/logger.hpp"
+
 #include <bits/stdc++.h>
 #define FAST                          \
     ios_base::sync_with_stdio(false); \
@@ -21,13 +23,13 @@ auto main() -> int {
     while (!pq.empty()) {
         int start = pq.top().second;
         int end = pq.top().first;
-        cout << start << ' ' << end << '\n';
+        print(start, end);
         pq.pop();
         if (event <= start) {
             total++;
             event = end;
         }
     }
-    cout << total << '\n';
+    print(total);
     return 0;
 }

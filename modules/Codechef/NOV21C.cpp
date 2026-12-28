@@ -1,3 +1,5 @@
+#include "utils/logger.hpp"
+
 #include <bits/stdc++.h>
 using namespace std;
 
@@ -15,19 +17,19 @@ auto main() -> int {
         int k = 0;
         cin >> x >> y >> a >> b >> k;
         if (x == y && a == b) {
-            cout << "SAME PRICE" << '\n';
+            print("SAME PRICE");
             continue;
         }
         x += a * k;
         y += b * k;
         if (x > y) {
-            cout << "PETROL" << '\n';
+            print("PETROL");
 
         } else if (x < y) {
-            cout << "DIESEL" << '\n';
+            print("DIESEL");
             continue;
         } else {
-            cout << "SAME PRICE" << '\n';
+            print("SAME PRICE");
             continue;
         }
     }

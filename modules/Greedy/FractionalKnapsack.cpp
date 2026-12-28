@@ -1,3 +1,5 @@
+#include "utils/logger.hpp"
+
 #include <bits/stdc++.h>
 #define FAST                          \
     ios_base::sync_with_stdio(false); \
@@ -33,6 +35,6 @@ auto main() -> int {
             max_weight = 0;
         }
     }
-    cout << total << '\n';
+    print(total);
     return 0;
 }

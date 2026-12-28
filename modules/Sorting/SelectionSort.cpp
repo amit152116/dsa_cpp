@@ -1,4 +1,5 @@
 #include "utils/check.hpp"
+#include "utils/logger.hpp"
 #include "utils/randomNumbers.hpp"
 
 #include <bits/stdc++.h>
@@ -33,12 +34,12 @@ auto selection_sort(vector<int>& arr) -> int {
 auto main() -> int {
     int n = 1000;
     auto arr = generate_random_nums(n, 42, 1000);
-    cout << n << '\n';
+    print(n);
 
     int count = selection_sort(arr);
-    cout << "No of swaps required : " << count << '\n';
+    print("No of swaps required :", count);
     for (int i = 0; i < n; i++) {
-        cout << arr[i] << ",";
+        put(arr[i], ',');
     }
     return sorts_correctly(selection_sort) ? 0 : 1;
 }

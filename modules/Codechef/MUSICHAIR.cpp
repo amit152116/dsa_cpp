@@ -1,3 +1,5 @@
+#include "utils/logger.hpp"
+
 #include <bits/stdc++.h>
 using namespace std;
 
@@ -20,7 +22,7 @@ auto main() -> int {
             }
         }
 
-        cout << st.size() << '\n';
+        print(st.size());
     }
     return 0;
 }

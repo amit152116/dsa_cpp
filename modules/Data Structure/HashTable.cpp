@@ -1,4 +1,5 @@
-#include <iostream>
+#include "utils/logger.hpp"
+
 #include <vector>
 
 using namespace std;
@@ -83,7 +84,7 @@ class HashTable {
             hash_val = (hash_val + val * power) % capacity_;
             power = (power * prime) % capacity_;
         }
-        cout << hash_val << '\n';
+        print(hash_val);
         return hash_val;
     }
 };

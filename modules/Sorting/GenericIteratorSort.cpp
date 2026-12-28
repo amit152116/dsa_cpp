@@ -12,6 +12,7 @@
 // ============================================================================
 
 #include "utils/check.hpp"
+#include "utils/logger.hpp"
 
 #include <bits/stdc++.h>
 using namespace std;
@@ -117,16 +118,16 @@ auto main() -> int {
     mutator(arr, arr + 4);
 
     // Traverse array using iteratorArray
-    cout << "Array Traversal:" << '\n';
+    print("Array Traversal:");
     for (int i = 0; i < 8; i++) {
-        cout << *array_start << '\n';
+        print(*array_start);
         array_start = iterator_array(reinterpret_cast<int**>(array_start));
     }
 
     // Traverse linked list using iteratorLinkedList
-    cout << "\nLinked List Traversal:" << '\n';
+    print("\nLinked List Traversal:");
     for (int i = 0; i < 8; i++) {
-        cout << *node_start << '\n';
+        print(*node_start);
         node_start = iterator_linked_list(reinterpret_cast<int**>(node_start));
     }
 
@@ -139,16 +140,16 @@ auto main() -> int {
     sorting(node_start, iterator_linked_list, 8);
 
     // Print sorted array
-    cout << "\nSorted Array:" << '\n';
+    print("\nSorted Array:");
     for (int i = 0; i < 8; i++) {
-        cout << *array_start << '\n';
+        print(*array_start);
         array_start = iterator_array(reinterpret_cast<int**>(array_start));
     }
 
     // Print sorted linked list
-    cout << "\nSorted Linked List:" << '\n';
+    print("\nSorted Linked List:");
     for (int i = 0; i < 8; i++) {
-        cout << *node_start << '\n';
+        print(*node_start);
         node_start = iterator_linked_list(reinterpret_cast<int**>(node_start));
     }
 

@@ -1,3 +1,5 @@
+#include "utils/logger.hpp"
+
 #include <bits/stdc++.h>
 using namespace std;
 
@@ -50,7 +52,7 @@ auto main() -> int {
                 }
             }
         }
-        cout << ans << '\n';
+        print(ans);
     }
     return 0;
 }

@@ -1,3 +1,5 @@
+#include "utils/logger.hpp"
+
 #include <bits/stdc++.h>
 #define FAST                          \
     ios_base::sync_with_stdio(false); \
@@ -23,9 +25,9 @@ class MinHeap {
 
     void print() {
         for (auto it : arr_) {
-            cout << it << ',';
+            ::put(it, ',');
         }
-        cout << '\n';
+        ::print();
     }
 
   public:
@@ -33,7 +35,7 @@ class MinHeap {
     MinHeap() = default;
 
     auto top() -> int {
-        cout << arr_[0] << '\n';
+        ::print(arr_[0]);
         return arr_[0];
     }
 

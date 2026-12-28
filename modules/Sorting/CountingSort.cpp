@@ -1,4 +1,5 @@
 #include "utils/check.hpp"
+#include "utils/logger.hpp"
 
 #include <bits/stdc++.h>
 using namespace std;
@@ -33,7 +34,7 @@ auto main() -> int {
     }
     vector<int> result = counting_sort(arr, 10);
     for (auto i : result) {
-        cout << i << ' ';
+        put(i, ' ');
     }
 
     auto sort_digits = [](vector<int>& nums) {

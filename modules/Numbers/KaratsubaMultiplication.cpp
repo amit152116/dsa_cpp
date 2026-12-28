@@ -1,3 +1,5 @@
+#include "utils/logger.hpp"
+
 #include <bits/stdc++.h>
 #define FAST                          \
     ios_base::sync_with_stdio(false); \
@@ -85,6 +87,6 @@ auto main() -> int {
     FAST;
     string a = "123456789";
     string b = "987654321";
-    cout << karatsuba(a, b);
+    print(karatsuba(a, b));
     return 0;
 }

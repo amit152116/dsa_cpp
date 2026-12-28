@@ -1,3 +1,5 @@
+#include "utils/logger.hpp"
+
 #include <bits/stdc++.h>
 #define FAST                          \
     ios_base::sync_with_stdio(false); \
@@ -27,4 +29,4 @@ auto bipow2(long long int a, long long int b) -> long long {
     return res;
 }
 
-auto main() -> int { cout << bipow(8, 15) << '\n'; }
+auto main() -> int { print(bipow(8, 15)); }

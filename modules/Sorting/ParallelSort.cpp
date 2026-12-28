@@ -86,8 +86,8 @@ auto main(int argc, char* argv[]) -> int {
     {
         auto n_threads = std::thread::hardware_concurrency();  // e.g., 8
         auto threshold = master_arr.size() / (n_threads);  // size per thread
-        std::cout << "No. of threads : " << n_threads << '\n';
-        std::cout << "Threshold : " << threshold << '\n';
+        print("No. of threads :", n_threads);
+        print("Threshold :", threshold);
 
         std::vector<int> thresholds = {262144, 65536, 131072, 524288, 1048576};
 
@@ -117,11 +117,10 @@ auto main(int argc, char* argv[]) -> int {
 
     auto percent = (duration - thread_duration) * 100.0 / thread_duration;
 
-    std::cout << "Parallel mergeSort is " << percent
-              << "% faster than mergeSort" << '\n';
+    printfmt("Parallel mergeSort is {:.2f}% faster than mergeSort\n", percent);
 
     for (int i = 0; i < 100; i++) {
-        fmt::print("{}, ", master_arr[i]);
+        printfmt("{}, ", master_arr[i]);
     }
     return 0;
 }

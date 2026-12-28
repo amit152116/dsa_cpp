@@ -1,3 +1,5 @@
+#include "utils/logger.hpp"
+
 #include <bits/stdc++.h>
 #define FAST                          \
     ios_base::sync_with_stdio(false); \
@@ -114,6 +116,6 @@ auto main() -> int {
             tarjan(disc, low_link, st, on_stack, i, timer, count);
         }
     }
-    cout << "No of Strongly Connected Components (SCC) : " << count << '\n';
+    print("No of Strongly Connected Components (SCC) :", count);
     return 0;
 }

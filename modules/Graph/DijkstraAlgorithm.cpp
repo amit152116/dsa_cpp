@@ -1,3 +1,5 @@
+#include "utils/logger.hpp"
+
 #include <bits/stdc++.h>
 #define FAST                          \
     ios_base::sync_with_stdio(false); \
@@ -74,11 +76,11 @@ void dijkstra(GRAPH graph, int n) {
         }
     }
 
-    cout << count << '\n';
+    print(count);
     for (int i = 1; i < n; i++) {
-        cout << dist[i] << ' ';
+        put(dist[i], ' ');
     }
-    cout << '\n';
+    print();
 }
 
 auto main() -> int {

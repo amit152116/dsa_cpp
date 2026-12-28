@@ -1,3 +1,5 @@
+#include "utils/logger.hpp"
+
 #include <bits/stdc++.h>
 #define FAST                          \
     ios_base::sync_with_stdio(false); \
@@ -42,6 +44,6 @@ auto main() -> int {
             start = mid + 1;
         }
     }
-    cout << "Max Pages one Student get : " << result << '\n';
+    print("Max Pages one Student get :", result);
     return 0;
 }

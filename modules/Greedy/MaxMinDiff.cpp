@@ -1,3 +1,5 @@
+#include "utils/logger.hpp"
+
 #include <bits/stdc++.h>
 #define FAST                          \
     ios_base::sync_with_stdio(false); \
@@ -21,7 +23,7 @@ auto main() -> int {
         max += (arr[i + n / 2] - arr[i]);
         min += (arr[2 * i + 1] - arr[2 * i]);
     }
-    cout << "MAX Differnece : " << max << '\n';
-    cout << "MIN Diffrence : " << min << '\n';
+    print("MAX Differnece :", max);
+    print("MIN Diffrence :", min);
     return 0;
 }

@@ -1,3 +1,5 @@
+#include "utils/logger.hpp"
+
 #include <bits/stdc++.h>
 #define FAST                          \
     ios_base::sync_with_stdio(false); \
@@ -44,9 +46,9 @@ auto main() -> int {
     n_queen(board, n, 0);
     for (const auto& i : board) {
         for (auto j : i) {
-            cout << j << ' ';
+            put(j, ' ');
         }
-        cout << '\n';
+        print();
     }
 
     return 0;

@@ -1,3 +1,5 @@
+#include "utils/logger.hpp"
+
 #include <bits/stdc++.h>
 #define FAST                          \
     ios_base::sync_with_stdio(false); \
@@ -44,7 +46,7 @@ class RSA {
         //     }
         //     d+=2;
         // }
-        cout << public_key_ << ' ' << private_key_ << '\n';
+        print(public_key_, private_key_);
     }
 
     [[nodiscard]] auto encrypt_message(string a) const -> string {
@@ -53,9 +55,9 @@ class RSA {
         for (int i = 0; i < len; i++) {
             int obj = a[i];
             arr[i] = to_string(obj);
-            cout << arr[i] << '\n';
+            print(arr[i]);
         }
-        cout << '\n';
+        print();
         for (int i = 0; i < len; i++) {
             string x = arr[i];
             string y = arr[i];
@@ -65,7 +67,7 @@ class RSA {
             }
             long int number = stol(x);
             number %= n_;
-            cout << number << '\n';
+            print(number);
         }
         return "";
     }

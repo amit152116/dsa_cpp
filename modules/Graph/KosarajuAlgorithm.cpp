@@ -1,3 +1,5 @@
+#include "utils/logger.hpp"
+
 #include <bits/stdc++.h>
 using namespace std;
 
@@ -104,6 +106,6 @@ auto main() -> int {
         }
     }
 
-    cout << "No of Strongly Connected Components (SCC) : " << count << '\n';
+    print("No of Strongly Connected Components (SCC) :", count);
     return 0;
 }

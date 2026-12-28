@@ -1,5 +1,6 @@
+#include "utils/logger.hpp"
+
 #include <initializer_list>
-#include <iostream>
 #include <unordered_set>
 using namespace std;
 
@@ -23,10 +24,10 @@ class Node {
     void display_list() {
         Node* temp = this;
         while (temp != nullptr) {
-            cout << temp->data << " -> ";
+            put(temp->data, " -> ");
             temp = temp->next;
         }
-        cout << "NULL\n";
+        print("NULL");
     }
 
     auto insert_at_head(int val) -> Node* {
@@ -345,11 +346,11 @@ auto main() -> int {
     // head->displayList();
 
     head = reverse_recursively(head);
-    cout << "After Recursion of Linked List: " << '\n';
+    print("After Recursion of Linked List:");
     head->display_list();
 
     head = reverse_k(head, 3);
-    cout << "Reverse K node :\n";
+    print("Reverse K node :");
     head->display_list();
 
     // make_cycle(head,0);
@@ -364,8 +365,7 @@ auto main() -> int {
     head2->display_list();
     intersect(head, head2, 3);
     head2->display_list();
-    cout << "Intersection point : " << intersection_point(head, head2)
-         << "\n\n";
+    print("Intersection point :", intersection_point(head, head2));
 
     Node* list1 = new Node(1);
     list1->insert_at_tail(4);
@@ -382,15 +382,15 @@ auto main() -> int {
     list2->display_list();
 
     Node* sorted = merge_recursively(list1, list2);
-    cout << "After Merging two Linked List: ";
+    put("After Merging two Linked List: ");
     sorted->display_list();
 
     even_after_odd(sorted);
-    cout << "After Even Odd Linked List: ";
+    put("After Even Odd Linked List: ");
     sorted->display_list();
 
     merge_sorting(&sorted);
-    cout << "After Merge Sort : ";
+    put("After Merge Sort : ");
     sorted->display_list();
 
     head->display_list();

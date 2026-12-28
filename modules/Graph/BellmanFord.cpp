@@ -1,3 +1,5 @@
+#include "utils/logger.hpp"
+
 #include <bits/stdc++.h>
 using namespace std;
 
@@ -66,13 +68,13 @@ void bellman_ford(int n, int source, const vector<vector<int>>& edges) {
         }
     }
 
-    if (cycle) { cout << "Negative Cycle present." << '\n'; }
+    if (cycle) { print("Negative Cycle present."); }
 
     // Print distances
     for (int i = 1; i < n; i++) {
-        cout << dist[i] << ' ';
+        put(dist[i], ' ');
     }
-    cout << '\n';
+    print();
 }
 
 auto main() -> int {

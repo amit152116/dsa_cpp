@@ -1,3 +1,5 @@
+#include "utils/logger.hpp"
+
 #include <bits/stdc++.h>
 #define FAST                          \
     ios_base::sync_with_stdio(false); \
@@ -35,7 +37,7 @@ using namespace std;
  */
 void bfs(GRAPH graph) {
     FAST;
-    cout << '\n' << " BFS : ";
+    put("\n BFS : ");
     VISIT visited;
     queue<int> st;
     for (int item = 0; item < graph.size(); item++) {
@@ -46,7 +48,7 @@ void bfs(GRAPH graph) {
             while (!st.empty()) {
                 int i = st.front();
                 st.pop();
-                cout << i << ' ';
+                put(i, ' ');
                 for (auto j : graph[i]) {
                     if (!visited[j]) {
                         visited[j] = true;
@@ -91,7 +93,7 @@ void bfs(GRAPH graph) {
  *   - Iterates all vertices to handle disconnected graphs.
  */
 void dfs_recursion(GRAPH graph, int item, VISIT& visited) {
-    cout << item << ' ';
+    put(item, ' ');
     visited[item] = true;
     for (auto i : graph[item]) {
         if (!visited[i]) { dfs_recursion(graph, i, visited); }
@@ -155,17 +157,17 @@ void topological_dfs(GRAPH graph, int node, stack<int>& st, VISIT& visited) {
 }
 
 void topological_sort(GRAPH graph) {
-    cout << " Topological Sort :";
+    put(" Topological Sort :");
     stack<int> st;
     VISIT visited;
     for (int i = 0; i < graph.size(); i++) {
         if (!visited[i]) { topological_dfs(graph, i, st, visited); }
     }
     while (!st.empty()) {
-        cout << st.top() << ' ';
+        put(st.top(), ' ');
         st.pop();
     }
-    cout << '\n';
+    print();
 }
 
 /*
@@ -242,11 +244,11 @@ void kahn_sort(GRAPH graph) {
             if (degree[it] == 0) { q.push(it); }
         }
     }
-    cout << "Topological Sort: ";
+    put("Topological Sort: ");
     for (auto it : sorted) {
-        cout << it << ' ';
+        put(it, ' ');
     }
-    cout << '\n';
+    print();
 }
 
 // -----------------------------    Cycle detection in Graph
@@ -295,21 +297,21 @@ auto main() -> int {
         int y = arr1[i][1];
         graph[x].insert(y);
     }
-    cout << '\n' << "Graph 1 : " << '\n';
+    print("\nGraph 1 :");
     for (const auto& i : graph) {
-        cout << i.first << "-> ";
+        put(i.first, "-> ");
         for (auto j : i.second) {
-            cout << j << ' ';
+            put(j, ' ');
         }
-        cout << '\n';
+        print();
     }
     bfs(graph);
-    cout << '\n' << " DFS :";
+    put("\n DFS :");
     VISIT visit1;
     dfs(graph, visit1);
-    cout << '\n';
+    print();
     topological_sort(graph);
-    cout << '\n';
+    print();
     kahn_sort(graph);
 
     // ------------------        Graph 2      -----------------------
@@ -341,27 +343,27 @@ auto main() -> int {
         int y = arr2[i][1];
         graph[x].insert(y);
     }
-    cout << '\n' << "Graph 2 : " << '\n';
+    print("\nGraph 2 :");
     for (const auto& i : graph) {
-        cout << i.first << "-> ";
+        put(i.first, "-> ");
         for (auto j : i.second) {
-            cout << j << ' ';
+            put(j, ' ');
         }
-        cout << '\n';
+        print();
     }
 
     bfs(graph);
-    cout << '\n' << " DFS :";
+    put("\n DFS :");
     VISIT visit2;
     dfs(graph, visit2);
-    cout << '\n';
+    print();
     topological_sort(graph);
     kahn_sort(graph);
     vector<bool> stack(n, false);
     visit2.clear();
     for (int i = 0; i < n; i++) {
         if (!visit2[i] && cycle_detect(graph, visit2, i, stack)) {
-            cout << " Cycle Detected " << '\n';
+            print(" Cycle Detected");
             break;
         }
     }

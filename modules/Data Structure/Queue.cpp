@@ -1,3 +1,5 @@
+#include "utils/logger.hpp"
+
 #include <bits/stdc++.h>
 using namespace std;
 
@@ -40,7 +42,7 @@ class Queue {
             delete to_delete;
         } else {
             back_ = nullptr;
-            cout << "Queue is empty";
+            ::print("Queue is empty");
         }
     }
 
@@ -51,10 +53,10 @@ class Queue {
     void print() {
         Node* temp = front_;
         while (temp) {
-            cout << temp->val << " -> ";
+            ::put(temp->val, " -> ");
             temp = temp->next;
         }
-        cout << '\n';
+        ::print();
     }
 
     auto back_element() -> int { return back_->val; }
@@ -78,7 +80,7 @@ class QueueStack {
 
     void pop() {
         if (st1_.empty() && st2_.empty()) {
-            cout << "Queue is empty" << '\n';
+            ::print("Queue is empty");
             return;
         }
         peek();
@@ -103,9 +105,9 @@ auto main() -> int {
     q.push(5);
     q.push(4);
     q.push(9);
-    cout << q.top() << '\n';
+    ::print(q.top());
     q.pop();
-    cout << q.top();
+    ::print(q.top());
 
     stack<int> st;
     st.push(2);

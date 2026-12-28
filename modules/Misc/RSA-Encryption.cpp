@@ -1,3 +1,5 @@
+#include "utils/logger.hpp"
+
 #include <bits/stdc++.h>
 #define FAST                          \
     ios_base::sync_with_stdio(false); \
@@ -89,14 +91,14 @@ void RsaKey::prime_sieve(int n) {
 auto main() -> int {
     FAST;
     RsaKey key(6);
-    cout << key.get_n() << '\n';
-    cout << key.get_private_key() << '\n';
-    cout << key.get_public_key() << '\n';
+    print(key.get_n());
+    print(key.get_private_key());
+    print(key.get_public_key());
 
     int text = 2;
     int cipher = pow(text, key.get_public_key());
     cipher = cipher % key.get_n();
-    cout << cipher << '\n';
+    print(cipher);
 
     return 0;
 }

@@ -1,3 +1,5 @@
+#include "utils/logger.hpp"
+
 #include <bits/stdc++.h>
 
 #include <vector>
@@ -35,10 +37,10 @@ auto main() -> int {
         static_cast<double>(end - start) / static_cast<double>(CLOCKS_PER_SEC);
 
     for (int i = 0; i < arr.size(); i++) {
-        cout << i << " - " << arr[i] << '\n';
+        print(i, "-", arr[i]);
     }
 
-    cout << time_taken << '\n';
+    printfmt("{:g}\n", time_taken);
 
     return 0;
 }

@@ -1,3 +1,5 @@
+#include "utils/logger.hpp"
+
 #include <bits/stdc++.h>
 
 #include <utility>
@@ -31,7 +33,7 @@ class Stack {
 
     auto pop() -> int {
         if (head_ == nullptr) {
-            cout << "No element remaining.\n";
+            print("No element remaining.");
             return -1;
         }
         int res = head_->val;
@@ -45,7 +47,7 @@ class Stack {
 
     auto top() -> int {
         if (head_ == nullptr) {
-            cout << "NO element";
+            print("NO element");
             return -1;
         }
         return head_->val;
@@ -83,7 +85,7 @@ class StackQueue {
     }
 
     void pop() {
-        if (qu1_.empty()) { cout << "Stack is empty " << '\n'; }
+        if (qu1_.empty()) { print("Stack is empty"); }
         qu1_.pop();
     }
 };
@@ -100,10 +102,10 @@ void reverse_sentence(string s) {
         result.push(word);
     }
     while (!result.empty()) {
-        cout << result.top() << " ";
+        put(result.top(), ' ');
         result.pop();
     }
-    cout << "\n\n";
+    print();
 }
 
 //     ------------------ Reverse the String ---------------------------
@@ -216,10 +218,10 @@ auto prefix_expression(string s) -> string {
 
 void print_stack(stack<int> st) {
     while (!st.empty()) {
-        cout << st.top() << " ";
+        put(st.top(), ' ');
         st.pop();
     }
-    cout << "\n\n";
+    print();
 }
 
 auto main() -> int {
@@ -233,13 +235,13 @@ auto main() -> int {
     st.push(4);
     print_stack(st);
     reverse_stack(st);
-    cout << "After reversing the Stack: " << '\n';
+    print("After reversing the Stack:");
     print_stack(st);
 
     string expression = "(a+b/c)*(a*d-g)";
-    cout << "Infix Expression : " << expression << '\n';
-    cout << "Postfix Expression : " << postfix_expression(expression) << '\n';
-    cout << "Prefix Expression : " << prefix_expression(expression) << '\n';
+    print("Infix Expression :", expression);
+    print("Postfix Expression :", postfix_expression(expression));
+    print("Prefix Expression :", prefix_expression(expression));
 
     return 0;
 }

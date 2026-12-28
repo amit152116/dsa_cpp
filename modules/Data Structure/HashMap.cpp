@@ -1,4 +1,5 @@
-#include <iostream>
+#include "utils/logger.hpp"
+
 #include <vector>
 
 using namespace std;
@@ -103,7 +104,7 @@ class HashMap {
             hash_val = (hash_val + val * power) % capacity_;
             power = (power * prime) % capacity_;
         }
-        cout << hash_val << '\n';
+        ::print(hash_val);
         return hash_val;
     }
 };
@@ -112,15 +113,15 @@ auto main() -> int {
     HashMap<int, string> mp(1000);
     mp.put(1, "1");
     mp.put(1001, "1001");
-    cout << mp.get(1) << '\n';
+    ::print(mp.get(1));
     mp.put(1, "amit");
-    cout << mp.get(1) << '\n';
-    cout << mp.get(1001) << '\n';
+    ::print(mp.get(1));
+    ::print(mp.get(1001));
     mp.remove(1);
     mp.remove(1001);
-    cout << mp.get(1);
+    ::print(mp.get(1));
 
     mp.put(2, "akhil");
-    cout << mp.get(1) << mp.get(2);
+    ::print(mp.get(1), mp.get(2));
     return 0;
 }

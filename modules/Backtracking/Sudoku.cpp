@@ -1,3 +1,5 @@
+#include "utils/logger.hpp"
+
 #include <bits/stdc++.h>
 #define FAST                          \
     ios_base::sync_with_stdio(false); \
@@ -60,16 +62,14 @@ auto main() -> int {
         {0, 0, 5, 2, 0, 6, 3, 0, 0}
     };
 
-    if (!solve_sudoku(arr, arr.size())) {
-        cout << '\n' << "There is no Solution." << '\n';
-    }
+    if (!solve_sudoku(arr, arr.size())) { print("\nThere is no Solution."); }
 
     for (int i = 0; i < 9; i++) {
-        if (i % 3 == 0) { cout << '\n'; }
+        if (i % 3 == 0) { print(); }
         for (int j = 0; j < 9; j++) {
-            if (j % 3 == 0) { cout << "\t"; }
-            cout << arr[i][j] << ' ';
+            if (j % 3 == 0) { put('\t'); }
+            put(arr[i][j], ' ');
         }
-        cout << '\n';
+        print();
     }
 }

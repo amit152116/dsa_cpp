@@ -1,6 +1,7 @@
+#include "utils/logger.hpp"
+
 #include <chrono>
 #include <ctime>
-#include <iostream>
 #include <vector>
 using namespace std;
 using namespace std::chrono;
@@ -39,10 +40,10 @@ auto main() -> int {
 
     for (int i = 0; i < n; i++) {
         for (int j = 0; j < m; j++) {
-            cout << "[" << i << "," << j << "] - " << memo[i][j] << '\n';
+            printfmt("[{},{}] - {}\n", i, j, memo[i][j]);
         }
     }
 
-    cout << "Time Taken : " << duration.count() << "ms" << '\n';
+    print("Time Taken :", duration.count(), "ms");
     return 0;
 }

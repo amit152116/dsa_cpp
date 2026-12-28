@@ -1,4 +1,5 @@
 #include "utils/check.hpp"
+#include "utils/logger.hpp"
 
 #include <bits/stdc++.h>
 
@@ -69,8 +70,8 @@ void self_check() {
 }
 
 auto main() -> int {
-    fmt::print("Hamming distance of karolin and kathrin: {}\n",
-               hamming("karolin", "kathrin"));
+    printfmt("Hamming distance of karolin and kathrin: {}\n",
+             hamming("karolin", "kathrin"));
 
     self_check();
     return check_result();

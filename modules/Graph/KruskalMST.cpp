@@ -1,4 +1,5 @@
 #include "../Data Structure/DisjointSet.hpp"
+#include "utils/logger.hpp"
 
 #include <bits/stdc++.h>
 #define FAST                          \
@@ -65,7 +66,7 @@ auto kruskal_mst(vector<vector<int>>& edges, int /*n*/) -> int {
         if (x != y) {  // If no cycle
             set.union_sets(u, v);
             cost += w;
-            cout << u << ' ' << v << '\n';
+            print(u, v);
         }
     }
 
@@ -91,7 +92,7 @@ auto main() -> int {
     int n = 8;  // Number of vertices
     int cost = kruskal_mst(edges, n);
 
-    cout << "Cost of MST: " << cost << '\n';
+    print("Cost of MST:", cost);
 
     return 0;
 }

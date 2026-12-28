@@ -1,7 +1,7 @@
 #include "utils/check.hpp"
+#include "utils/logger.hpp"
 #include "utils/randomNumbers.hpp"
 
-#include <iostream>
 #include <vector>
 
 using namespace std;
@@ -42,8 +42,8 @@ auto main() -> int {
     auto arr = generate_random_nums(n, 42, 1000);
     int count = insertion_binary_sort(arr);
     for (auto i : arr) {
-        cout << i << ' ';
+        put(i, ' ');
     }
-    cout << "\nNo of swap required : " << count << '\n';
+    print("\nNo of swap required :", count);
     return sorts_correctly(insertion_binary_sort) ? 0 : 1;
 }

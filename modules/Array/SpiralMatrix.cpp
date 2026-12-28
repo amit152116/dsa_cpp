@@ -1,4 +1,5 @@
 #include "utils/check.hpp"
+#include "utils/logger.hpp"
 
 #include <bits/stdc++.h>
 #define FAST                          \
@@ -93,9 +94,9 @@ auto main() -> int {
     };
 
     for (int num : spiral_order(matrix)) {
-        cout << num << "  ";
+        put(num, "  ");
     }
-    cout << '\n';
+    print();
 
     self_check();
     return check_result();
