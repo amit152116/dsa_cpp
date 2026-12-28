@@ -1,3 +1,7 @@
+// Number of ordered ways to make a sum from coins.
+// Idea: add up the ways for the rest after every possible first coin.
+// Time: O(sum * coins), space: O(sum)
+
 #include "utils/check.hpp"
 #include "utils/logger.hpp"
 
@@ -59,7 +63,7 @@ void self_check() {
     check_equal(coin_change(60, {1, 2}, arr), 2504730781961LL, "60 with 1, 2");
 }
 
-auto main() -> int {
+void demo() {
     vector<int> coins = {1, 2, 5};
     int sum = 5;
     vector<long long int> arr(sum + 1, -1);
@@ -76,7 +80,8 @@ auto main() -> int {
     }
 
     printfmt("{:g}\n", time_taken);
+}
 
-    self_check();
-    return check_result();
+auto main(int argc, char* argv[]) -> int {
+    return run_module(argc, argv, demo, self_check);
 }

@@ -1,3 +1,7 @@
+// Stack as a linked list, and problems that a stack solves: reversing, and
+// converting infix expressions to postfix and prefix.
+// Time: O(1) for push, pop and top, space: O(n)
+
 #include "utils/check.hpp"
 #include "utils/logger.hpp"
 
@@ -317,7 +321,7 @@ void self_check() {
                 "reverse sentence");
 }
 
-auto main() -> int {
+void demo() {
     string s = "Hello, How are you?";
     print(reverse_sentence(s));
 
@@ -335,7 +339,8 @@ auto main() -> int {
     print("Infix Expression :", expression);
     print("Postfix Expression :", postfix_expression(expression));
     print("Prefix Expression :", prefix_expression(expression));
+}
 
-    self_check();
-    return check_result();
+auto main(int argc, char* argv[]) -> int {
+    return run_module(argc, argv, demo, self_check);
 }

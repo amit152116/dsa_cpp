@@ -1,3 +1,7 @@
+// Sorts numbers from a small range.
+// Idea: count every value, then place the values by their counts.
+// Time: O(n + k) for k possible values, space: O(n + k)
+
 #include "utils/check.hpp"
 #include "utils/logger.hpp"
 
@@ -24,7 +28,14 @@ auto counting_sort(const vector<int>& arr, int range) -> vector<int> {
     return result;
 }
 
-auto main() -> int {
+void self_check() {
+    auto sort_digits = [](vector<int>& nums) {
+        nums = counting_sort(nums, 10);
+    };
+    sorts_correctly(sort_digits, 0, 9);
+}
+
+void demo() {
     srand(time(nullptr));
     vector<int> arr(50);
     int n = arr.size();
@@ -36,9 +47,8 @@ auto main() -> int {
     for (auto i : result) {
         put(i, ' ');
     }
+}
 
-    auto sort_digits = [](vector<int>& nums) {
-        nums = counting_sort(nums, 10);
-    };
-    return sorts_correctly(sort_digits, 0, 9) ? 0 : 1;
+auto main(int argc, char* argv[]) -> int {
+    return run_module(argc, argv, demo, self_check);
 }

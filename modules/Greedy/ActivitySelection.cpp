@@ -1,3 +1,7 @@
+// Largest set of activities that do not overlap.
+// Idea: greedy, always take the activity that ends first.
+// Time: O(n log n), space: O(n)
+
 #include "utils/check.hpp"
 #include "utils/logger.hpp"
 
@@ -67,7 +71,7 @@ void self_check() {
     }
 }
 
-auto main() -> int {
+void demo() {
     auto selected = select_activities({
         {10, 20},
         {12, 15},
@@ -77,7 +81,8 @@ auto main() -> int {
         print(start, end);
     }
     print(selected.size());
+}
 
-    self_check();
-    return check_result();
+auto main(int argc, char* argv[]) -> int {
+    return run_module(argc, argv, demo, self_check);
 }

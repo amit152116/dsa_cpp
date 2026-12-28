@@ -1,8 +1,3 @@
-#include "utils/check.hpp"
-#include "utils/logger.hpp"
-
-#include <bits/stdc++.h>
-
 /*
  * MinStack
  * --------
@@ -30,6 +25,12 @@
  * On min():
  *   - return stack.top().second
  */
+
+#include "utils/check.hpp"
+#include "utils/logger.hpp"
+
+#include <bits/stdc++.h>
+
 class MinStack {
   private:
 
@@ -75,13 +76,14 @@ void self_check() {
     }
 }
 
-auto main() -> int {
+void demo() {
     MinStack st;
     for (int val : {3, 5, 2, 4, 1}) {
         st.push(val);
         print("push", val, "min", st.min());
     }
+}
 
-    self_check();
-    return check_result();
+auto main(int argc, char* argv[]) -> int {
+    return run_module(argc, argv, demo, self_check);
 }

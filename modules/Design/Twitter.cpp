@@ -1,6 +1,15 @@
+// Small Twitter: post, follow, unfollow and read the newest tweets.
+// Idea: all tweets are in one list in the order of posting. The feed walks it
+// backwards and takes the tweets of the user and of everyone they follow.
+// Time: O(t) per feed for t tweets, space: O(t)
+
+#include "utils/check.hpp"
 #include "utils/logger.hpp"
 
 #include <memory>
+#include <random>
+#include <set>
+#include <string>
 #include <unordered_map>
 #include <unordered_set>
 #include <utility>
@@ -39,24 +48,65 @@ class Twitter {
         users_[user_id].erase(followee_id);
     }
 
-    // The returned pointers stay owned by this object
-    auto get_tweets(int user_id, int size = 10) -> vector<Tweet*> {
+    // Newest first. The returned pointers stay owned by this object
+    auto get_tweets(int user_id, size_t size = 10) -> vector<Tweet*> {
         vector<Tweet*> arr;
         auto following = users_[user_id];
         for (int i = static_cast<int>(tweets_.size()) - 1; i >= 0; i--) {
+            if (arr.size() == size) { break; }
             auto user = tweets_[i].first;
             auto* tweet = tweets_[i].second.get();
             if (user == user_id || following.find(user) != following.end()) {
                 arr.push_back(tweet);
-                size--;
-                if (size == 0) { break; }
             }
         }
         return arr;
     }
 };
 
-auto main() -> int {
+void self_check() {
+    mt19937 generator(42);
+    for (int i = 0; i < 200; i++) {
+        Twitter twitter;
+        vector<pair<int, int>> tweets;  // {user, tweet id}
+        set<pair<int, int>> follows;
+        for (int id = 0; id < 60; id++) {
+            int user = generator() % 4;
+            int other = generator() % 4;
+            switch (generator() % 4) {
+                case 0:
+                    twitter.follow(user, other);
+                    follows.emplace(user, other);
+                    break;
+                case 1:
+                    twitter.unfollow(user, other);
+                    follows.erase({user, other});
+                    break;
+                default:
+                    twitter.post_tweet(user, id, "hello");
+                    tweets.emplace_back(user, id);
+            }
+
+            size_t size = generator() % 6;
+            vector<int> expected;
+            for (auto it = tweets.rbegin(); it != tweets.rend(); ++it) {
+                bool visible =
+                    it->first == user || follows.contains({user, it->first});
+                if (visible && expected.size() < size) {
+                    expected.push_back(it->second);
+                }
+            }
+            vector<int> actual;
+            for (auto* tweet : twitter.get_tweets(user, size)) {
+                actual.push_back(tweet->tweet_id);
+            }
+            check_equal(actual, expected,
+                        fmt::format("feed of {}, size {}", user, size));
+        }
+    }
+}
+
+void demo() {
     Twitter twitter;
     twitter.post_tweet(1, 1, "hello");
     auto tweets = twitter.get_tweets(1);
@@ -71,5 +121,8 @@ auto main() -> int {
     for (auto* it : tweets) {
         it->print();
     }
-    return 0;
+}
+
+auto main(int argc, char* argv[]) -> int {
+    return run_module(argc, argv, demo, self_check);
 }

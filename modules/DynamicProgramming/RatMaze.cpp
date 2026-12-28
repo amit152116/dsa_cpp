@@ -1,3 +1,7 @@
+// Number of paths through a grid that only go right or down.
+// Idea: the paths to a cell are the paths to the cells above and to the left.
+// Time: O(n * m), space: O(n * m)
+
 #include "utils/check.hpp"
 #include "utils/logger.hpp"
 
@@ -40,7 +44,7 @@ void self_check() {
     }
 }
 
-auto main() -> int {
+void demo() {
     int n = 20;
     int m = 20;
     int x = n - 1;
@@ -61,7 +65,8 @@ auto main() -> int {
     }
 
     print("Time Taken :", duration.count(), "us");
+}
 
-    self_check();
-    return check_result();
+auto main(int argc, char* argv[]) -> int {
+    return run_module(argc, argv, demo, self_check);
 }

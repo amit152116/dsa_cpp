@@ -1,8 +1,3 @@
-#include "utils/check.hpp"
-#include "utils/logger.hpp"
-
-#include <bits/stdc++.h>
-
 /*
  * Hamming Distance
  * ----------------
@@ -44,6 +39,12 @@
  *   - Much faster but less flexible than Levenshtein.
  *   - Not usable when strings are of different lengths.
  */
+
+#include "utils/check.hpp"
+#include "utils/logger.hpp"
+
+#include <bits/stdc++.h>
+
 auto hamming(const std::string& a, const std::string& b) -> int {
     if (a.size() != b.size()) {
         throw std::invalid_argument("Strings must be equal length");
@@ -69,10 +70,11 @@ void self_check() {
     check_equal(thrown, true, "different lengths throw");
 }
 
-auto main() -> int {
+void demo() {
     printfmt("Hamming distance of karolin and kathrin: {}\n",
              hamming("karolin", "kathrin"));
+}
 
-    self_check();
-    return check_result();
+auto main(int argc, char* argv[]) -> int {
+    return run_module(argc, argv, demo, self_check);
 }

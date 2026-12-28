@@ -1,3 +1,7 @@
+// Finds a value in a sorted array of unknown size.
+// Idea: double the range until it reaches the value, then use binary search.
+// Time: O(log p) for position p, space: O(1)
+
 #include "utils/check.hpp"
 #include "utils/logger.hpp"
 
@@ -48,7 +52,7 @@ void self_check() {
     }
 }
 
-auto main() -> int {
+void demo() {
     vector<int> arr = {
         3,   11,  11,  15,  15,  16,  23,  44,  48,  60,  60,  63,  64,
         71,  76,  81,  84,  85,  85,  87,  87,  90,  100, 103, 109, 110,
@@ -60,7 +64,8 @@ auto main() -> int {
         471, 473, 476, 482, 489, 491, 492, 493, 494};
     int target = 197;
     print(findpos(arr, target));
+}
 
-    self_check();
-    return check_result();
+auto main(int argc, char* argv[]) -> int {
+    return run_module(argc, argv, demo, self_check);
 }

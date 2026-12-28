@@ -1,3 +1,7 @@
+// Divides a big number, given as a decimal string, by a small one.
+// Idea: division by hand, from the first digit to the last.
+// Time: O(n), space: O(n)
+
 #include "utils/check.hpp"
 #include "utils/logger.hpp"
 
@@ -37,11 +41,12 @@ void self_check() {
     }
 }
 
-auto main() -> int {
+void demo() {
     auto [quotient, remainder] = long_division("3132313231", 31);
     print(remainder);
     print(quotient);
+}
 
-    self_check();
-    return check_result();
+auto main(int argc, char* argv[]) -> int {
+    return run_module(argc, argv, demo, self_check);
 }

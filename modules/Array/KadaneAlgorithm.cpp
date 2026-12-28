@@ -1,3 +1,7 @@
+// Largest sum of a contiguous subarray (Kadane), also for a circular array.
+// Idea: extend the current sum, or start again once it is worse than nothing.
+// Time: O(n), space: O(1)
+
 #include "utils/check.hpp"
 #include "utils/logger.hpp"
 
@@ -80,14 +84,15 @@ void self_check() {
     }
 }
 
-auto main() -> int {
+void demo() {
     vector<int> arr = {-2, 1, -3, 4, -1, 2, 1, -5, 4};
 
     int n = arr.size();
     print("Max Sum Subarray", kadane(arr, n));
 
     print("MAX Circular Sum Subarray", circular_kadane(arr, n));
+}
 
-    self_check();
-    return check_result();
+auto main(int argc, char* argv[]) -> int {
+    return run_module(argc, argv, demo, self_check);
 }

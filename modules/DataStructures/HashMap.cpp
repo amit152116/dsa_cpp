@@ -1,3 +1,7 @@
+// Hash map with separate chaining.
+// Idea: the hash code selects a bucket, and each bucket is a linked list.
+// Time: O(1) on average, O(n) in the worst case, space: O(n)
+
 #include "utils/check.hpp"
 #include "utils/logger.hpp"
 
@@ -141,7 +145,7 @@ void self_check() {
     }
 }
 
-auto main() -> int {
+void demo() {
     HashMap<int, string> mp(1000);
     mp.put(1, "1");
     mp.put(1001, "1001");
@@ -155,7 +159,8 @@ auto main() -> int {
 
     mp.put(2, "akhil");
     ::print(mp.get(1), mp.get(2));
+}
 
-    self_check();
-    return check_result();
+auto main(int argc, char* argv[]) -> int {
+    return run_module(argc, argv, demo, self_check);
 }

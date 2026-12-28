@@ -1,3 +1,8 @@
+// Largest and smallest sum of pair differences.
+// Idea: sort. Neighbors give the smallest sum, and pairs of a small and a large
+// half give the largest.
+// Time: O(n log n), space: O(log n)
+
 #include "utils/check.hpp"
 #include "utils/logger.hpp"
 
@@ -48,11 +53,12 @@ void self_check() {
     }
 }
 
-auto main() -> int {
+void demo() {
     auto [max, min] = max_min_diff({2, -1, 5, 10, 20, -3});
     print("MAX Difference :", max);
     print("MIN Difference :", min);
+}
 
-    self_check();
-    return check_result();
+auto main(int argc, char* argv[]) -> int {
+    return run_module(argc, argv, demo, self_check);
 }

@@ -1,3 +1,7 @@
+// Fewest squares that add up to a number.
+// Idea: try every square as the last one and use the best for the rest.
+// Time: O(n * sqrt(n)), space: O(n)
+
 #include "utils/check.hpp"
 #include "utils/logger.hpp"
 
@@ -51,7 +55,7 @@ void self_check() {
     }
 }
 
-auto main() -> int {
+void demo() {
     int x = 51;
     vector<int> arr(x + 1, INT_MAX);
     arr[0] = 0;
@@ -61,7 +65,8 @@ auto main() -> int {
 
     // Iterative Approach
     print(min_square_tab(x));
+}
 
-    self_check();
-    return check_result();
+auto main(int argc, char* argv[]) -> int {
+    return run_module(argc, argv, demo, self_check);
 }

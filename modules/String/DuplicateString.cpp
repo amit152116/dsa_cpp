@@ -1,3 +1,7 @@
+// Groups equal strings.
+// Idea: sort by hash code, so that equal strings end up next to each other.
+// Time: O(total characters + n log n), space: O(n)
+
 #include "utils/check.hpp"
 #include "utils/logger.hpp"
 
@@ -60,14 +64,15 @@ void self_check() {
     }
 }
 
-auto main() -> int {
+void demo() {
     vector<string> arr = {"deshbhagat", "amit",  "akhil", "ajay",
                           "amit",       "vikas", "ankit", "nikhil",
                           "anki",       "nikhl", "akhil", "jay"};
     for (const auto& group : group_duplicates(arr)) {
         print(arr[group[0]], "x", group.size());
     }
+}
 
-    self_check();
-    return check_result();
+auto main(int argc, char* argv[]) -> int {
+    return run_module(argc, argv, demo, self_check);
 }

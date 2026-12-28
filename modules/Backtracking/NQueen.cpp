@@ -1,3 +1,7 @@
+// Places n queens on an n x n board so that none attacks another.
+// Idea: backtracking, one row at a time. Undo a queen if the next rows fail.
+// Time: O(n!), space: O(n^2)
+
 #include "utils/check.hpp"
 #include "utils/logger.hpp"
 
@@ -64,7 +68,7 @@ void self_check() {
     }
 }
 
-auto main() -> int {
+void demo() {
     // N-Queen Problem
     int n = 4;
     vector<vector<int>> board(n, vector<int>(n, 0));
@@ -75,7 +79,8 @@ auto main() -> int {
         }
         print();
     }
+}
 
-    self_check();
-    return check_result();
+auto main(int argc, char* argv[]) -> int {
+    return run_module(argc, argv, demo, self_check);
 }

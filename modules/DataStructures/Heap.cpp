@@ -1,3 +1,7 @@
+// Min heap in an array.
+// Idea: a parent is never larger than its children, so the root is the minimum.
+// Time: O(log n) for push and pop, O(1) for top, space: O(n)
+
 #include "utils/check.hpp"
 #include "utils/logger.hpp"
 
@@ -118,7 +122,7 @@ void self_check() {
     }
 }
 
-auto main() -> int {
+void demo() {
     MinHeap heap;
     for (int x : {25, 24, 358, 398, 15, 9, 7}) {
         heap.push(x);
@@ -128,7 +132,8 @@ auto main() -> int {
         heap.pop();
         heap.print();
     }
+}
 
-    self_check();
-    return check_result();
+auto main(int argc, char* argv[]) -> int {
+    return run_module(argc, argv, demo, self_check);
 }

@@ -1,3 +1,7 @@
+// Queue as a linked list, from two stacks and more.
+// Idea: a linked list with pointers to both ends adds and removes in O(1).
+// Time: O(1) for the linked list, space: O(n)
+
 #include "utils/check.hpp"
 #include "utils/logger.hpp"
 
@@ -137,7 +141,7 @@ void self_check() {
     }
 }
 
-auto main() -> int {
+void demo() {
     priority_queue<int, vector<int>, std::greater<>> q;
     q.push(5);
     q.push(4);
@@ -149,7 +153,8 @@ auto main() -> int {
     stack<int> st;
     st.push(2);
     st.push(3);
+}
 
-    self_check();
-    return check_result();
+auto main(int argc, char* argv[]) -> int {
+    return run_module(argc, argv, demo, self_check);
 }

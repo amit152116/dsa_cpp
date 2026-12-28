@@ -1,112 +1,132 @@
+// Pairs men and women so that no two people would both rather be with each
+// other than with their partners (Gale-Shapley).
+// Idea: every free man proposes to the next woman on his list. She accepts if
+// she is free or prefers him to her partner, who becomes free again.
+// Time: O(n^2), space: O(n^2)
+
+#include "utils/check.hpp"
 #include "utils/logger.hpp"
 
-#include <queue>
-#include <unordered_map>
-#include <vector>
+#include <bits/stdc++.h>
+using namespace std;
 
-/*----------------------------------------------------------------------*/
-/*-------------------  Gale Shapely Algorithm  -------------------------*/
-/*----------------------------------------------------------------------*/
+// preferences[person][rank], people are counted from 1
+using Preferences = vector<vector<int>>;
 
-static void stable_marriage(std::vector<std::vector<int>> men_preferences,
-                            std::vector<std::vector<int>> women_preferences) {
-    std::unordered_map<int, int> mens_pairing;
-    std::unordered_map<int, int> womens_pairing;
+// Returns the woman of each man, counted from 1. Index 0 is unused.
+auto stable_marriage(const Preferences& men_preferences,
+                     const Preferences& women_preferences) -> vector<int> {
+    int n = men_preferences.size();
 
-    std::queue<int> free_men;
-
-    for (size_t i = 0; i < men_preferences.size(); i++) {
-        free_men.push(i + 1);
-    }
-
-    // Track where each man is in his proposal list
-    std::vector<size_t> next_proposal(men_preferences.size(), 0);
-
-    while (!free_men.empty()) {
-        auto curr_man = free_men.front();
-        free_men.pop();
-
-        // Get his next preferred woman
-        int woman =
-            men_preferences[curr_man - 1][next_proposal[curr_man - 1]++];
-
-        auto woman_pair = womens_pairing.find(woman);
-        if (woman_pair == womens_pairing.end()) {
-            // Woman is Free
-            mens_pairing[curr_man] = woman;
-            womens_pairing[woman] = curr_man;
-        } else {
-            // Woman is already paired
-            auto engaged_man = woman_pair->second;
-            bool is_stable = true;
-            for (auto man : women_preferences[woman - 1]) {
-                if (man == curr_man) {
-                    is_stable = false;
-                    break;
-                }
-                if (man == engaged_man) { break; }
-            }
-            if (!is_stable) {
-                // She prefers new man → break engagement
-                womens_pairing[woman] = curr_man;
-                mens_pairing[curr_man] = woman;
-
-                // Old fiancé becomes free again
-                mens_pairing.erase(engaged_man);
-                free_men.push(engaged_man);
-            } else {
-                free_men.push(curr_man);
-            }
+    // rank[woman][man]: position of the man in her list
+    vector<vector<int>> rank(n + 1, vector<int>(n + 1));
+    for (int woman = 1; woman <= n; woman++) {
+        for (int i = 0; i < n; i++) {
+            rank[woman][women_preferences[woman - 1][i]] = i;
         }
     }
 
-    print("\nStable Marriage Pairing:");
-    for (auto it : mens_pairing) {
-        printfmt("M{}: W{}\n", it.first, it.second);
+    vector<int> mens_pairing(n + 1);
+    vector<int> womens_pairing(n + 1);  // 0 if she is free
+    vector<int> next_proposal(n + 1);   // where each man is in his list
+    queue<int> free_men;
+    for (int man = 1; man <= n; man++) {
+        free_men.push(man);
     }
 
-    print("\nStable Marriage Pairing:");
-    for (auto it : womens_pairing) {
-        printfmt("W{}: M{}\n", it.first, it.second);
+    while (!free_men.empty()) {
+        int man = free_men.front();
+        free_men.pop();
+        int woman = men_preferences[man - 1][next_proposal[man]++];
+        int engaged_man = womens_pairing[woman];
+
+        if (engaged_man != 0 && rank[woman][engaged_man] < rank[woman][man]) {
+            free_men.push(man);  // she prefers the man she has
+            continue;
+        }
+        // She is free or prefers the new man, so the old one becomes free
+        if (engaged_man != 0) { free_men.push(engaged_man); }
+        womens_pairing[woman] = man;
+        mens_pairing[man] = woman;
+    }
+    return mens_pairing;
+}
+
+auto position(const vector<int>& preferences, int person) -> ptrdiff_t {
+    return find(preferences.begin(), preferences.end(), person) -
+           preferences.begin();
+}
+
+void self_check() {
+    mt19937 generator(42);
+    for (int i = 0; i < 500; i++) {
+        int n = generator() % 7;
+        Preferences men(n, vector<int>(n));
+        Preferences women = men;
+        for (auto* preferences : {&men, &women}) {
+            for (auto& list : *preferences) {
+                iota(list.begin(), list.end(), 1);
+                shuffle(list.begin(), list.end(), generator);
+            }
+        }
+        auto name = fmt::format("men {}, women {}", men, women);
+
+        auto pairing = stable_marriage(men, women);
+        set<int> partners(pairing.begin() + 1, pairing.end());
+        check_equal(partners.size(), n, "everyone has a partner: " + name);
+        for (int man = 1; man <= n; man++) {
+            for (int other = 1; other <= n; other++) {
+                // Would this man and the woman of the other one both change?
+                int woman = pairing[other];
+                bool he = position(men[man - 1], woman) <
+                          position(men[man - 1], pairing[man]);
+                bool she = position(women[woman - 1], man) <
+                           position(women[woman - 1], other);
+                check_equal(he && she, false, "unstable: " + name);
+            }
+        }
     }
 }
 
-auto main(int /*argc*/, char* /*argv*/[]) -> int {
-    // Men’s preferences: men[man][rank] = woman
-    std::vector<std::vector<int>> men_preferences = {
+void print_preferences(const Preferences& preferences, char from, char to) {
+    for (size_t i = 0; i < preferences.size(); i++) {
+        printfmt("{}{}: ", from, i + 1);
+        for (int person : preferences[i]) {
+            printfmt("{}{} ", to, person);
+        }
+        print();
+    }
+}
+
+void demo() {
+    // Men's preferences: men[man][rank] = woman
+    Preferences men_preferences = {
         {2, 1, 3, 4}, // M1
         {1, 3, 4, 2}, // M2
         {3, 2, 1, 4}, // M3
         {1, 2, 4, 3}  // M4
     };
 
-    // Women’s preferences: women[woman][rank] = man
-    std::vector<std::vector<int>> women_preferences = {
+    // Women's preferences: women[woman][rank] = man
+    Preferences women_preferences = {
         {3, 1, 2, 4}, // W1
         {4, 3, 2, 1}, // W2
         {4, 3, 1, 2}, // W3
         {2, 4, 1, 3}  // W4
     };
 
-    // Just print them to verify
     print("Men's Preferences");
-    for (size_t i = 0; i < men_preferences.size(); ++i) {
-        printfmt("M{}: ", i + 1);
-        for (int w : men_preferences[i]) {
-            printfmt("W{} ", w);
-        }
-        print();
-    }
-
+    print_preferences(men_preferences, 'M', 'W');
     print("Women's Preferences");
-    for (size_t i = 0; i < women_preferences.size(); ++i) {
-        printfmt("W{}: ", i + 1);
-        for (int m : women_preferences[i]) {
-            printfmt("M{} ", m);
-        }
-        print();
-    }
+    print_preferences(women_preferences, 'W', 'M');
 
-    stable_marriage(men_preferences, women_preferences);
-    return 0;
+    print("\nStable Marriage Pairing:");
+    auto pairing = stable_marriage(men_preferences, women_preferences);
+    for (size_t man = 1; man < pairing.size(); man++) {
+        printfmt("M{}: W{}\n", man, pairing[man]);
+    }
+}
+
+auto main(int argc, char* argv[]) -> int {
+    return run_module(argc, argv, demo, self_check);
 }

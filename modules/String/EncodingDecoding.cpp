@@ -1,3 +1,8 @@
+// URL shortener.
+// Idea: each new URL gets the next counter value, written in base 62. The same
+// long URL always maps to the same short URL.
+// Time: O(L) per call for URL length L, space: O(total characters)
+
 #include "utils/check.hpp"
 #include "utils/logger.hpp"
 
@@ -5,11 +10,6 @@
 
 using namespace std;
 
-/*
-    URL Shortener
-    Each new URL gets the next counter value, written in base 62.
-    The same long URL always maps to the same short URL.
-*/
 class URLShortner {
   private:
 
@@ -67,12 +67,13 @@ void self_check() {
     check_equal(shortner.decoding("abc"), "", "not a short URL");
 }
 
-auto main() -> int {
+void demo() {
     URLShortner shortner;
     string short_url = shortner.encoding("https://example.com/some/long/path");
     print(short_url);
     print(shortner.decoding(short_url));
+}
 
-    self_check();
-    return check_result();
+auto main(int argc, char* argv[]) -> int {
+    return run_module(argc, argv, demo, self_check);
 }

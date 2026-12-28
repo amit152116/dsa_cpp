@@ -1,3 +1,7 @@
+// Prefix tree: insert, search and delete words.
+// Idea: every edge is one letter, so words share their common prefixes.
+// Time: O(L) per operation for word length L, space: O(total characters)
+
 #include "utils/check.hpp"
 #include "utils/logger.hpp"
 
@@ -101,7 +105,7 @@ void self_check() {
     delete_trie(root);
 }
 
-auto main() -> int {
+void demo() {
     auto* root = new TrieNode('\0');
 
     insert(root, "amit");
@@ -120,7 +124,8 @@ auto main() -> int {
     print(search(root, "akhil"));
 
     delete_trie(root);
+}
 
-    self_check();
-    return check_result();
+auto main(int argc, char* argv[]) -> int {
+    return run_module(argc, argv, demo, self_check);
 }

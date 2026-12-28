@@ -1,3 +1,7 @@
+// Binary search tree: insert, search, delete, build and validate.
+// Idea: everything smaller is on the left, everything larger on the right.
+// Time: O(h) per operation for height h, space: O(h)
+
 #include "utils/check.hpp"
 #include "utils/logger.hpp"
 #include "utils/tree.hpp"
@@ -301,7 +305,7 @@ void self_check() {
     }
 }
 
-auto main() -> int {
+void demo() {
     Node* root = new Node(50);
     insert_in_bst(root, 40);
     insert_in_bst(root, 70);
@@ -333,7 +337,8 @@ auto main() -> int {
     delete_tree(tree);
     delete_tree(root);
     delete_shared_trees(trees);
+}
 
-    self_check();
-    return check_result();
+auto main(int argc, char* argv[]) -> int {
+    return run_module(argc, argv, demo, self_check);
 }

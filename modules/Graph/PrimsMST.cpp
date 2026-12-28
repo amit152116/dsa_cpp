@@ -1,10 +1,3 @@
-#include "utils/check.hpp"
-#include "utils/graph.hpp"
-#include "utils/logger.hpp"
-
-#include <bits/stdc++.h>
-using namespace std;
-
 /*
  * Definition:
  *   Computes the Minimum Spanning Tree (MST) of a connected, weighted,
@@ -53,6 +46,14 @@ using namespace std;
  *      for MST edges.
  *   - Iteratively adds the vertex with minimum connecting edge to the MST.
  */
+
+#include "utils/check.hpp"
+#include "utils/graph.hpp"
+#include "utils/logger.hpp"
+
+#include <bits/stdc++.h>
+using namespace std;
+
 // Returns the MST edges of the component that contains source
 auto prims_mst(const WeightedGraph& graph, int source) -> vector<WeightedEdge> {
     int n = graph.size();
@@ -128,7 +129,7 @@ void self_check() {
     }
 }
 
-auto main() -> int {
+void demo() {
     // {weight, vertex1, vertex2}
     vector<WeightedEdge> edges = {
         {5,  1, 2},
@@ -146,7 +147,8 @@ auto main() -> int {
         print(u, v);
     }
     print("Cost of MST :", total_weight(mst));
+}
 
-    self_check();
-    return check_result();
+auto main(int argc, char* argv[]) -> int {
+    return run_module(argc, argv, demo, self_check);
 }

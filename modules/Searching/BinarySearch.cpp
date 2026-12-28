@@ -1,3 +1,7 @@
+// Finds a value in a sorted array.
+// Idea: compare with the middle and drop the half that cannot contain it.
+// Time: O(log n), space: O(1)
+
 #include "utils/check.hpp"
 #include "utils/logger.hpp"
 
@@ -41,11 +45,12 @@ void self_check() {
     }
 }
 
-auto main() -> int {
+void demo() {
     vector<int> arr = {1, 2, 3, 4, 5, 6, 10, 50, 64, 85, 97, 234, 674};
     int target = 234;
     print(binary_search(arr, target));
+}
 
-    self_check();
-    return check_result();
+auto main(int argc, char* argv[]) -> int {
+    return run_module(argc, argv, demo, self_check);
 }

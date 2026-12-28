@@ -1,15 +1,14 @@
+// Cache that drops the least recently used entry when it is full.
+// Idea: a list keeps the entries from most to least recently used, and a map
+// finds the position of a key in the list.
+// Time: O(1) for get and put, space: O(capacity)
+
+#include "utils/check.hpp"
 #include "utils/logger.hpp"
 
 #include <bits/stdc++.h>
 using namespace std;
 
-/*
-    LRU Cache
-    - list keeps entries ordered from most to least recently used
-    - map gives O(1) access to an entry's position in the list
-    Time Complexity: O(1) for get and put
-    Space Complexity: O(capacity)
-*/
 class LruCache {
   private:
 
@@ -49,7 +48,34 @@ class LruCache {
     }
 };
 
-auto main() -> int {
+void self_check() {
+    mt19937 generator(42);
+    for (int i = 0; i < 300; i++) {
+        size_t capacity = generator() % 5;
+        LruCache cache(capacity);
+        vector<pair<int, int>> expected;  // least recently used first
+        for (int j = 0; j < 100; j++) {
+            int key = generator() % 8;
+            auto it = find_if(expected.begin(), expected.end(),
+                              [key](const auto& e) { return e.first == key; });
+            int value = it == expected.end() ? -1 : it->second;
+            if (it != expected.end()) { expected.erase(it); }
+            if (generator() % 2 == 0) {
+                check_equal(cache.get(key), value,
+                            fmt::format("get {}, capacity {}", key, capacity));
+                if (value != -1) { expected.emplace_back(key, value); }
+            } else {
+                cache.put(key, j);
+                expected.emplace_back(key, j);
+                if (expected.size() > capacity) {
+                    expected.erase(expected.begin());
+                }
+            }
+        }
+    }
+}
+
+void demo() {
     LruCache cache(2);
     cache.put(1, 1);
     cache.put(2, 2);
@@ -60,5 +86,8 @@ auto main() -> int {
     ::print(cache.get(1));  // -1
     ::print(cache.get(3));  // 3
     ::print(cache.get(4));  // 4
-    return 0;
+}
+
+auto main(int argc, char* argv[]) -> int {
+    return run_module(argc, argv, demo, self_check);
 }

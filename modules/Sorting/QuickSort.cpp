@@ -1,3 +1,9 @@
+// Sorts by splitting around a random pivot.
+// Idea: put smaller elements to the left and larger ones to the right, then
+// sort both sides.
+// Time: O(n log n) on average, O(n^2) in the worst case
+// Space: O(log n) on average
+
 #include "utils/check.hpp"
 #include "utils/logger.hpp"
 
@@ -32,7 +38,14 @@ void quick_sort(vector<int>& arr, int start, int end) {
     }
 }
 
-auto main() -> int {
+void self_check() {
+    auto sort_all = [](vector<int>& nums) {
+        quick_sort(nums, 0, static_cast<int>(nums.size()) - 1);
+    };
+    sorts_correctly(sort_all);
+}
+
+void demo() {
     vector<int> arr = {
         375, 274, 339, 471, 239, 187, 176, 15,  71,  116, 296, 355, 491,
         81,  85,  329, 195, 253, 11,  3,   174, 48,  84,  395, 261, 224,
@@ -50,9 +63,8 @@ auto main() -> int {
         put(i, ' ');
     }
     print("\nNo.of swaps :", g_swaps);
+}
 
-    auto sort_all = [](vector<int>& nums) {
-        quick_sort(nums, 0, static_cast<int>(nums.size()) - 1);
-    };
-    return sorts_correctly(sort_all) ? 0 : 1;
+auto main(int argc, char* argv[]) -> int {
+    return run_module(argc, argv, demo, self_check);
 }

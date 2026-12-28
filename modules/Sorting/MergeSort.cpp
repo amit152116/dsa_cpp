@@ -1,3 +1,18 @@
+// Sorts by splitting the array in halves, sorting both and merging them.
+// Idea: merging two sorted halves only needs one walk through them.
+// Time: O(n log n), space: O(n)
+//
+// Applications:
+//   - Linked lists: the merge needs no extra space there, because nodes can be
+//     inserted in the middle in O(1).
+//   - Counting inversions
+//   - External sorting
+//
+// Drawbacks:
+//   - Slower than other algorithms for small arrays
+//   - Needs O(n) memory for the temporary array
+//   - Does all steps even if the array is already sorted
+
 #include "utils/check.hpp"
 #include "utils/logger.hpp"
 #include "utils/randomNumbers.hpp"
@@ -6,14 +21,6 @@
 
 using namespace std;
 
-/*
-                             ------    MERGE SORT   ------
-            Merge Sort is a Divide and Conquer algorithm. It divides the input
-array into two halves, calls itself for the two halves, and then merges the two
-sorted halves.
-*           Time Complexity : O(n.Logn)
-*           Auxiliary Space: O(n)
-*/
 int g_swaps = 0;
 
 void merge(vector<int>& arr, int start, int mid, int end) {
@@ -52,7 +59,14 @@ void merge_sort(vector<int>& arr, int start, int end) {
     }
 }
 
-auto main() -> int {
+void self_check() {
+    auto sort_all = [](vector<int>& nums) {
+        merge_sort(nums, 0, static_cast<int>(nums.size()) - 1);
+    };
+    sorts_correctly(sort_all);
+}
+
+void demo() {
     int n = 1000;
     auto arr = generate_random_nums(n, 42, 1000);
     print("Size :", n);
@@ -64,29 +78,8 @@ auto main() -> int {
         put(arr[i], ' ');
     }
     print("\nNo. of swaps :", g_swaps);
-
-    auto sort_all = [](vector<int>& nums) {
-        merge_sort(nums, 0, static_cast<int>(nums.size()) - 1);
-    };
-    return sorts_correctly(sort_all) ? 0 : 1;
 }
 
-/*
-?                      Application of Merge Sort:
-
-    ->  Merge Sort is useful for sorting linked lists in O(nLogn) time.
-        In the linked list, we can insert items in the middle in O(1)
-        extra space and O(1) time. Therefore, the merge operation of merge
-        sort can be implemented without extra space for linked lists.
-    ->  Inversion Count Problem
-    ->  Used in External Sorting
-
-!                      Drawbacks of Merge Sort:
-
-    ->  Slower comparative to the other sort algorithms for smaller tasks.
-    ->  Merge sort algorithm requires an additional memory space of 0(n) for the
-temporary array.
-    ->  It goes through the whole process even if the array is sorted.
-
-
-*/
+auto main(int argc, char* argv[]) -> int {
+    return run_module(argc, argv, demo, self_check);
+}

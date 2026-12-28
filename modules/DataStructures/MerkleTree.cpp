@@ -1,3 +1,8 @@
+// Node of a Merkle tree: its hash covers its value and both children.
+// Idea: any change below a node changes the hash of the node, so comparing two
+// roots compares two whole trees.
+// Time: O(1) per node, space: O(n)
+
 #include "utils/check.hpp"
 #include "utils/logger.hpp"
 
@@ -108,7 +113,7 @@ void self_check() {
     }
 }
 
-auto main() -> int {
+void demo() {
     auto* left = new TrieNode(3968306);
 
     print(left->val);
@@ -120,7 +125,8 @@ auto main() -> int {
     print(root->val);
     print(root->curr_hash);
     delete root;
+}
 
-    self_check();
-    return check_result();
+auto main(int argc, char* argv[]) -> int {
+    return run_module(argc, argv, demo, self_check);
 }

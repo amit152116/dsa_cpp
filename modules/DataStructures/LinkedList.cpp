@@ -1,3 +1,9 @@
+// Singly linked list: reverse, merge, cycles, intersection, merge sort and
+// more.
+// Idea: change the links between nodes instead of moving values.
+// Time: O(n) per operation, O(n log n) for the sort
+// Space: O(1), O(log n) for the sort
+
 #include "utils/check.hpp"
 #include "utils/logger.hpp"
 
@@ -482,7 +488,7 @@ void self_check() {
     }
 }
 
-auto main() -> int {
+void demo_single_list() {
     Node* head = new Node(10);
     head->insert_at_tail(20);
     head->insert_at_tail(30);
@@ -492,15 +498,6 @@ auto main() -> int {
     head = head->insert_at_head(5);
     head->display_list();
 
-    // cout<< head->search(5)<< "\n";
-    // cout<< head->search(25)<< "\n";
-
-    // head->deleteNode(20);
-    // head->displayList();
-
-    // head=head->reverseList();
-    // head->displayList();
-
     head = reverse_recursively(head);
     print("After Recursion of Linked List:");
     head->display_list();
@@ -508,12 +505,6 @@ auto main() -> int {
     head = reverse_k(head, 3);
     print("Reverse K node :");
     head->display_list();
-
-    // make_cycle(head,0);
-    // cout<<detect_cycle(head)<<"\n";
-    // remove_cycle(head);
-    // cout<<detect_cycle(head)<<"\n";
-    // head->displayList();
 
     Node* head2 = new Node(20);
     head2->insert_at_tail(25);
@@ -523,6 +514,14 @@ auto main() -> int {
     head2->display_list();
     print("Intersection point :", intersection_point(head, head2));
 
+    head->display_list();
+    head = append(head, 2);
+    head->display_list();
+
+    delete_lists({head, head2});
+}
+
+void demo_sorted_lists() {
     Node* list1 = new Node(1);
     list1->insert_at_tail(4);
     list1->insert_at_tail(6);
@@ -549,12 +548,14 @@ auto main() -> int {
     put("After Merge Sort : ");
     sorted->display_list();
 
-    head->display_list();
-    head = append(head, 2);
-    head->display_list();
+    delete_lists({sorted});
+}
 
-    delete_lists({head, head2, sorted});
+void demo() {
+    demo_single_list();
+    demo_sorted_lists();
+}
 
-    self_check();
-    return check_result();
+auto main(int argc, char* argv[]) -> int {
+    return run_module(argc, argv, demo, self_check);
 }

@@ -1,11 +1,3 @@
-#include "utils/check.hpp"
-#include "utils/logger.hpp"
-#include "utils/randomNumbers.hpp"
-
-#include <bits/stdc++.h>
-
-using namespace std;
-
 /*
                            ------    SELECTION SORT   ------
                 The selection sort algorithm sorts an array by repeatedly
@@ -14,6 +6,15 @@ finding the minimum element from unsorted part and putting it at the beginning.
 *               Auxiliary Space: O(1)
 ?               It can be useful when memory write is a costly operation
 */
+
+#include "utils/check.hpp"
+#include "utils/logger.hpp"
+#include "utils/randomNumbers.hpp"
+
+#include <bits/stdc++.h>
+
+using namespace std;
+
 // Returns the number of swaps
 auto selection_sort(vector<int>& arr) -> int {
     int n = arr.size();
@@ -31,7 +32,9 @@ auto selection_sort(vector<int>& arr) -> int {
     return count;
 }
 
-auto main() -> int {
+void self_check() { sorts_correctly(selection_sort); }
+
+void demo() {
     int n = 1000;
     auto arr = generate_random_nums(n, 42, 1000);
     print(n);
@@ -41,5 +44,8 @@ auto main() -> int {
     for (int i = 0; i < n; i++) {
         put(arr[i], ',');
     }
-    return sorts_correctly(selection_sort) ? 0 : 1;
+}
+
+auto main(int argc, char* argv[]) -> int {
+    return run_module(argc, argv, demo, self_check);
 }

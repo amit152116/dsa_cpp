@@ -1,4 +1,6 @@
-
+// Shows how strings, vectors, maps and moves use memory.
+// Idea: print sizes and addresses to see what lies inside an object and what is
+// on the heap.
 
 #include "utils/logger.hpp"
 
@@ -89,7 +91,7 @@ void move_memory() {
 }
 }  // namespace
 
-auto main(int /*argc*/, char* /*argv*/[]) -> int {
+void demo() {
     print("sizeof(std::map<int64_t,std::string>): ",
           sizeof(std::map<int64_t, std::string>));
 
@@ -107,6 +109,9 @@ auto main(int /*argc*/, char* /*argv*/[]) -> int {
     map_memory();
     vector_memory();
     move_memory();
+}
 
+auto main() -> int {
+    demo();
     return 0;
 }

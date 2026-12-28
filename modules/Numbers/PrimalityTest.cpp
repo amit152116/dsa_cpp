@@ -1,3 +1,7 @@
+// Tests whether a number is prime, and lists all primes below a limit.
+// Idea: primes above 3 are 6k - 1 or 6k + 1, so only try those divisors.
+// Time: O(sqrt(n)), sieve O(n log log n), space: O(1), sieve O(n)
+
 #include "utils/check.hpp"
 #include "utils/logger.hpp"
 
@@ -65,13 +69,7 @@ void self_check() {
     check_equal(primality_test_naive(999983L * 999983L), false, "999983^2");
 }
 
-auto main(int argc, char* argv[]) -> int {
-    self_check();
-    // ctest passes --check, to skip the demo, which searches for a very long
-    // time
-    if (check_result() != 0 || (argc > 1 && string(argv[1]) == "--check")) {
-        return check_result();
-    }
+void demo() {
     print("Primes less than 100 are :",
           fmt::join(sieve_eratosthenes(100), " "));
 
@@ -87,4 +85,8 @@ auto main(int argc, char* argv[]) -> int {
         }
         k--;
     }
+}
+
+auto main(int argc, char* argv[]) -> int {
+    return run_module(argc, argv, demo, self_check);
 }

@@ -1,10 +1,3 @@
-#include "utils/check.hpp"
-#include "utils/graph.hpp"
-#include "utils/logger.hpp"
-
-#include <bits/stdc++.h>
-using namespace std;
-
 /*
  * Definition:
  *   Finds strongly connected components (SCCs) in a directed graph
@@ -42,6 +35,13 @@ using namespace std;
  *   - Reverses the graph for the second DFS.
  *   - Each DFS traversal marks nodes as visited to avoid reprocessing.
  */
+
+#include "utils/check.hpp"
+#include "utils/graph.hpp"
+#include "utils/logger.hpp"
+
+#include <bits/stdc++.h>
+using namespace std;
 
 // First DFS to compute finishing times
 void dfs(const Graph& graph, vector<bool>& visit, stack<int>& st, int node) {
@@ -118,7 +118,7 @@ void self_check() {
     }
 }
 
-auto main() -> int {
+void demo() {
     vector<Edge> edges = {
         {0, 1},
         {1, 2},
@@ -136,7 +136,8 @@ auto main() -> int {
     };
     print("No of Strongly Connected Components (SCC) :",
           count_scc(directed_graph(8, edges)));
+}
 
-    self_check();
-    return check_result();
+auto main(int argc, char* argv[]) -> int {
+    return run_module(argc, argv, demo, self_check);
 }

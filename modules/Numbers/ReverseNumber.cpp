@@ -1,3 +1,7 @@
+// Reverses the digits of an int.
+// Idea: move the last digit over one by one, and check for overflow before.
+// Time: O(digits), space: O(1)
+
 #include "utils/check.hpp"
 #include "utils/logger.hpp"
 
@@ -44,13 +48,8 @@ void self_check() {
     }
 }
 
-auto main(int argc, char* argv[]) -> int {
-    self_check();
-    // ctest passes --check, to skip the demo, which waits for input
-    if (check_result() != 0 || (argc > 1 && string(argv[1]) == "--check")) {
-        return check_result();
-    }
+void demo() { print(reverse_number(input<int>("Number: "))); }
 
-    print(reverse_number(input<int>("Number: ")));
-    return 0;
+auto main(int argc, char* argv[]) -> int {
+    return run_module(argc, argv, demo, self_check);
 }

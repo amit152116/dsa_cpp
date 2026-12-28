@@ -1,10 +1,3 @@
-#include "utils/check.hpp"
-#include "utils/graph.hpp"
-#include "utils/logger.hpp"
-
-#include <bits/stdc++.h>
-using namespace std;
-
 /*
  * Definition:
  *   Finds all Strongly Connected Components (SCCs) in a directed graph using
@@ -53,6 +46,14 @@ using namespace std;
  *   - Increment SCC count when a root node of an SCC is found
  *   (low_link[node] == disc[node]).
  */
+
+#include "utils/check.hpp"
+#include "utils/graph.hpp"
+#include "utils/logger.hpp"
+
+#include <bits/stdc++.h>
+using namespace std;
+
 // disc[node] is -1 until the node is visited
 void tarjan(const Graph& graph, vector<int>& disc, vector<int>& low_link,
             stack<int>& st, vector<bool>& on_stack, int node, int& timer,
@@ -122,7 +123,7 @@ void self_check() {
     }
 }
 
-auto main() -> int {
+void demo() {
     vector<Edge> edges = {
         {0, 1},
         {1, 2},
@@ -140,7 +141,8 @@ auto main() -> int {
     };
     print("No of Strongly Connected Components (SCC) :",
           count_scc(directed_graph(8, edges)));
+}
 
-    self_check();
-    return check_result();
+auto main(int argc, char* argv[]) -> int {
+    return run_module(argc, argv, demo, self_check);
 }

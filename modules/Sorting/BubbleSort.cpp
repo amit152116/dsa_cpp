@@ -1,3 +1,9 @@
+/*
+ *               Worst & Average Case Time Complexity : O(n^2)
+ *               Best Case Time Complexity : O(n)
+ *               Auxiliary Space: O(1)
+ */
+
 #include "utils/check.hpp"
 #include "utils/logger.hpp"
 #include "utils/randomNumbers.hpp"
@@ -5,12 +11,6 @@
 #include <vector>
 
 using namespace std;
-
-/*
- *               Worst & Average Case Time Complexity : O(n^2)
- *               Best Case Time Complexity : O(n)
- *               Auxiliary Space: O(1)
- */
 
 // Returns the number of swaps
 auto bubble_sort(vector<int>& arr) -> int {
@@ -30,7 +30,9 @@ auto bubble_sort(vector<int>& arr) -> int {
     return count;
 }
 
-auto main() -> int {
+void self_check() { sorts_correctly(bubble_sort); }
+
+void demo() {
     int n = 1000;
     auto arr = generate_random_nums(n, 42, 1000);
     int count = bubble_sort(arr);
@@ -39,5 +41,8 @@ auto main() -> int {
         if (i % 5 == 0) { print(); }
         put(arr[i], '\t');
     }
-    return sorts_correctly(bubble_sort) ? 0 : 1;
+}
+
+auto main(int argc, char* argv[]) -> int {
+    return run_module(argc, argv, demo, self_check);
 }

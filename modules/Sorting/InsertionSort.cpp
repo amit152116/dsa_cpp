@@ -1,3 +1,7 @@
+// Sorts by inserting each element into the sorted part before it.
+// Idea: shift larger elements one place to the right to make room.
+// Time: O(n^2), O(n) if already sorted, space: O(1)
+
 #include "utils/check.hpp"
 #include "utils/logger.hpp"
 #include "utils/randomNumbers.hpp"
@@ -22,7 +26,9 @@ auto insertion_sort(vector<int>& arr) -> int {
     return count;
 }
 
-auto main() -> int {
+void self_check() { sorts_correctly(insertion_sort); }
+
+void demo() {
     int n = 1000;
     auto arr = generate_random_nums(n, 42, 1000);
     int count = insertion_sort(arr);
@@ -30,5 +36,8 @@ auto main() -> int {
         put(i, ' ');
     }
     print("\nNo of swap required :", count);
-    return sorts_correctly(insertion_sort) ? 0 : 1;
+}
+
+auto main(int argc, char* argv[]) -> int {
+    return run_module(argc, argv, demo, self_check);
 }

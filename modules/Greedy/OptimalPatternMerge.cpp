@@ -1,3 +1,7 @@
+// Cheapest order to merge files into one.
+// Idea: greedy, always merge the two smallest files.
+// Time: O(n log n), space: O(n)
+
 #include "utils/check.hpp"
 #include "utils/logger.hpp"
 
@@ -47,11 +51,12 @@ void self_check() {
     }
 }
 
-auto main() -> int {
+void demo() {
     vector<int> arr = {1, 5, 6, 2, 9, 8};
     print(optimal_merge_cost(arr));
     print(accumulate(arr.begin(), arr.end(), 0));  // size of the merged file
+}
 
-    self_check();
-    return check_result();
+auto main(int argc, char* argv[]) -> int {
+    return run_module(argc, argv, demo, self_check);
 }

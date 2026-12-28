@@ -1,76 +1,16 @@
+// RSA on text with string arithmetic, for learning only: every character is
+// encrypted alone, so this is not secure.
+// Idea: raise the code of each character to the public key modulo n. The
+// private key turns it back.
+// Time: O(L * key) for L characters, space: O(L)
+
+#include "utils/check.hpp"
 #include "utils/logger.hpp"
 
 #include <bits/stdc++.h>
 using namespace std;
 
-class RSA {
-  private:
-
-    unsigned long int public_key_ = 7, private_key_ = 823;
-    string p_ = "61", q_ = "97";
-    int len_p_, len_q_;
-    unsigned long int n_;
-    unsigned long int phi_;
-    static auto multiplication(string a, string b) -> string;
-
-  public:
-
-    RSA() : len_p_(p_.length()), len_q_(q_.length()) {
-        n_ = stol(multiplication(p_, q_));
-        string a = p_;
-        string b = q_;
-        a[len_p_ - 1] -= 1;
-        b[len_q_ - 1] -= 1;
-        phi_ = stol(multiplication(a, b));
-        // unsigned long int k=5;
-        // while(true){
-        //     if(__gcd(k,phi)==1 &&__gcd(k,N)==1){
-        //         public_key=k;
-        //         break;
-        //     }
-        //     if(__gcd(k+2,phi)==1 &&__gcd(k+2,N)==1){
-        //         public_key=k+2;
-        //         break;
-        //     }
-        //     k+=6;
-        // }
-        // auto d=public_key;
-        // while(true){
-        //     auto mod=(d*public_key)%phi;
-        //     if(mod==1 && d!=public_key){
-        //         private_key=d;
-        //         break;
-        //     }
-        //     d+=2;
-        // }
-        print(public_key_, private_key_);
-    }
-
-    [[nodiscard]] auto encrypt_message(string a) const -> string {
-        int len = a.length();
-        vector<string> arr(len);
-        for (int i = 0; i < len; i++) {
-            int obj = a[i];
-            arr[i] = to_string(obj);
-            print(arr[i]);
-        }
-        print();
-        for (int i = 0; i < len; i++) {
-            string x = arr[i];
-            string y = arr[i];
-            int j = public_key_;
-            while (--j) {
-                x = multiplication(x, y);
-            }
-            long int number = stol(x);
-            number %= n_;
-            print(number);
-        }
-        return "";
-    }
-};
-
-auto RSA::multiplication(string a, string b) -> string {
+auto multiplication(string a, string b) -> string {
     int m = a.length();
     int n = b.length();
     int size = m + n;
@@ -88,16 +28,86 @@ auto RSA::multiplication(string a, string b) -> string {
         i++;
     }
     string ans;
-    for (i; i < size; i++) {
+    for (; i < size; i++) {
         ans += result[i] + '0';
     }
-    return ans;
+    return ans.empty() ? "0" : ans;
 }
 
-auto main() -> int {
-    string encryption_text = "Amit Kumar";
-    RSA rsa;
-    rsa.encrypt_message(encryption_text);
+class RSA {
+  private:
 
-    return 0;
+    unsigned long int public_key_ = 7, private_key_ = 823;
+    string p_ = "61", q_ = "97";
+    unsigned long int n_;
+
+    // Computes base^exponent % n_
+    [[nodiscard]] auto power(unsigned long int base, unsigned long int exponent)
+        const -> unsigned long int {
+        unsigned long int result = 1;
+        while (exponent--) {
+            result =
+                stoul(multiplication(to_string(result), to_string(base))) % n_;
+        }
+        return result;
+    }
+
+  public:
+
+    RSA() : n_(stoul(multiplication(p_, q_))) {}
+
+    [[nodiscard]] auto get_public_key() const { return public_key_; }
+
+    [[nodiscard]] auto get_private_key() const { return private_key_; }
+
+    // Returns one number for each character
+    [[nodiscard]] auto encrypt_message(const string& message) const
+        -> vector<unsigned long int> {
+        vector<unsigned long int> cipher;
+        for (unsigned char character : message) {
+            cipher.push_back(power(character, public_key_));
+        }
+        return cipher;
+    }
+
+    [[nodiscard]] auto decrypt_message(
+        const vector<unsigned long int>& cipher) const -> string {
+        string message;
+        for (auto number : cipher) {
+            message += static_cast<char>(power(number, private_key_));
+        }
+        return message;
+    }
+};
+
+void self_check() {
+    RSA rsa;
+    check_equal(rsa.encrypt_message("A"), vector<unsigned long int>{5831},
+                "65^7 % 5917");
+    string all;
+    for (int i = 0; i < 256; i++) {
+        all += static_cast<char>(i);
+    }
+    check_equal(rsa.decrypt_message(rsa.encrypt_message(all)) == all, true,
+                "every character comes back");
+}
+
+void demo() {
+    string message = "Amit Kumar";
+    RSA rsa;
+    print(rsa.get_public_key(), rsa.get_private_key());
+    for (unsigned char character : message) {
+        print(static_cast<int>(character));
+    }
+    print();
+
+    auto cipher = rsa.encrypt_message(message);
+    for (auto number : cipher) {
+        print(number);
+    }
+    print("Decrypted :", rsa.decrypt_message(cipher));
+}
+
+auto main(int argc, char* argv[]) -> int {
+    return run_module(argc, argv, demo, self_check);
 }

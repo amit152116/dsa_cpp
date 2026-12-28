@@ -1,11 +1,3 @@
-#include "utils/check.hpp"
-#include "utils/logger.hpp"
-
-#include <bits/stdc++.h>
-using namespace std;
-
-enum { INF = 99999 };
-
 /*
  * Definition:
  *   Computes shortest paths between all pairs of vertices in a directed graph
@@ -53,6 +45,15 @@ enum { INF = 99999 };
  *   - Iteratively update distances considering each vertex as an intermediate.
  *   - Detect negative cycles by checking dist[i][i] < 0 after updates.
  */
+
+#include "utils/check.hpp"
+#include "utils/logger.hpp"
+
+#include <bits/stdc++.h>
+using namespace std;
+
+enum { INF = 99999 };
+
 // Turns the adjacency matrix into a distance matrix. Returns true if there is a
 // negative cycle.
 auto floyd_warshall(vector<vector<int>>& dist) -> bool {
@@ -124,7 +125,7 @@ void self_check() {
     }
 }
 
-auto main() -> int {
+void demo() {
     vector<vector<int>> graph = {
         {0,   5,   INF, 10 },
         {INF, 0,   3,   INF},
@@ -136,7 +137,8 @@ auto main() -> int {
     for (const auto& row : graph) {
         print(fmt::join(row, " "));
     }
+}
 
-    self_check();
-    return check_result();
+auto main(int argc, char* argv[]) -> int {
+    return run_module(argc, argv, demo, self_check);
 }

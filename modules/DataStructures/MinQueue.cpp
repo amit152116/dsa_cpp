@@ -1,3 +1,8 @@
+// Queue that also returns its minimum, in three versions.
+// Idea: drop elements that can never become the minimum, or build the queue
+// from two stacks that know their minimum.
+// Time: O(1) amortized per operation, space: O(n)
+
 #include "utils/check.hpp"
 #include "utils/logger.hpp"
 
@@ -228,7 +233,7 @@ void self_check() {
     }
 }
 
-auto main() -> int {
+void demo() {
     // Sliding window minimum
     std::vector<int> arr = {4, 2, 12, 3, 8, 7, 9};
     size_t window = 3;
@@ -240,7 +245,8 @@ auto main() -> int {
         queue.pop();
     }
     print();
+}
 
-    self_check();
-    return check_result();
+auto main(int argc, char* argv[]) -> int {
+    return run_module(argc, argv, demo, self_check);
 }

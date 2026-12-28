@@ -1,3 +1,7 @@
+// Most valuable load for a knapsack when items can be split.
+// Idea: greedy, take the highest value per weight first.
+// Time: O(n log n), space: O(n)
+
 #include "utils/check.hpp"
 #include "utils/logger.hpp"
 
@@ -66,7 +70,7 @@ void self_check() {
     }
 }
 
-auto main() -> int {
+void demo() {
     // {Weight,Value}
     vector<Item> items = {
         {7, 21},
@@ -76,7 +80,8 @@ auto main() -> int {
         {6, 30}
     };
     print(fractional_knapsack(items, 20));
+}
 
-    self_check();
-    return check_result();
+auto main(int argc, char* argv[]) -> int {
+    return run_module(argc, argv, demo, self_check);
 }

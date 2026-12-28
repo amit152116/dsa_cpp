@@ -1,3 +1,8 @@
+// Largest sum of houses on a circle without robbing two neighbors.
+// Idea: the first and last house are neighbors, so solve the row without the
+// first and without the last house, and take the better one.
+// Time: O(n), space: O(n)
+
 #include "utils/check.hpp"
 #include "utils/logger.hpp"
 
@@ -55,10 +60,11 @@ void self_check() {
     }
 }
 
-auto main() -> int {
+void demo() {
     vector<int> nums = {2, 7, 9, 3, 1};
     print("Houses:", nums, "Max:", rob(nums));
+}
 
-    self_check();
-    return check_result();
+auto main(int argc, char* argv[]) -> int {
+    return run_module(argc, argv, demo, self_check);
 }

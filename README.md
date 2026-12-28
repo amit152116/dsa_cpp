@@ -2,7 +2,7 @@
 
 Algorithms, data structures and programming experiments in C++20, written for learning. Every `.cpp` file under `modules/` is a small standalone program.
 
-There are 75 implemented modules and 18 planned ones. Planned modules are files without an implementation yet.
+There are 79 implemented modules and 20 planned ones. Planned modules are files without an implementation yet.
 
 ## Build and run
 
@@ -44,7 +44,7 @@ ctest --test-dir build
 
 ## Add a module
 
-Create `modules/<Topic>/<Name>.cpp` with its own `main`. CMake picks it up without any edits. The file name must be unique across all topics because it becomes the target name.
+Create `modules/<Topic>/<Name>.cpp` with its own `main`. Every module has the same layout: a header comment with the idea and the complexity, the algorithm, `self_check()`, `demo()` and `main()`. CMake picks it up without any edits. The file name must be unique across all topics because it becomes the target name.
 
 If the program includes `utils/check.hpp`, `ctest` runs it too.
 
@@ -130,17 +130,22 @@ Planned: [ClimbingStairs](<modules/DynamicProgramming/ClimbingStairs.cpp>)
 
 | Module | What it covers | Time | Space |
 |---|---|---|---|
+| [AdjacencyMatrix](<modules/Graph/AdjacencyMatrix.cpp>) | Graph as a matrix | O(V^2 + E) to build | O(V^2) |
 | [BellmanFord](<modules/Graph/BellmanFord.cpp>) | Shortest paths, negative edges | O(V * E) | O(V) |
+| [BipartiteGraph](<modules/Graph/BipartiteGraph.cpp>) | Two-color check | O(V + E) | O(V) |
+| [BreadthFirstSearch](<modules/Graph/BreadthFirstSearch.cpp>) | Level by level traversal | O(V + E) | O(V) |
+| [ConnectedComponents](<modules/Graph/ConnectedComponents.cpp>) | Component sizes | O(V + E) | O(V) |
+| [CycleDetection](<modules/Graph/CycleDetection.cpp>) | Directed, undirected, with disjoint sets | O(V + E) | O(V) |
+| [DepthFirstSearch](<modules/Graph/DepthFirstSearch.cpp>) | Recursive and with a stack | O(V + E) | O(V) |
 | [DijkstraAlgorithm](<modules/Graph/DijkstraAlgorithm.cpp>) | Shortest paths | O((V + E) log V) | O(V) |
 | [FloydWarshall](<modules/Graph/FloydWarshall.cpp>) | All-pairs shortest paths | O(V^3) | O(V^2) |
-| [GraphDirect](<modules/Graph/GraphDirect.cpp>) | BFS, DFS, topological sort, cycle detection | O(V + E) | O(V) |
-| [GraphUndirected](<modules/Graph/GraphUndirected.cpp>) | BFS, DFS, cycles, components, bipartite check | O(V + E) | O(V) |
 | [KosarajuAlgorithm](<modules/Graph/KosarajuAlgorithm.cpp>) | Strongly connected components | O(V + E) | O(V + E) |
 | [KruskalMST](<modules/Graph/KruskalMST.cpp>) | Minimum spanning tree | O(E log V) | O(V) |
 | [PrimsMST](<modules/Graph/PrimsMST.cpp>) | Minimum spanning tree | O(E log V) | O(V) |
 | [TarjanAlgorithm](<modules/Graph/TarjanAlgorithm.cpp>) | Strongly connected components | O(V + E) | O(V) |
+| [TopologicalSort](<modules/Graph/TopologicalSort.cpp>) | DFS and Kahn's algorithm | O(V + E) | O(V) |
 
-Planned: [AStarAlgorithm](<modules/Graph/AStarAlgorithm.cpp>), [BoruvkaAlgorithm](<modules/Graph/BoruvkaAlgorithm.cpp>), [DinicAlgorithm](<modules/Graph/DinicAlgorithm.cpp>), [EdmondsKarp](<modules/Graph/EdmondsKarp.cpp>), [FordFulkerson](<modules/Graph/FordFulkerson.cpp>), [JohnsonAlgorithm](<modules/Graph/JohnsonAlgorithm.cpp>), [TravellingSalesman](<modules/Graph/TravellingSalesman.cpp>)
+Planned: [AStarAlgorithm](<modules/Graph/AStarAlgorithm.cpp>), [BoruvkaAlgorithm](<modules/Graph/BoruvkaAlgorithm.cpp>), [DinicAlgorithm](<modules/Graph/DinicAlgorithm.cpp>), [EdmondsKarp](<modules/Graph/EdmondsKarp.cpp>), [EulerianPath](<modules/Graph/EulerianPath.cpp>), [FordFulkerson](<modules/Graph/FordFulkerson.cpp>), [GraphCenter](<modules/Graph/GraphCenter.cpp>), [JohnsonAlgorithm](<modules/Graph/JohnsonAlgorithm.cpp>), [TravellingSalesman](<modules/Graph/TravellingSalesman.cpp>)
 
 ### Greedy
 
@@ -150,7 +155,7 @@ Planned: [AStarAlgorithm](<modules/Graph/AStarAlgorithm.cpp>), [BoruvkaAlgorithm
 | [FractionalKnapsack](<modules/Greedy/FractionalKnapsack.cpp>) | Best value by ratio | O(n log n) | O(n) |
 | [MaxMinDiff](<modules/Greedy/MaxMinDiff.cpp>) | Largest and smallest pair difference sums | O(n log n) | O(log n) |
 | [OptimalPatternMerge](<modules/Greedy/OptimalPatternMerge.cpp>) | Cheapest merge order | O(n log n) | O(n) |
-| [StableMarriage](<modules/Greedy/StableMarriage.cpp>) | Gale-Shapley matching | O(n^2) | O(n) |
+| [StableMarriage](<modules/Greedy/StableMarriage.cpp>) | Gale-Shapley matching | O(n^2) | O(n^2) |
 
 Planned: [HuffmanCoding](<modules/Greedy/HuffmanCoding.cpp>)
 
@@ -180,7 +185,7 @@ Planned: [ShannonEntropy](<modules/Numbers/ShannonEntropy.cpp>)
 | Module | What it covers | Time | Space |
 |---|---|---|---|
 | [CHECKMATE](<modules/Problems/Codechef/CHECKMATE.cpp>) | Two rooks against a king | O(1) per test | O(1) |
-| [MUSICHAIR](<modules/Problems/Codechef/MUSICHAIR.cpp>) | Count divisors | O(sqrt(n)) per test | O(divisors) |
+| [MUSICHAIR](<modules/Problems/Codechef/MUSICHAIR.cpp>) | Count divisors | O(sqrt(n)) per test | O(1) |
 | [NOV21C](<modules/Problems/Codechef/NOV21C.cpp>) | Compare petrol and diesel prices | O(1) per test | O(1) |
 
 ### Searching

@@ -1,3 +1,7 @@
+// Catalan numbers, for example the number of binary search trees with n keys.
+// Idea: choose the root. C(n) is the sum of C(i) * C(n - i - 1).
+// Time: O(n^2) with a table, exponential recursively, space: O(n)
+
 #include "utils/check.hpp"
 #include "utils/logger.hpp"
 
@@ -40,11 +44,12 @@ void self_check() {
     check_equal(catalan2(0).size(), 1U, "catalan2(0)");
 }
 
-auto main() -> int {
+void demo() {
     int n = 15;
     print(catalan(n));
     print(fmt::join(catalan2(n), " "));
+}
 
-    self_check();
-    return check_result();
+auto main(int argc, char* argv[]) -> int {
+    return run_module(argc, argv, demo, self_check);
 }

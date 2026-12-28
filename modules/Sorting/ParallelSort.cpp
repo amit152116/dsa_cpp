@@ -1,3 +1,8 @@
+// Merge sort on several threads, compared with one thread and std::sort.
+// Idea: sort both halves at the same time, until they are small enough for one
+// thread.
+// Time: O(n log n) work, space: O(n)
+
 #include "utils/benchmark.hpp"
 #include "utils/check.hpp"
 #include "utils/logger.hpp"
@@ -61,7 +66,7 @@ void parallel_merge_sort(std::vector<int>& src, std::vector<int>& dest,
 }
 
 // Sorts with small thresholds, so that short arrays also use several threads
-auto self_check() -> bool {
+void self_check() {
     auto sort_with = [](int threshold) {
         return [threshold](std::vector<int>& nums) {
             std::vector<int> src = nums;
@@ -69,58 +74,56 @@ auto self_check() -> bool {
                                 threshold);
         };
     };
-    return sorts_correctly(sort_with(1000)) && sorts_correctly(sort_with(25));
+    sorts_correctly(sort_with(1000));
+    sorts_correctly(sort_with(25));
 }
 
-auto main(int argc, char* argv[]) -> int {
-    if (!self_check()) { return 1; }
-    // ctest passes --check, to skip the benchmark on 20 million numbers
-    if (argc > 1 && std::string(argv[1]) == "--check") { return 0; }
+// Sorts with several thresholds. Returns the time of the last one.
+auto benchmark_parallel(const std::vector<int>& numbers) -> double {
+    auto n_threads = std::thread::hardware_concurrency();  // e.g., 8
+    print("No. of threads :", n_threads);
+    print("Threshold :", numbers.size() / n_threads);  // size per thread
 
-    auto master_arr = generate_random_nums(20000000, 1243);
+    double duration = 0;
+    for (int threshold : {262144, 65536, 131072, 524288, 1048576}) {
+        std::vector<int> buffer = numbers;
+        std::vector<int> arr = numbers;
 
-    std::vector<int> result;
-    double thread_duration = NAN;
-    double duration = 0.0;
-
-    {
-        auto n_threads = std::thread::hardware_concurrency();  // e.g., 8
-        auto threshold = master_arr.size() / (n_threads);  // size per thread
-        print("No. of threads :", n_threads);
-        print("Threshold :", threshold);
-
-        std::vector<int> thresholds = {262144, 65536, 131072, 524288, 1048576};
-
-        for (int threshold : thresholds) {
-            std::vector<int> buffer = master_arr;
-            std::vector<int> arr = master_arr;
-
-            print("Threshold : ", threshold);
-            Benchmark bench("Parallel Sort");
-            parallel_merge_sort(arr, buffer, 0, arr.size() - 1, threshold);
-            thread_duration = bench.elapsed();
-        }
-        {
-            std::vector<int> arr = master_arr;
-            Benchmark bench("std::Sort with Parallelism");
-            std::sort(std::execution::par, arr.begin(), arr.end());
-        }
-    }
-
-    {
-        std::vector<int> arr = master_arr;
-        std::vector<int> buffer = master_arr;
-        Benchmark bench("Sort");
-        merge_sort(arr, buffer, 0, arr.size() - 1);
+        print("Threshold : ", threshold);
+        Benchmark bench("Parallel Sort");
+        parallel_merge_sort(arr, buffer, 0, arr.size() - 1, threshold);
         duration = bench.elapsed();
     }
+    return duration;
+}
+
+void benchmark_std_sort(std::vector<int> arr) {
+    Benchmark bench("std::Sort with Parallelism");
+    std::sort(std::execution::par, arr.begin(), arr.end());
+}
+
+auto benchmark_single_thread(std::vector<int> arr) -> double {
+    std::vector<int> buffer = arr;
+    Benchmark bench("Sort");
+    merge_sort(arr, buffer, 0, arr.size() - 1);
+    return bench.elapsed();
+}
+
+void demo() {
+    auto numbers = generate_random_nums(20000000, 1243);
+    double thread_duration = benchmark_parallel(numbers);
+    benchmark_std_sort(numbers);
+    double duration = benchmark_single_thread(numbers);
 
     auto percent = (duration - thread_duration) * 100.0 / thread_duration;
-
     printfmt("Parallel mergeSort is {:.2f}% faster than mergeSort\n", percent);
 
     for (int i = 0; i < 100; i++) {
-        printfmt("{}, ", master_arr[i]);
+        printfmt("{}, ", numbers[i]);
     }
-    return 0;
+    print();
+}
+
+auto main(int argc, char* argv[]) -> int {
+    return run_module(argc, argv, demo, self_check);
 }

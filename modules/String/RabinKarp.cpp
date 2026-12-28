@@ -1,3 +1,8 @@
+// Finds every match of a pattern in a text.
+// Idea: compare hashes first. The hash of the next window follows from the last
+// one in O(1).
+// Time: O(n + m) on average, space: O(n)
+
 #include "utils/check.hpp"
 #include "utils/logger.hpp"
 
@@ -74,13 +79,14 @@ void self_check() {
     }
 }
 
-auto main() -> int {
+void demo() {
     string text = "geeksforgeeks";
     string pattern = "geeks";
     for (size_t i : rabin_karp(text, pattern)) {
         print(i, "->", i + pattern.size());
     }
+}
 
-    self_check();
-    return check_result();
+auto main(int argc, char* argv[]) -> int {
+    return run_module(argc, argv, demo, self_check);
 }

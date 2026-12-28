@@ -1,3 +1,8 @@
+// Ring buffer between threads without locks, for many producers and consumers.
+// Idea: every slot has a sequence number that says who may use it next.
+// Time: O(1) per item without contention, space: O(capacity)
+
+#include "utils/check.hpp"
 #include "utils/logger.hpp"
 
 #include <atomic>
@@ -149,7 +154,50 @@ class Disruptor {
 };
 }  // namespace disruptor
 
-auto main(int /*argc*/, char* /*argv*/[]) -> int {
+// Pushes the numbers below items from every producer. Returns how often the
+// consumers got each number.
+auto count_items(int producers, int consumers, int capacity,
+                 int items) -> std::vector<int> {
+    std::vector<std::atomic<int>> counts(items);
+    disruptor::Disruptor<int> ring(capacity);
+    for (int i = 0; i < consumers; i++) {
+        ring.add_consumer(
+            [&](int item, std::int64_t /*seq*/) -> void { counts[item]++; });
+    }
+    ring.start_all_consumers();
+
+    std::vector<std::thread> threads;
+    for (int i = 0; i < producers; i++) {
+        threads.emplace_back([&]() -> void {
+            for (int item = 0; item < items; item++) {
+                ring.push(item);
+            }
+        });
+    }
+    for (auto& thread : threads) {
+        thread.join();
+    }
+    ring.close();
+    return {counts.begin(), counts.end()};
+}
+
+void self_check() {
+    const int items = 2000;
+    for (int producers : {1, 3}) {
+        for (int consumers : {1, 3}) {
+            for (int capacity : {1, 8, 1000}) {
+                auto counts =
+                    count_items(producers, consumers, capacity, items);
+                check_equal(counts == std::vector<int>(items, producers), true,
+                            fmt::format("{} producers, {} consumers, size {}",
+                                        producers, consumers, capacity));
+            }
+        }
+    }
+}
+
+// Compares one producer and one consumer with a plain loop
+void demo() {
     disruptor::Disruptor<int> ring(1000);
 
     auto max_range = 200000;
@@ -187,5 +235,8 @@ auto main(int /*argc*/, char* /*argv*/[]) -> int {
 
     print("Duration1:", duration1);
     print("Duration2: ", duration2);
-    return 0;
+}
+
+auto main(int argc, char* argv[]) -> int {
+    return run_module(argc, argv, demo, self_check);
 }

@@ -1,3 +1,7 @@
+// Binary tree: traversals, views, diameter, lowest common ancestor and more.
+// Idea: solve both subtrees recursively, then combine the results.
+// Time: O(n) per operation, space: O(n)
+
 #include "utils/check.hpp"
 #include "utils/logger.hpp"
 #include "utils/tree.hpp"
@@ -532,7 +536,32 @@ void self_check() {
     }
 }
 
-auto main() -> int {
+void print_measures(Node* tree) {
+    vector<int> arr;
+    print("Levels:", level_order_traversal(tree, arr));
+    for (auto i : arr) {
+        put(i, ',');
+    }
+    print("\nNo. of nodes", count_nodes(tree));
+    print("Sum of Nodes", sum_nodes(tree));
+    print("Height of Tree", tree_height(tree));
+    print("Diameter of Tree", tree_diameter(tree));
+    int height = 0;
+    print("Diameter of tree", tree_diameter(tree, height));
+}
+
+void print_views(Node* root) {
+    print("Top view of Binary Tree:", fmt::join(top_view(root), " "));
+    print("Bottom view of Binary Tree:", fmt::join(bottom_view(root), " "));
+    print("Right view of Binary Tree:", fmt::join(right_view(root), " "));
+
+    put("MAX Path Sum : ");
+    int max = INT_MIN;
+    max_path_sum(root, max);
+    print(max);
+}
+
+void demo() {
     Node* root = new Node(1);
     root->left = new Node(2);
     root->right = new Node(3);
@@ -560,37 +589,21 @@ auto main() -> int {
     int idx = 0;
     Node* tree =
         build_tree_pre_order(preorder, inorder, 0, inorder.size() - 1, idx);
-    vector<int> arr;
-    print("Levels:", level_order_traversal(tree, arr));
-    for (auto i : arr) {
-        put(i, ',');
-    }
-    print("\nNo. of nodes", count_nodes(tree));
-    print("Sum of Nodes", sum_nodes(tree));
-    print("Height of Tree", tree_height(tree));
-    print("Diameter of Tree", tree_diameter(tree));
-    int height = 0;
-    print("Diameter of tree", tree_diameter(tree, height));
+    print_measures(tree);
     display(root);
     sum_replacement(root);
     display(root);
-    height = 0;
+    int height = 0;
     print(is_balanced(root, height));
 
     print(dist_nodes(root, 11, 6));
 
-    print("Top view of Binary Tree:", fmt::join(top_view(root), " "));
-    print("Bottom view of Binary Tree:", fmt::join(bottom_view(root), " "));
-    print("Right view of Binary Tree:", fmt::join(right_view(root), " "));
-
-    put("MAX Path Sum : ");
-    int max = INT_MIN;
-    max_path_sum(root, max);
-    print(max);
+    print_views(root);
 
     delete_tree(root);
     delete_tree(tree);
+}
 
-    self_check();
-    return check_result();
+auto main(int argc, char* argv[]) -> int {
+    return run_module(argc, argv, demo, self_check);
 }

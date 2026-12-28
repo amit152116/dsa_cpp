@@ -11,13 +11,22 @@
 #include <string_view>
 #include <vector>
 
+#ifdef _OPENMP
+#include <omp.h>
+#endif
+
 // -----------------------------------------------------------------------------
 // Self-checks
 // -----------------------------------------------------------------------------
 // Usage:
-//     auto main() -> int {
+//     void self_check() {
 //         check_equal(max_sum({1, 2, 3}), 6, "all positive");
-//         return check_result();  // 1 if any check failed, so ctest notices
+//     }
+//
+//     void demo() { print(max_sum({1, 2, 3})); }
+//
+//     auto main(int argc, char* argv[]) -> int {
+//         return run_module(argc, argv, demo, self_check);
 //     }
 // -----------------------------------------------------------------------------
 inline int g_failed_checks = 0;
@@ -35,6 +44,23 @@ auto check_equal(const Actual& actual, const Expected& expected,
 
 // Exit code for main()
 inline auto check_result() -> int { return g_failed_checks == 0 ? 0 : 1; }
+
+// The body of main() in every module: runs the demo, then the self-check.
+// With the argument --check, which ctest passes, it runs only the self-check.
+// Returns 1 if a check failed.
+inline auto run_module(int argc, char* argv[], void (*demo)(),
+                       void (*self_check)()) -> int {
+    bool only_check = argc > 1 && std::string_view(argv[1]) == "--check";
+    if (!only_check) { demo(); }
+
+    // _GLIBCXX_PARALLEL would start a full thread team even for tiny arrays,
+    // which makes checks with many small inputs very slow
+#ifdef _OPENMP
+    omp_set_num_threads(1);
+#endif
+    self_check();
+    return check_result();
+}
 
 // Self-check for sorting functions: runs sort_function on edge cases and random
 // arrays with values in [min, max] and compares the result with std::sort.

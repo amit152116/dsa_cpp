@@ -1,3 +1,7 @@
+// Visits a matrix in a spiral, from the outside in.
+// Idea: walk along the four borders, then move each border inwards.
+// Time: O(n * m), space: O(1) without the result
+
 #include "utils/check.hpp"
 #include "utils/logger.hpp"
 
@@ -83,7 +87,7 @@ void self_check() {
     }
 }
 
-auto main() -> int {
+void demo() {
     vector<vector<int>> matrix = {
         {1, 2,  3,  4 },
         {5, 6,  7,  8 },
@@ -94,7 +98,8 @@ auto main() -> int {
         put(num, "  ");
     }
     print();
+}
 
-    self_check();
-    return check_result();
+auto main(int argc, char* argv[]) -> int {
+    return run_module(argc, argv, demo, self_check);
 }

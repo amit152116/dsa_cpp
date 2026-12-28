@@ -1,3 +1,7 @@
+// Computes a^b, recursively and iteratively.
+// Idea: square a and halve b, so every bit of b takes one step.
+// Time: O(log b), space: O(1) iteratively, O(log b) recursively
+
 #include "utils/check.hpp"
 #include "utils/logger.hpp"
 
@@ -39,9 +43,8 @@ void self_check() {
     }
 }
 
-auto main() -> int {
-    print(bipow(8, 15));
+void demo() { print(bipow(8, 15)); }
 
-    self_check();
-    return check_result();
+auto main(int argc, char* argv[]) -> int {
+    return run_module(argc, argv, demo, self_check);
 }

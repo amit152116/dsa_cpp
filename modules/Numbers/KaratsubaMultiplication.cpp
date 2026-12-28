@@ -1,3 +1,7 @@
+// Multiplies two big numbers given as decimal strings.
+// Idea: split both numbers in halves and use 3 multiplications instead of 4.
+// Time: O(n^1.585), space: O(n)
+
 #include "utils/check.hpp"
 #include "utils/logger.hpp"
 
@@ -95,11 +99,12 @@ void self_check() {
                 string(49, '9') + "8" + string(49, '0') + "1", "50 nines");
 }
 
-auto main() -> int {
+void demo() {
     string a = "123456789";
     string b = "987654321";
     print(karatsuba(a, b));
+}
 
-    self_check();
-    return check_result();
+auto main(int argc, char* argv[]) -> int {
+    return run_module(argc, argv, demo, self_check);
 }

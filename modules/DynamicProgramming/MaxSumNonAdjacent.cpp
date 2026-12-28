@@ -1,3 +1,8 @@
+// Largest sum of elements without two neighbors, for non-negative numbers.
+// Idea: take an element and skip its neighbor, or leave it. Shown as recursion,
+// with memoization and with tabulation.
+// Time: O(n) for the best version, space: O(n)
+
 #include "utils/check.hpp"
 #include "utils/logger.hpp"
 
@@ -129,7 +134,7 @@ void self_check() {
     }
 }
 
-auto main() -> int {
+void demo() {
     vector<int> arr = {3, 4};
     vector<int> arr2 = {82,  95, 75,  60, 113, 82, 85, 93,  87,
                         105, 76, 70,  60, 125, 98, 73, 120, 55,
@@ -160,7 +165,8 @@ auto main() -> int {
     ans = max_sum_tab2(arr, arr.size());
     print("No. of loops :", my::g_count);
     print(ans);
+}
 
-    self_check();
-    return check_result();
+auto main(int argc, char* argv[]) -> int {
+    return run_module(argc, argv, demo, self_check);
 }

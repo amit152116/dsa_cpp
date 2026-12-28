@@ -1,3 +1,7 @@
+// Hash set with separate chaining.
+// Idea: the hash code selects a bucket, and each bucket is a linked list.
+// Time: O(1) on average, O(n) in the worst case, space: O(n)
+
 #include "utils/check.hpp"
 #include "utils/logger.hpp"
 
@@ -120,7 +124,7 @@ void self_check() {
     }
 }
 
-auto main() -> int {
+void demo() {
     HashTable<string> set(1000);
 
     vector<string> words = {"amit",   "akhil",   "ajay", "cpp",
@@ -129,7 +133,8 @@ auto main() -> int {
         print(set.hash_code(word));
         set.push(word);
     }
+}
 
-    self_check();
-    return check_result();
+auto main(int argc, char* argv[]) -> int {
+    return run_module(argc, argv, demo, self_check);
 }

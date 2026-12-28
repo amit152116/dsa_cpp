@@ -1,10 +1,3 @@
-#include "utils/check.hpp"
-#include "utils/graph.hpp"
-#include "utils/logger.hpp"
-
-#include <bits/stdc++.h>
-using namespace std;
-
 /*
  * Definition:
  *   Computes the shortest distances from a source vertex to all other vertices
@@ -47,6 +40,14 @@ using namespace std;
  *      found.
  *   - Maintain distance array initialized to INT_MAX, source = 0.
  */
+
+#include "utils/check.hpp"
+#include "utils/graph.hpp"
+#include "utils/logger.hpp"
+
+#include <bits/stdc++.h>
+using namespace std;
+
 auto dijkstra(const WeightedGraph& graph, int source,
               int& count) -> vector<int> {
     vector<int> dist(graph.size(), INT_MAX);
@@ -102,7 +103,7 @@ void self_check() {
     }
 }
 
-auto main() -> int {
+void demo() {
     // {weight, vertex1, vertex2}
     vector<WeightedEdge> edges = {
         {5,  1, 2},
@@ -120,7 +121,8 @@ auto main() -> int {
     vector<int> dist = dijkstra(directed_graph(9, edges), 1, count);
     print(count);
     print(fmt::join(dist.begin() + 1, dist.end(), " "));
+}
 
-    self_check();
-    return check_result();
+auto main(int argc, char* argv[]) -> int {
+    return run_module(argc, argv, demo, self_check);
 }

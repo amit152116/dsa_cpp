@@ -1,12 +1,3 @@
-#include "utils/check.hpp"
-#include "utils/logger.hpp"
-
-#include <bits/stdc++.h>
-
-#include <algorithm>
-
-std::vector<std::vector<int>> g_dp;
-
 /*
  * Levenshtein Distance (Recursive + Memoization)
  * ----------------------------------------------
@@ -49,6 +40,16 @@ std::vector<std::vector<int>> g_dp;
  *   - More general than Hamming (handles insertions/deletions).
  *   - Less powerful than Damerau–Levenshtein (no transpositions).
  */
+
+#include "utils/check.hpp"
+#include "utils/logger.hpp"
+
+#include <bits/stdc++.h>
+
+#include <algorithm>
+
+std::vector<std::vector<int>> g_dp;
+
 auto levenshtein(const std::string& a, const std::string& b, size_t i = 0,
                  size_t j = 0) -> int {
     if (g_dp[i][j] != -1) { return g_dp[i][j]; }
@@ -155,7 +156,7 @@ void self_check() {
     }
 }
 
-auto main() -> int {
+void demo() {
     std::string a = "Amit Kumar";
     std::string b = "Akhil Kumar";
 
@@ -171,7 +172,8 @@ auto main() -> int {
     // Iterative
     g_dp = std::vector<std::vector<int>>(m + 1, std::vector<int>(n + 1, -1));
     print_dp(a, b, levenshtein_iter(a, b));
+}
 
-    self_check();
-    return check_result();
+auto main(int argc, char* argv[]) -> int {
+    return run_module(argc, argv, demo, self_check);
 }

@@ -1,3 +1,7 @@
+// Insertion sort that finds the position with binary search.
+// Idea: fewer comparisons, but as many moves as insertion sort.
+// Time: O(n^2), space: O(1)
+
 #include "utils/check.hpp"
 #include "utils/logger.hpp"
 #include "utils/randomNumbers.hpp"
@@ -37,7 +41,9 @@ auto insertion_binary_sort(vector<int>& arr) -> int {
     return count;
 }
 
-auto main() -> int {
+void self_check() { sorts_correctly(insertion_binary_sort); }
+
+void demo() {
     int n = 1000;
     auto arr = generate_random_nums(n, 42, 1000);
     int count = insertion_binary_sort(arr);
@@ -45,5 +51,8 @@ auto main() -> int {
         put(i, ' ');
     }
     print("\nNo of swap required :", count);
-    return sorts_correctly(insertion_binary_sort) ? 0 : 1;
+}
+
+auto main(int argc, char* argv[]) -> int {
+    return run_module(argc, argv, demo, self_check);
 }

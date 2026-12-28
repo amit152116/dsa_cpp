@@ -1,15 +1,7 @@
-// ============================================================================
-//  Generic Iterator and Sorting Example
-// ============================================================================
-//  This program demonstrates how to implement generic traversal (iterator-like
-//  functions) and sorting over different data structures (array and linked
-//  list) using a uniform interface.
-//
-//  Key ideas:
-//  - Iterator abstraction for arrays and linked lists.
-//  - Comparator and mutator (swap) functions for sorting.
-//  - Generic sorting function that works with different iterators.
-// ============================================================================
+// One sort function for arrays and linked lists.
+// Idea: the sort only moves through the elements with an iterator function, so
+// it does not need to know the container.
+// Time: O(n^2), space: O(1)
 
 #include "utils/check.hpp"
 #include "utils/logger.hpp"
@@ -94,72 +86,46 @@ void sort_as_linked_list(vector<int>& nums) {
     }
 }
 
-// ---------------------------------------------------------------------------
-// Main Function
-// ---------------------------------------------------------------------------
-auto main() -> int {
-    // Example input array
-    int arr[8] = {4, 6, 23, 8, 57, 23, 447, 432};
+void self_check() {
+    sorts_correctly(sort_as_array);
+    sorts_correctly(sort_as_linked_list);
+}
 
-    // Construct linked list with array values
-    Node* head = new Node(-1);  // dummy head
-    Node* temp = head;
-    for (auto it : arr) {
-        Node* curr = new Node(it);
-        temp->next = curr;
-        temp = temp->next;
+void print_all(int* p_start, int* (*p_iterator)(int**), int size) {
+    for (int i = 0; i < size; i++) {
+        print(*p_start);
+        p_start = p_iterator(reinterpret_cast<int**>(p_start));
     }
+}
 
-    // Array and linked list start pointers
-    int* array_start = arr;
-    int* node_start = reinterpret_cast<int*>(head->next);
+void demo() {
+    const int size = 8;
+    int arr[size] = {4, 6, 23, 8, 57, 23, 447, 432};
+
+    // Linked list with the same values
+    vector<Node> nodes(begin(arr), end(arr));
+    for (int i = 0; i + 1 < size; i++) {
+        nodes[i].next = &nodes[i + 1];
+    }
+    int* list = reinterpret_cast<int*>(nodes.data());
 
     // Example: swap first and fifth element in array
     mutator(arr, arr + 4);
 
-    // Traverse array using iteratorArray
     print("Array Traversal:");
-    for (int i = 0; i < 8; i++) {
-        print(*array_start);
-        array_start = iterator_array(reinterpret_cast<int**>(array_start));
-    }
-
-    // Traverse linked list using iteratorLinkedList
+    print_all(arr, iterator_array, size);
     print("\nLinked List Traversal:");
-    for (int i = 0; i < 8; i++) {
-        print(*node_start);
-        node_start = iterator_linked_list(reinterpret_cast<int**>(node_start));
-    }
+    print_all(list, iterator_linked_list, size);
 
-    // Reset start pointers
-    array_start = arr;
-    node_start = reinterpret_cast<int*>(head->next);
+    sorting(arr, iterator_array, size);
+    sorting(list, iterator_linked_list, size);
 
-    // Sort array and linked list
-    sorting(array_start, iterator_array, 8);
-    sorting(node_start, iterator_linked_list, 8);
-
-    // Print sorted array
     print("\nSorted Array:");
-    for (int i = 0; i < 8; i++) {
-        print(*array_start);
-        array_start = iterator_array(reinterpret_cast<int**>(array_start));
-    }
-
-    // Print sorted linked list
+    print_all(arr, iterator_array, size);
     print("\nSorted Linked List:");
-    for (int i = 0; i < 8; i++) {
-        print(*node_start);
-        node_start = iterator_linked_list(reinterpret_cast<int**>(node_start));
-    }
+    print_all(list, iterator_linked_list, size);
+}
 
-    while (head != nullptr) {
-        Node* next = head->next;
-        delete head;
-        head = next;
-    }
-
-    bool correct =
-        sorts_correctly(sort_as_array) && sorts_correctly(sort_as_linked_list);
-    return correct ? 0 : 1;
+auto main(int argc, char* argv[]) -> int {
+    return run_module(argc, argv, demo, self_check);
 }

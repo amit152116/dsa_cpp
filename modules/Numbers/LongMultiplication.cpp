@@ -1,3 +1,7 @@
+// Multiplies two big numbers given as decimal strings.
+// Idea: multiplication by hand, every digit with every digit.
+// Time: O(n * m), space: O(n + m)
+
 #include "utils/check.hpp"
 #include "utils/logger.hpp"
 
@@ -73,13 +77,7 @@ void self_check() {
     }
 }
 
-auto main(int argc, char* argv[]) -> int {
-    self_check();
-    // ctest passes --check, to skip the demo, which waits for input
-    if (check_result() != 0 || (argc > 1 && string(argv[1]) == "--check")) {
-        return check_result();
-    }
-
+void demo() {
     auto a = input<string>("Number: ");
     auto steps = last_digits_cycle(a);
     for (const auto& step : steps) {
@@ -90,6 +88,8 @@ auto main(int argc, char* argv[]) -> int {
     } else {
         print("The last digits never become", a, "again");
     }
+}
 
-    return 0;
+auto main(int argc, char* argv[]) -> int {
+    return run_module(argc, argv, demo, self_check);
 }

@@ -51,10 +51,8 @@ foreach(source ${SOURCES})
   file(STRINGS ${source} has_self_check REGEX "^#include [\"<]utils/check\\.hpp")
   if(has_self_check)
     add_test(NAME ${module} COMMAND ${module} --check)
-    # One OpenMP thread: _GLIBCXX_PARALLEL would start a full thread team even
-    # for tiny arrays. TIMEOUT catches endless loops.
-    set_tests_properties(${module} PROPERTIES ENVIRONMENT "OMP_NUM_THREADS=1"
-                                              TIMEOUT 60)
+    # TIMEOUT catches endless loops
+    set_tests_properties(${module} PROPERTIES TIMEOUT 60)
   else()
     # Run CMake again when this file changes, in case it gets a self-check
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${source})

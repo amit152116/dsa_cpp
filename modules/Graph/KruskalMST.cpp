@@ -1,11 +1,3 @@
-#include "../DataStructures/DisjointSet.hpp"
-#include "utils/check.hpp"
-#include "utils/graph.hpp"
-#include "utils/logger.hpp"
-
-#include <bits/stdc++.h>
-using namespace std;
-
 /*
  * Definition:
  *   Finds the Minimum Spanning Tree (MST) of a connected, weighted, undirected
@@ -45,6 +37,14 @@ using namespace std;
  *   - Use Disjoint Set (Union-Find) with path compression for cycle detection.
  *   - Sort edges by weight before processing.
  */
+
+#include "../DataStructures/DisjointSet.hpp"
+#include "utils/check.hpp"
+#include "utils/graph.hpp"
+#include "utils/logger.hpp"
+
+#include <bits/stdc++.h>
+using namespace std;
 
 // Returns the MST edges, or a spanning forest if the graph is not connected
 auto kruskal_mst(vector<WeightedEdge> edges) -> vector<WeightedEdge> {
@@ -114,7 +114,7 @@ void self_check() {
     }
 }
 
-auto main() -> int {
+void demo() {
     // {weight, vertex1, vertex2}
     vector<WeightedEdge> edges = {
         {5,  1, 2},
@@ -132,7 +132,8 @@ auto main() -> int {
         print(u, v);
     }
     print("Cost of MST:", total_weight(mst));
+}
 
-    self_check();
-    return check_result();
+auto main(int argc, char* argv[]) -> int {
+    return run_module(argc, argv, demo, self_check);
 }

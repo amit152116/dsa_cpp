@@ -1,3 +1,8 @@
+// Solves a 9x9 Sudoku.
+// Idea: backtracking. Try every digit that fits into an empty cell, and undo it
+// if the rest cannot be solved.
+// Time: O(9^k) for k empty cells, space: O(k)
+
 #include "utils/check.hpp"
 #include "utils/logger.hpp"
 
@@ -100,7 +105,7 @@ void self_check() {
     check_equal(solve_sudoku(impossible, 9), false, "impossible puzzle");
 }
 
-auto main() -> int {
+void demo() {
     // Sudoku Solving Problem
     vector<vector<int>> arr = {
         {3, 0, 6, 5, 0, 8, 4, 0, 0},
@@ -124,7 +129,8 @@ auto main() -> int {
         }
         print();
     }
+}
 
-    self_check();
-    return check_result();
+auto main(int argc, char* argv[]) -> int {
+    return run_module(argc, argv, demo, self_check);
 }

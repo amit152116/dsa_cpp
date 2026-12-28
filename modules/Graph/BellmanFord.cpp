@@ -1,10 +1,3 @@
-#include "utils/check.hpp"
-#include "utils/graph.hpp"
-#include "utils/logger.hpp"
-
-#include <bits/stdc++.h>
-using namespace std;
-
 /*
  * Definition:
  *   Computes shortest distances from a source vertex to all other vertices in a
@@ -44,6 +37,14 @@ using namespace std;
  *   - |V|-1 more passes mark every vertex affected by a negative cycle.
  *   - Use INT_MAX to represent infinity; set dist[source] = 0.
  */
+
+#include "utils/check.hpp"
+#include "utils/graph.hpp"
+#include "utils/logger.hpp"
+
+#include <bits/stdc++.h>
+using namespace std;
+
 // Fills dist. Returns true if a negative cycle is reachable from source; the
 // vertices it affects get the distance INT_MIN.
 auto bellman_ford(int n, int source, const vector<WeightedEdge>& edges,
@@ -125,7 +126,7 @@ void self_check() {
     }
 }
 
-auto main() -> int {
+void demo() {
     // {weight, vertex1, vertex2}
     vector<WeightedEdge> edges = {
         {5,  1, 2},
@@ -142,7 +143,8 @@ auto main() -> int {
     vector<int> dist;
     if (bellman_ford(9, 1, edges, dist)) { print("Negative Cycle present."); }
     print(fmt::join(dist.begin() + 1, dist.end(), " "));
+}
 
-    self_check();
-    return check_result();
+auto main(int argc, char* argv[]) -> int {
+    return run_module(argc, argv, demo, self_check);
 }

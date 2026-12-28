@@ -1,3 +1,7 @@
+// Fewest coins that add up to a sum.
+// Idea: the best for a sum is one coin plus the best for the rest.
+// Time: O(sum * coins), space: O(sum)
+
 #include "utils/check.hpp"
 #include "utils/logger.hpp"
 
@@ -75,7 +79,7 @@ void self_check() {
     }
 }
 
-auto main() -> int {
+void demo() {
     vector<int> coins = {3, 43};
     int sum = 100;
 
@@ -85,7 +89,8 @@ auto main() -> int {
     print(ans);
 
     print(min_coin_tab(sum, coins));
+}
 
-    self_check();
-    return check_result();
+auto main(int argc, char* argv[]) -> int {
+    return run_module(argc, argv, demo, self_check);
 }
