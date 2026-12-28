@@ -1,10 +1,9 @@
 #include "../Data Structure/DisjointSet.hpp"
+#include "utils/check.hpp"
+#include "utils/graph.hpp"
 #include "utils/logger.hpp"
 
 #include <bits/stdc++.h>
-#define FAST                          \
-    ios_base::sync_with_stdio(false); \
-    cin.tie(NULL)
 using namespace std;
 
 /*
@@ -47,37 +46,77 @@ using namespace std;
  *   - Sort edges by weight before processing.
  */
 
-auto kruskal_mst(vector<vector<int>>& edges, int /*n*/) -> int {
+// Returns the MST edges, or a spanning forest if the graph is not connected
+auto kruskal_mst(vector<WeightedEdge> edges) -> vector<WeightedEdge> {
     DisjointSet set;
-    int cost = 0;
+    vector<WeightedEdge> mst;
 
     // Sort edges by weight
     sort(edges.begin(), edges.end());
 
     // Process edges
-    for (auto edge : edges) {
-        int w = edge[0];
-        int u = edge[1];
-        int v = edge[2];
-
-        int x = set.find_set(u);
-        int y = set.find_set(v);
-
-        if (x != y) {  // If no cycle
-            set.union_sets(u, v);
-            cost += w;
-            print(u, v);
+    for (const auto& edge : edges) {
+        if (set.find_set(edge.u) != set.find_set(edge.v)) {  // If no cycle
+            set.union_sets(edge.u, edge.v);
+            mst.push_back(edge);
         }
     }
 
-    return cost;
+    return mst;
+}
+
+auto total_weight(const vector<WeightedEdge>& edges) -> int {
+    int total = 0;
+    for (const auto& edge : edges) {
+        total += edge.weight;
+    }
+    return total;
+}
+
+// Tries every subset of edges and keeps the cheapest one that connects as many
+// vertices as all edges together
+auto brute_force(int n, const vector<WeightedEdge>& edges) -> int {
+    auto count_components = [&](unsigned subset) {
+        vector<int> label(n);
+        iota(label.begin(), label.end(), 0);
+        int components = n;
+        for (size_t i = 0; i < edges.size(); i++) {
+            int from = label[edges[i].u];
+            int to = label[edges[i].v];
+            if ((subset >> i & 1) == 0 || from == to) { continue; }
+            replace(label.begin(), label.end(), from, to);
+            components--;
+        }
+        return components;
+    };
+    unsigned all = (1U << edges.size()) - 1;
+    int components = count_components(all);
+    int best = INT_MAX;
+    for (unsigned subset = 0; subset <= all; subset++) {
+        if (count_components(subset) != components) { continue; }
+        int cost = 0;
+        for (size_t i = 0; i < edges.size(); i++) {
+            if ((subset >> i & 1) != 0) { cost += edges[i].weight; }
+        }
+        best = min(best, cost);
+    }
+    return best;
+}
+
+void self_check() {
+    mt19937 generator(42);
+    for (int i = 0; i < 200; i++) {
+        int n = 2 + generator() % 5;
+        auto edges =
+            random_weighted_edges(n, generator() % 9, 0, 10, generator);
+        check_equal(total_weight(kruskal_mst(edges)), brute_force(n, edges),
+                    fmt::format("MST cost of random graph {}", i));
+    }
 }
 
 auto main() -> int {
-    FAST;
-
     // {weight, vertex1, vertex2}
-    vector<vector<int>> edges = {
+    vector<WeightedEdge> edges = {
         {5,  1, 2},
         {6,  2, 3},
         {2,  4, 3},
@@ -88,11 +127,12 @@ auto main() -> int {
         {1,  7, 8},
         {1,  8, 5}
     };
+    auto mst = kruskal_mst(edges);
+    for (auto [w, u, v] : mst) {
+        print(u, v);
+    }
+    print("Cost of MST:", total_weight(mst));
 
-    int n = 8;  // Number of vertices
-    int cost = kruskal_mst(edges, n);
-
-    print("Cost of MST:", cost);
-
-    return 0;
+    self_check();
+    return check_result();
 }

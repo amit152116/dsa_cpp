@@ -1,3 +1,4 @@
+#include "utils/check.hpp"
 #include "utils/logger.hpp"
 
 #include <chrono>
@@ -10,7 +11,6 @@ auto solve_maze(int n, int m, int x, int y,
                 vector<vector<long long int>>& memo) -> long long int {
     if (x > n || y > m) { return 0; }
 
-    if (x == 0 && y == 0) { return 1; }
     if (x == 0 || y == 0) {
         memo[x][y] = 1;
         return 1;
@@ -22,6 +22,22 @@ auto solve_maze(int n, int m, int x, int y,
     memo[x][y] = count;
 
     return count;
+}
+
+void self_check() {
+    // The number of paths to (x, y) is the binomial coefficient C(x + y, x)
+    for (int x = 0; x < 15; x++) {
+        for (int y = 0; y < 15; y++) {
+            long long int expected = 1;
+            for (int i = 1; i <= x; i++) {
+                expected = expected * (y + i) / i;
+            }
+            vector<vector<long long int>> memo(
+                x + 1, vector<long long int>(y + 1, -1));
+            check_equal(solve_maze(x + 1, y + 1, x, y, memo), expected,
+                        fmt::format("paths to ({}, {})", x, y));
+        }
+    }
 }
 
 auto main() -> int {
@@ -44,6 +60,8 @@ auto main() -> int {
         }
     }
 
-    print("Time Taken :", duration.count(), "ms");
-    return 0;
+    print("Time Taken :", duration.count(), "us");
+
+    self_check();
+    return check_result();
 }

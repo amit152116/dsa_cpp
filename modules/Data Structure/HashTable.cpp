@@ -1,5 +1,9 @@
+#include "utils/check.hpp"
 #include "utils/logger.hpp"
 
+#include <random>
+#include <set>
+#include <string>
 #include <vector>
 
 using namespace std;
@@ -72,7 +76,10 @@ class HashTable {
         return false;
     }
 
-    auto hash_code(int val) -> int { return val % capacity_; }
+    auto hash_code(int val) -> int {
+        int hash_val = val % capacity_;
+        return hash_val < 0 ? hash_val + capacity_ : hash_val;
+    }
 
     auto hash_code(const string& str) -> int {
         static const int prime = 53;
@@ -84,22 +91,45 @@ class HashTable {
             hash_val = (hash_val + val * power) % capacity_;
             power = (power * prime) % capacity_;
         }
-        print(hash_val);
-        return hash_val;
+        // Characters before 'a' (like capital letters) can make it negative
+        return hash_val < 0 ? hash_val + capacity_ : hash_val;
     }
 };
+
+void self_check() {
+    HashTable<int> numbers(7);  // small, to force collisions
+    HashTable<string> words(7);
+    set<int> expected;
+    mt19937 generator(42);
+    for (int i = 0; i < 20000; i++) {
+        int val = static_cast<int>(generator() % 60) - 30;
+        if (generator() % 2 == 0) {
+            numbers.pop(val);
+            words.pop("Key" + to_string(val));
+            expected.erase(val);
+        } else {
+            numbers.push(val);
+            words.push("Key" + to_string(val));
+            expected.insert(val);
+        }
+        int probe = static_cast<int>(generator() % 60) - 30;
+        check_equal(numbers.contain(probe), expected.contains(probe),
+                    "HashTable<int>::contain");
+        check_equal(words.contain("Key" + to_string(probe)),
+                    expected.contains(probe), "HashTable<string>::contain");
+    }
+}
 
 auto main() -> int {
     HashTable<string> set(1000);
 
-    set.push("amit");
-    set.push("akhil");
-    set.push("ajay");
-    set.push("cpp");
-    set.push("python");
-    set.push("flutter");
-    set.push("java");
-    set.push("experiment");
+    vector<string> words = {"amit",   "akhil",   "ajay", "cpp",
+                            "python", "flutter", "java", "experiment"};
+    for (const auto& word : words) {
+        print(set.hash_code(word));
+        set.push(word);
+    }
 
-    return 0;
+    self_check();
+    return check_result();
 }

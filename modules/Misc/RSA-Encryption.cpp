@@ -1,9 +1,6 @@
 #include "utils/logger.hpp"
 
 #include <bits/stdc++.h>
-#define FAST                          \
-    ios_base::sync_with_stdio(false); \
-    cin.tie(NULL)
 using namespace std;
 
 class RsaKey {
@@ -89,7 +86,6 @@ void RsaKey::prime_sieve(int n) {
 }
 
 auto main() -> int {
-    FAST;
     RsaKey key(6);
     print(key.get_n());
     print(key.get_private_key());

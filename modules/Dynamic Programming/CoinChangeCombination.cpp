@@ -1,3 +1,4 @@
+#include "utils/check.hpp"
 #include "utils/logger.hpp"
 
 #include <bits/stdc++.h>
@@ -6,22 +7,56 @@
 
 using namespace std;
 
+// Counts ordered ways: 1+2 and 2+1 are different
 auto coin_change(int sum, vector<int> coins,
                  vector<long long int>& arr) -> long long int {
     if (sum == 0) {
         arr[sum] = 1;
         return 1;
     }
-    if (sum < 0) { return INT_MAX; }
+    if (sum < 0) { return 0; }
     if (arr[sum] != -1) { return arr[sum]; }
     long long int count = 0;
     for (int i = 0; i < coins.size(); i++) {
-        int ans = coin_change(sum - coins[i], coins, arr);
-        if (ans == INT_MAX) { continue; }
-        count += ans;
+        count += coin_change(sum - coins[i], coins, arr);
     }
     arr[sum] = count;
     return count;
+}
+
+// Builds every sequence of coins, one coin at a time
+auto brute_force(int sum, const vector<int>& coins) -> long long int {
+    long long int count = 0;
+    vector<int> open = {sum};  // what each sequence still has to add
+    while (!open.empty()) {
+        int rest = open.back();
+        open.pop_back();
+        if (rest == 0) { count++; }
+        for (int coin : coins) {
+            if (rest >= coin) { open.push_back(rest - coin); }
+        }
+    }
+    return count;
+}
+
+void self_check() {
+    vector<vector<int>> coin_sets = {
+        {1},
+        {2},
+        {1, 2},
+        {1, 2, 5},
+        {3, 4}
+    };
+    for (const auto& coins : coin_sets) {
+        for (int sum = 0; sum <= 18; sum++) {
+            vector<long long int> arr(sum + 1, -1);
+            check_equal(coin_change(sum, coins, arr), brute_force(sum, coins),
+                        fmt::format("{} with {}", sum, coins));
+        }
+    }
+    // Fibonacci number, larger than an int
+    vector<long long int> arr(61, -1);
+    check_equal(coin_change(60, {1, 2}, arr), 2504730781961LL, "60 with 1, 2");
 }
 
 auto main() -> int {
@@ -31,7 +66,7 @@ auto main() -> int {
     clock_t start = 0;
     clock_t end = 0;
     start = clock();
-    int ans = coin_change(sum, coins, arr);
+    coin_change(sum, coins, arr);
     end = clock();
     double time_taken =
         static_cast<double>(end - start) / static_cast<double>(CLOCKS_PER_SEC);
@@ -42,5 +77,6 @@ auto main() -> int {
 
     printfmt("{:g}\n", time_taken);
 
-    return 0;
+    self_check();
+    return check_result();
 }

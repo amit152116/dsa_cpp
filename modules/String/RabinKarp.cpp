@@ -2,9 +2,6 @@
 #include "utils/logger.hpp"
 
 #include <bits/stdc++.h>
-#define FAST                          \
-    ios_base::sync_with_stdio(false); \
-    cin.tie(NULL)
 using namespace std;
 
 // https://chat.openai.com/share/33006054-0c84-44c9-8656-d27a5896321c

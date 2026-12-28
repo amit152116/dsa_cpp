@@ -1,3 +1,4 @@
+#include "utils/check.hpp"
 #include "utils/logger.hpp"
 
 #include <bits/stdc++.h>
@@ -52,9 +53,10 @@ enum { INF = 99999 };
  *   - Iteratively update distances considering each vertex as an intermediate.
  *   - Detect negative cycles by checking dist[i][i] < 0 after updates.
  */
-void floyd_warshall(const vector<vector<int>>& graph) {
-    int v = graph.size();
-    vector<vector<int>> dist = graph;
+// Turns the adjacency matrix into a distance matrix. Returns true if there is a
+// negative cycle.
+auto floyd_warshall(vector<vector<int>>& dist) -> bool {
+    int v = dist.size();
 
     for (int k = 0; k < v; k++) {
         for (int i = 0; i < v; i++) {
@@ -67,22 +69,58 @@ void floyd_warshall(const vector<vector<int>>& graph) {
     }
 
     // Detect negative cycles
-    bool cycle = false;
     for (int i = 0; i < v; i++) {
-        if (dist[i][i] < 0) {
-            cycle = true;
-            break;
+        if (dist[i][i] < 0) { return true; }
+    }
+    return false;
+}
+
+// Bellman-Ford from every vertex: allows one more edge per path in each round
+auto brute_force(const vector<vector<int>>& graph,
+                 vector<vector<int>>& dist) -> bool {
+    int n = graph.size();
+    dist.assign(n, vector<int>(n, INF));
+    bool cycle = false;
+    for (int source = 0; source < n; source++) {
+        auto& row = dist[source];
+        row[source] = 0;
+        for (int round = 1; round <= n; round++) {
+            auto next = row;
+            for (int u = 0; u < n; u++) {
+                for (int v = 0; v < n; v++) {
+                    if (row[u] == INF || graph[u][v] == INF) { continue; }
+                    next[v] = min(next[v], row[u] + graph[u][v]);
+                }
+            }
+            if (round == n && next != row) { cycle = true; }
+            row = next;
         }
     }
+    return cycle;
+}
 
-    if (cycle) { print("Negative Cycle present."); }
-
-    // Print distance matrix
-    for (const auto& row : dist) {
-        for (auto val : row) {
-            put(val, ' ');
+void self_check() {
+    mt19937 generator(42);
+    for (int i = 0; i < 1000; i++) {
+        int n = 1 + generator() % 6;
+        vector<vector<int>> graph(n, vector<int>(n, INF));
+        for (int u = 0; u < n; u++) {
+            for (int v = 0; v < n; v++) {
+                if (generator() % 2 == 0) {
+                    graph[u][v] = static_cast<int>(generator() % 13) - 2;
+                }
+            }
+            graph[u][u] = 0;
         }
-        print();
+        vector<vector<int>> expected;
+        bool expected_cycle = brute_force(graph, expected);
+        auto dist = graph;
+        bool cycle = floyd_warshall(dist);
+        check_equal(cycle, expected_cycle,
+                    fmt::format("negative cycle in {}", graph));
+        if (!expected_cycle) {
+            check_equal(dist, expected, fmt::format("distances in {}", graph));
+        }
     }
 }
 
@@ -94,7 +132,11 @@ auto main() -> int {
         {INF, 2,   INF, 0  }
     };
 
-    floyd_warshall(graph);
+    if (floyd_warshall(graph)) { print("Negative Cycle present."); }
+    for (const auto& row : graph) {
+        print(fmt::join(row, " "));
+    }
 
-    return 0;
+    self_check();
+    return check_result();
 }

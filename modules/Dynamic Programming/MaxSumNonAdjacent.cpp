@@ -1,3 +1,4 @@
+#include "utils/check.hpp"
 #include "utils/logger.hpp"
 
 #include <bits/stdc++.h>
@@ -9,6 +10,8 @@ int g_count = 0;
 }  // namespace my
 
 // https://leetcode.com/problems/maximum-sum-of-subsequence-with-non-adjacent-elements/description/
+
+// The numbers must not be negative.
 
 // -----------------------------------------  Recursion
 // ----------------------------------------------------
@@ -71,7 +74,6 @@ auto max_sum_tab(vector<int> arr, int n) -> int {
             my::g_count++;
         }
     }
-    print("No. of loops :", my::g_count);
     return max(dp[n - 1], dp[n - 2]);
 }
 
@@ -88,8 +90,43 @@ auto max_sum_tab2(vector<int> arr, int n) -> int {
 
         my::g_count++;
     }
-    print("No. of loops :", my::g_count);
     return dp[n - 1];
+}
+
+// Tries every subset without neighbors
+auto brute_force(const vector<int>& arr) -> int {
+    int n = arr.size();
+    int best = 0;
+    for (int subset = 0; subset < 1 << n; subset++) {
+        if ((subset & subset >> 1) != 0) { continue; }
+        int sum = 0;
+        for (int i = 0; i < n; i++) {
+            if ((subset >> i & 1) != 0) { sum += arr[i]; }
+        }
+        best = max(best, sum);
+    }
+    return best;
+}
+
+void self_check() {
+    mt19937 generator(42);
+    for (int i = 0; i < 1000; i++) {
+        int n = 1 + generator() % 9;
+        vector<int> arr(n);
+        for (auto& num : arr) {
+            num = generator() % 20;
+        }
+        int expected = brute_force(arr);
+        auto name = fmt::format(" of {}", arr);
+        vector<int> dp(n, -1);
+        vector<int> dp2(n, -1);
+        check_equal(max_sum(arr, 0, n), expected, "max_sum" + name);
+        check_equal(max_sum_memo(arr, 0, n, dp), expected,
+                    "max_sum_memo" + name);
+        check_equal(max_sum2(arr, n - 1, dp2), expected, "max_sum2" + name);
+        check_equal(max_sum_tab(arr, n), expected, "max_sum_tab" + name);
+        check_equal(max_sum_tab2(arr, n), expected, "max_sum_tab2" + name);
+    }
 }
 
 auto main() -> int {
@@ -116,9 +153,14 @@ auto main() -> int {
     print(max_sum2(arr, arr.size() - 1, dp2));
     print("no. of recursion call :", my::g_count);
 
-    print(max_sum_tab(arr, arr.size()));
+    ans = max_sum_tab(arr, arr.size());
+    print("No. of loops :", my::g_count);
+    print(ans);
 
-    print(max_sum_tab2(arr, arr.size()));
+    ans = max_sum_tab2(arr, arr.size());
+    print("No. of loops :", my::g_count);
+    print(ans);
 
-    return 0;
+    self_check();
+    return check_result();
 }

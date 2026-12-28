@@ -1,12 +1,9 @@
+#include "utils/check.hpp"
+#include "utils/graph.hpp"
 #include "utils/logger.hpp"
 
 #include <bits/stdc++.h>
-#define FAST                          \
-    ios_base::sync_with_stdio(false); \
-    cin.tie(NULL)
 using namespace std;
-#define GRAPH map<int, set<int>>
-#define VISIT unordered_map<int, bool>
 
 /*
  * Breadth-First Search (BFS)
@@ -35,12 +32,11 @@ using namespace std;
  *   - Uses `queue` to maintain the current frontier.
  *   - Iterates through all vertices to handle disconnected components.
  */
-void bfs(GRAPH graph) {
-    FAST;
-    put("\n BFS : ");
-    VISIT visited;
+auto bfs(const Graph& graph) -> vector<int> {
+    vector<int> order;
+    vector<bool> visited(graph.size());
     queue<int> st;
-    for (int item = 0; item < graph.size(); item++) {
+    for (size_t item = 0; item < graph.size(); item++) {
         if (!visited[item]) {
             st.push(item);
             visited[item] = true;
@@ -48,7 +44,7 @@ void bfs(GRAPH graph) {
             while (!st.empty()) {
                 int i = st.front();
                 st.pop();
-                put(i, ' ');
+                order.push_back(i);
                 for (auto j : graph[i]) {
                     if (!visited[j]) {
                         visited[j] = true;
@@ -58,6 +54,7 @@ void bfs(GRAPH graph) {
             }
         }
     }
+    return order;
 }
 
 /*
@@ -92,18 +89,22 @@ void bfs(GRAPH graph) {
  *   - Uses a recursive helper `dfs_recursion`.
  *   - Iterates all vertices to handle disconnected graphs.
  */
-void dfs_recursion(GRAPH graph, int item, VISIT& visited) {
-    put(item, ' ');
+void dfs_recursion(const Graph& graph, int item, vector<bool>& visited,
+                   vector<int>& order) {
+    order.push_back(item);
     visited[item] = true;
     for (auto i : graph[item]) {
-        if (!visited[i]) { dfs_recursion(graph, i, visited); }
+        if (!visited[i]) { dfs_recursion(graph, i, visited, order); }
     }
 }
 
-void dfs(GRAPH graph, VISIT visited) {
-    for (int i = 0; i < graph.size(); i++) {
-        if (!visited[i]) { dfs_recursion(graph, i, visited); }
+auto dfs(const Graph& graph) -> vector<int> {
+    vector<bool> visited(graph.size());
+    vector<int> order;
+    for (size_t i = 0; i < graph.size(); i++) {
+        if (!visited[i]) { dfs_recursion(graph, i, visited, order); }
     }
+    return order;
 }
 
 /*
@@ -148,7 +149,8 @@ void dfs(GRAPH graph, VISIT visited) {
  *   - Stack stores nodes after visiting all neighbors.
  *   - Iterates all vertices to handle disconnected DAG components.
  */
-void topological_dfs(GRAPH graph, int node, stack<int>& st, VISIT& visited) {
+void topological_dfs(const Graph& graph, int node, stack<int>& st,
+                     vector<bool>& visited) {
     visited[node] = true;
     for (auto i : graph[node]) {
         if (!visited[i]) { topological_dfs(graph, i, st, visited); }
@@ -156,18 +158,18 @@ void topological_dfs(GRAPH graph, int node, stack<int>& st, VISIT& visited) {
     st.push(node);
 }
 
-void topological_sort(GRAPH graph) {
-    put(" Topological Sort :");
+auto topological_sort(const Graph& graph) -> vector<int> {
+    vector<int> sorted;
     stack<int> st;
-    VISIT visited;
-    for (int i = 0; i < graph.size(); i++) {
+    vector<bool> visited(graph.size());
+    for (size_t i = 0; i < graph.size(); i++) {
         if (!visited[i]) { topological_dfs(graph, i, st, visited); }
     }
     while (!st.empty()) {
-        put(st.top(), ' ');
+        sorted.push_back(st.top());
         st.pop();
     }
-    print();
+    return sorted;
 }
 
 /*
@@ -215,23 +217,22 @@ void topological_sort(GRAPH graph) {
  * processed.
  *
  * Implementation Notes:
- *   - Uses a map `degree` to track indegrees.
+ *   - Uses a vector `degree` to track indegrees.
  *   - Uses a queue to process nodes with 0 indegree.
  *   - Appends nodes to `sorted` vector for final topological order.
  */
-void kahn_sort(GRAPH graph) {
-    // Keyed by node, so sink nodes (no outgoing edges) are counted too
-    map<int, int> degree;
-    for (const auto& it : graph) {
-        degree[it.first];
-        for (auto ele : it.second) {
+// If the graph has a cycle, the result does not contain all nodes
+auto kahn_sort(const Graph& graph) -> vector<int> {
+    vector<int> degree(graph.size());
+    for (const auto& neighbors : graph) {
+        for (auto ele : neighbors) {
             degree[ele]++;
         }
     }
 
     queue<int> q;
-    for (const auto& it : degree) {
-        if (it.second == 0) { q.push(it.first); }
+    for (size_t i = 0; i < degree.size(); i++) {
+        if (degree[i] == 0) { q.push(i); }
     }
     vector<int> sorted;
     while (!q.empty()) {
@@ -244,16 +245,12 @@ void kahn_sort(GRAPH graph) {
             if (degree[it] == 0) { q.push(it); }
         }
     }
-    put("Topological Sort: ");
-    for (auto it : sorted) {
-        put(it, ' ');
-    }
-    print();
+    return sorted;
 }
 
 // -----------------------------    Cycle detection in Graph
 // ----------------------------
-auto cycle_detect(GRAPH graph, VISIT& visited, int node,
+auto cycle_detect(const Graph& graph, vector<bool>& visited, int node,
                   vector<bool>& stack) -> bool {
     stack[node] = true;
 
@@ -269,6 +266,17 @@ auto cycle_detect(GRAPH graph, VISIT& visited, int node,
     return false;
 }
 
+auto has_cycle(const Graph& graph) -> bool {
+    vector<bool> visited(graph.size());
+    vector<bool> stack(graph.size());
+    for (size_t i = 0; i < graph.size(); i++) {
+        if (!visited[i] && cycle_detect(graph, visited, i, stack)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 // ----------------------------------------   Eulerian Path
 // ---------------------------------------
 void eulerian_path() {}
@@ -277,8 +285,86 @@ void eulerian_path() {}
 // --------------------------------------
 void eulerian_circuit() {}
 
+// Iterative depth-first search, as a reference for the recursive one
+auto dfs_with_stack(const Graph& graph,
+                    const vector<int>& starts) -> vector<int> {
+    vector<bool> visited(graph.size());
+    vector<int> order;
+    for (int start : starts) {
+        stack<int> st;
+        st.push(start);
+        while (!st.empty()) {
+            int node = st.top();
+            st.pop();
+            if (visited[node]) { continue; }
+            visited[node] = true;
+            order.push_back(node);
+            for (auto it = graph[node].rbegin(); it != graph[node].rend();
+                 ++it) {
+                st.push(*it);
+            }
+        }
+    }
+    return order;
+}
+
+// True if order contains every node once and all edges point forward
+auto is_topological(const Graph& graph, const vector<int>& order) -> bool {
+    vector<int> position(graph.size(), -1);
+    for (size_t i = 0; i < order.size(); i++) {
+        position[order[i]] = i;
+    }
+    if (order.size() != graph.size()) { return false; }
+    for (size_t u = 0; u < graph.size(); u++) {
+        if (position[u] == -1) { return false; }
+        for (int v : graph[u]) {
+            if (position[u] >= position[v]) { return false; }
+        }
+    }
+    return true;
+}
+
+void self_check() {
+    mt19937 generator(42);
+    for (int i = 0; i < 1000; i++) {
+        int n = 2 + generator() % 7;
+        auto edges = random_edges(n, generator() % 12, generator);
+        Graph graph = directed_graph(n, edges);
+        auto name = fmt::format("{} vertices, {}", n, edges);
+
+        vector<int> all(n);
+        iota(all.begin(), all.end(), 0);
+        check_equal(dfs(graph), dfs_with_stack(graph, all), "DFS of " + name);
+        auto order = bfs(graph);
+        sort(order.begin(), order.end());
+        check_equal(order, all, "nodes in BFS of " + name);
+
+        auto reach = reachability(graph);
+        bool cycle = false;
+        for (int node = 0; node < n; node++) {
+            cycle = cycle || reach[node][node];
+        }
+        check_equal(has_cycle(graph), cycle, "cycle in " + name);
+        check_equal(is_topological(graph, kahn_sort(graph)), !cycle,
+                    "Kahn's algorithm for " + name);
+        if (!cycle) {
+            check_equal(is_topological(graph, topological_sort(graph)), true,
+                        "topological sort of " + name);
+        }
+    }
+}
+
+void show(const Graph& graph) {
+    print_graph(graph);
+    print("BFS :", fmt::join(bfs(graph), " "));
+    print("DFS :", fmt::join(dfs(graph), " "));
+    print("Topological Sort (DFS) :", fmt::join(topological_sort(graph), " "));
+    print("Topological Sort (Kahn) :", fmt::join(kahn_sort(graph), " "));
+    print(has_cycle(graph) ? "Cycle Detected" : "No Cycle Detected");
+}
+
 auto main() -> int {
-    int arr1[][2] = {
+    vector<Edge> edges1 = {
         {0, 1},
         {0, 6},
         {0, 5},
@@ -289,33 +375,10 @@ auto main() -> int {
         {5, 3},
         {4, 3}
     };
-    int m = sizeof(arr1) / sizeof(arr1[0]);
-    int n = 7;
-    GRAPH graph;
-    for (int i = 0; i < m; i++) {
-        int x = arr1[i][0];
-        int y = arr1[i][1];
-        graph[x].insert(y);
-    }
-    print("\nGraph 1 :");
-    for (const auto& i : graph) {
-        put(i.first, "-> ");
-        for (auto j : i.second) {
-            put(j, ' ');
-        }
-        print();
-    }
-    bfs(graph);
-    put("\n DFS :");
-    VISIT visit1;
-    dfs(graph, visit1);
-    print();
-    topological_sort(graph);
-    print();
-    kahn_sort(graph);
+    print("Graph 1 :");
+    show(directed_graph(7, edges1));
 
-    // ------------------        Graph 2      -----------------------
-    int arr2[][2] = {
+    vector<Edge> edges2 = {
         {2,  0 },
         {2,  1 },
         {1,  3 },
@@ -335,38 +398,9 @@ auto main() -> int {
         {9,  11},
         {8,  11}
     };
-    m = sizeof(arr2) / sizeof(arr2[0]);
-    n = 13;
-    graph.clear();
-    for (int i = 0; i < m; i++) {
-        int x = arr2[i][0];
-        int y = arr2[i][1];
-        graph[x].insert(y);
-    }
     print("\nGraph 2 :");
-    for (const auto& i : graph) {
-        put(i.first, "-> ");
-        for (auto j : i.second) {
-            put(j, ' ');
-        }
-        print();
-    }
+    show(directed_graph(13, edges2));
 
-    bfs(graph);
-    put("\n DFS :");
-    VISIT visit2;
-    dfs(graph, visit2);
-    print();
-    topological_sort(graph);
-    kahn_sort(graph);
-    vector<bool> stack(n, false);
-    visit2.clear();
-    for (int i = 0; i < n; i++) {
-        if (!visit2[i] && cycle_detect(graph, visit2, i, stack)) {
-            print(" Cycle Detected");
-            break;
-        }
-    }
-
-    return 0;
+    self_check();
+    return check_result();
 }

@@ -1,11 +1,9 @@
+#include "utils/check.hpp"
+#include "utils/graph.hpp"
 #include "utils/logger.hpp"
 
 #include <bits/stdc++.h>
-#define FAST                          \
-    ios_base::sync_with_stdio(false); \
-    cin.tie(NULL)
 using namespace std;
-#define GRAPH vector<set<pair<int, int>>>
 
 /*
  * Definition:
@@ -49,18 +47,16 @@ using namespace std;
  *      found.
  *   - Maintain distance array initialized to INT_MAX, source = 0.
  */
-void dijkstra(GRAPH graph, int n) {
-    int source = 1;
-    vector<int> dist(n, INT_MAX);
+auto dijkstra(const WeightedGraph& graph, int source,
+              int& count) -> vector<int> {
+    vector<int> dist(graph.size(), INT_MAX);
     dist[source] = 0;
     set<pair<int, int>> st;  // {distance, vertex}
     st.insert({0, source});
-    int count = 0;
 
     while (!st.empty()) {
         auto x = *st.begin();
         int node = x.second;
-        int min_dist = x.first;
         st.erase(x);
 
         for (auto i : graph[node]) {
@@ -76,15 +72,39 @@ void dijkstra(GRAPH graph, int n) {
         }
     }
 
-    print(count);
-    for (int i = 1; i < n; i++) {
-        put(dist[i], ' ');
+    return dist;
+}
+
+// Relaxes every edge n times, without a priority queue
+auto brute_force(int n, int source,
+                 const vector<WeightedEdge>& edges) -> vector<int> {
+    vector<int> dist(n, INT_MAX);
+    dist[source] = 0;
+    for (int i = 0; i < n; i++) {
+        for (auto [w, u, v] : edges) {
+            if (dist[u] != INT_MAX) { dist[v] = min(dist[v], dist[u] + w); }
+        }
     }
-    print();
+    return dist;
+}
+
+void self_check() {
+    mt19937 generator(42);
+    for (int i = 0; i < 1000; i++) {
+        int n = 2 + generator() % 8;
+        auto edges =
+            random_weighted_edges(n, generator() % 20, 0, 10, generator);
+        int source = generator() % n;
+        int count = 0;
+        check_equal(dijkstra(directed_graph(n, edges), source, count),
+                    brute_force(n, source, edges),
+                    fmt::format("distances in random graph {}", i));
+    }
 }
 
 auto main() -> int {
-    vector<vector<int>> edges = {
+    // {weight, vertex1, vertex2}
+    vector<WeightedEdge> edges = {
         {5,  1, 2},
         {6,  2, 3},
         {2,  4, 3},
@@ -96,18 +116,11 @@ auto main() -> int {
         {1,  8, 5},
         {-3, 6, 8}
     };
-    int m = edges.size();
-    int n = 9;
-    GRAPH graph(n);
-    for (int i = 0; i < m; i++) {
-        int u = edges[i][1];
-        int v = edges[i][2];
-        int w = edges[i][0];
-        // {vertex,weight}
-        graph[u].insert({v, w});
-    }
+    int count = 0;
+    vector<int> dist = dijkstra(directed_graph(9, edges), 1, count);
+    print(count);
+    print(fmt::join(dist.begin() + 1, dist.end(), " "));
 
-    dijkstra(graph, n);
-
-    return 0;
+    self_check();
+    return check_result();
 }

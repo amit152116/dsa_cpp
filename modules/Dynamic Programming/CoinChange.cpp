@@ -1,11 +1,9 @@
+#include "utils/check.hpp"
 #include "utils/logger.hpp"
 
 #include <bits/stdc++.h>
 
 #include <ctime>
-#define FAST                          \
-    ios_base::sync_with_stdio(false); \
-    cin.tie(NULL)
 using namespace std;
 
 // ----------------------------------------------       Memoization
@@ -22,7 +20,7 @@ auto min_coin(int sum, vector<int>& coins, vector<int>& dp) -> int {
         int ans = min_coin(sum - it, coins, dp);
         if (ans != INT_MAX) { mini = min(mini, 1 + ans); }
     }
-    if (mini != INT_MAX) { dp[sum] = mini; }
+    dp[sum] = mini;  // also if it is impossible, to not try it again
 
     return mini;
 }
@@ -41,6 +39,42 @@ auto min_coin_tab(int sum, const vector<int>& coins) -> int {
     return dp[sum];
 }
 
+// Breadth-first search: how many coins until sum is reached
+auto brute_force(int sum, const vector<int>& coins) -> int {
+    set<int> sums = {0};
+    for (int count = 0; !sums.empty(); count++) {
+        if (sums.contains(sum)) { return count; }
+        set<int> next;
+        for (int reached : sums) {
+            for (int coin : coins) {
+                if (reached + coin <= sum) { next.insert(reached + coin); }
+            }
+        }
+        sums = next;
+    }
+    return INT_MAX;
+}
+
+void self_check() {
+    vector<vector<int>> coin_sets = {
+        {1, 2, 5},
+        {3, 43},
+        {2},
+        {1, 3, 4},
+        {4, 6, 8, 10},
+        {7, 11}
+    };
+    for (auto& coins : coin_sets) {
+        for (int sum = 0; sum <= 120; sum++) {
+            vector<int> dp(sum + 1, -1);
+            int expected = brute_force(sum, coins);
+            auto name = fmt::format("{} with {}", sum, coins);
+            check_equal(min_coin(sum, coins, dp), expected, name);
+            check_equal(min_coin_tab(sum, coins), expected, name + " (tab)");
+        }
+    }
+}
+
 auto main() -> int {
     vector<int> coins = {3, 43};
     int sum = 100;
@@ -52,5 +86,6 @@ auto main() -> int {
 
     print(min_coin_tab(sum, coins));
 
-    return 0;
+    self_check();
+    return check_result();
 }

@@ -1,11 +1,9 @@
+#include "utils/check.hpp"
+#include "utils/graph.hpp"
 #include "utils/logger.hpp"
 
 #include <bits/stdc++.h>
-#define FAST                          \
-    ios_base::sync_with_stdio(false); \
-    cin.tie(NULL)
 using namespace std;
-map<int, set<int>> g_graph;
 
 /*
  * Definition:
@@ -56,14 +54,15 @@ map<int, set<int>> g_graph;
  *   (low_link[node] == disc[node]).
  */
 // disc[node] is -1 until the node is visited
-void tarjan(vector<int>& disc, vector<int>& low_link, stack<int>& st,
-            vector<bool>& on_stack, int node, int& timer, int& count) {
+void tarjan(const Graph& graph, vector<int>& disc, vector<int>& low_link,
+            stack<int>& st, vector<bool>& on_stack, int node, int& timer,
+            int& count) {
     st.push(node);
     disc[node] = low_link[node] = timer++;
     on_stack[node] = true;
-    for (auto i : g_graph[node]) {
+    for (auto i : graph[node]) {
         if (disc[i] == -1) {
-            tarjan(disc, low_link, st, on_stack, i, timer, count);
+            tarjan(graph, disc, low_link, st, on_stack, i, timer, count);
             low_link[node] = min(low_link[node], low_link[i]);
         } else if (on_stack[i]) {
             low_link[node] = min(low_link[node], disc[i]);
@@ -81,8 +80,50 @@ void tarjan(vector<int>& disc, vector<int>& low_link, stack<int>& st,
     }
 }
 
+auto count_scc(const Graph& graph) -> int {
+    int n = graph.size();
+    vector<int> disc(n, -1);
+    vector<int> low_link(n);
+    stack<int> st;
+    vector<bool> on_stack(n);
+    int timer = 0;
+    int count = 0;
+    for (int i = 0; i < n; i++) {
+        if (disc[i] == -1) {
+            tarjan(graph, disc, low_link, st, on_stack, i, timer, count);
+        }
+    }
+    return count;
+}
+
+// Two vertices are in the same component if each can reach the other
+auto brute_force(const Graph& graph) -> int {
+    auto reach = reachability(graph);
+    int n = graph.size();
+    int count = 0;
+    for (int i = 0; i < n; i++) {
+        bool first_of_component = true;
+        for (int j = 0; j < i; j++) {
+            if (reach[i][j] && reach[j][i]) { first_of_component = false; }
+        }
+        if (first_of_component) { count++; }
+    }
+    return count;
+}
+
+void self_check() {
+    mt19937 generator(42);
+    for (int i = 0; i < 1000; i++) {
+        int n = 2 + generator() % 7;
+        auto edges = random_edges(n, generator() % 15, generator);
+        Graph graph = directed_graph(n, edges);
+        check_equal(count_scc(graph), brute_force(graph),
+                    fmt::format("components of {} vertices, {}", n, edges));
+    }
+}
+
 auto main() -> int {
-    vector<vector<int>> edges = {
+    vector<Edge> edges = {
         {0, 1},
         {1, 2},
         {2, 0},
@@ -97,25 +138,9 @@ auto main() -> int {
         {7, 5},
         {7, 6}
     };
+    print("No of Strongly Connected Components (SCC) :",
+          count_scc(directed_graph(8, edges)));
 
-    int n = 8;
-    for (auto i : edges) {
-        int u = i[0];
-        int v = i[1];
-
-        g_graph[u].insert(v);
-    }
-    vector<int> disc(n, -1);
-    vector<int> low_link(n);
-    stack<int> st;
-    vector<bool> on_stack(n);
-    int timer = 0;
-    int count = 0;
-    for (int i = 0; i < n; i++) {
-        if (disc[i] == -1) {
-            tarjan(disc, low_link, st, on_stack, i, timer, count);
-        }
-    }
-    print("No of Strongly Connected Components (SCC) :", count);
-    return 0;
+    self_check();
+    return check_result();
 }

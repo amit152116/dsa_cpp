@@ -1,3 +1,5 @@
+#include "utils/check.hpp"
+#include "utils/graph.hpp"
 #include "utils/logger.hpp"
 
 #include <bits/stdc++.h>
@@ -39,47 +41,93 @@ using namespace std;
  *
  * Implementation Notes:
  *   - Relax all edges |V|-1 times to ensure shortest distances.
- *   - Final iteration checks for negative cycles.
+ *   - |V|-1 more passes mark every vertex affected by a negative cycle.
  *   - Use INT_MAX to represent infinity; set dist[source] = 0.
  */
-void bellman_ford(int n, int source, const vector<vector<int>>& edges) {
-    vector<int> dist(n, INT_MAX);
+// Fills dist. Returns true if a negative cycle is reachable from source; the
+// vertices it affects get the distance INT_MIN.
+auto bellman_ford(int n, int source, const vector<WeightedEdge>& edges,
+                  vector<int>& dist) -> bool {
+    dist.assign(n, INT_MAX);
     dist[source] = 0;
 
     // Relax edges |V|-1 times
     for (int j = 0; j < n - 1; j++) {
-        for (auto i : edges) {
-            int w = i[0];
-            int u = i[1];
-            int v = i[2];
+        for (auto [w, u, v] : edges) {
             if (dist[u] != INT_MAX) { dist[v] = min(dist[v], dist[u] + w); }
         }
     }
 
-    // Check for negative cycles
+    // Any edge that still shortens a distance belongs to a negative cycle.
+    // Repeat |V|-1 times, so that every vertex behind the cycle is marked too.
     bool cycle = false;
-    for (auto i : edges) {
-        int w = i[0];
-        int u = i[1];
-        int v = i[2];
-        if (dist[u] != INT_MAX && dist[u] + w < dist[v]) {
-            cycle = true;
-            dist[v] = INT_MIN;  // Mark as part of negative cycle
+    for (int j = 0; j < n - 1; j++) {
+        for (auto [w, u, v] : edges) {
+            if (dist[u] == INT_MAX || dist[v] == INT_MIN) { continue; }
+            if (dist[u] == INT_MIN || dist[u] + w < dist[v]) {
+                cycle = true;
+                dist[v] = INT_MIN;
+            }
         }
     }
+    return cycle;
+}
 
-    if (cycle) { print("Negative Cycle present."); }
-
-    // Print distances
-    for (int i = 1; i < n; i++) {
-        put(dist[i], ' ');
+// A vertex is affected if the source reaches it through a negative cycle
+auto brute_force(int n, int source, const vector<WeightedEdge>& edges,
+                 vector<int>& dist) -> bool {
+    vector<Edge> plain;
+    for (auto [w, u, v] : edges) {
+        plain.emplace_back(u, v);
     }
-    print();
+    auto reach = reachability(directed_graph(n, plain));
+    reach[source][source] = true;
+
+    // Cheapest walk from start to every vertex with at most n edges
+    auto walk = [&](int start) {
+        vector<int> cost(n, INT_MAX);
+        cost[start] = 0;
+        for (int i = 0; i < n; i++) {
+            for (auto [w, u, v] : edges) {
+                if (cost[u] != INT_MAX) { cost[v] = min(cost[v], cost[u] + w); }
+            }
+        }
+        return cost;
+    };
+    dist = walk(source);
+    bool cycle = false;
+    for (int i = 0; i < n; i++) {
+        if (!reach[source][i] || walk(i)[i] >= 0) { continue; }
+        cycle = true;
+        dist[i] = INT_MIN;
+        for (int v = 0; v < n; v++) {
+            if (reach[i][v]) { dist[v] = INT_MIN; }
+        }
+    }
+    return cycle;
+}
+
+void self_check() {
+    mt19937 generator(42);
+    for (int i = 0; i < 1000; i++) {
+        int n = 2 + generator() % 6;
+        auto edges =
+            random_weighted_edges(n, generator() % 12, -3, 10, generator);
+        int source = generator() % n;
+        vector<int> dist;
+        vector<int> expected;
+        bool cycle = bellman_ford(n, source, edges, dist);
+        bool expected_cycle = brute_force(n, source, edges, expected);
+        check_equal(cycle, expected_cycle,
+                    fmt::format("negative cycle in random graph {}", i));
+        check_equal(dist, expected,
+                    fmt::format("distances in random graph {}", i));
+    }
 }
 
 auto main() -> int {
     // {weight, vertex1, vertex2}
-    vector<vector<int>> edges = {
+    vector<WeightedEdge> edges = {
         {5,  1, 2},
         {6,  2, 3},
         {2,  4, 3},
@@ -91,11 +139,10 @@ auto main() -> int {
         {1,  8, 5},
         {-3, 6, 8}
     };
+    vector<int> dist;
+    if (bellman_ford(9, 1, edges, dist)) { print("Negative Cycle present."); }
+    print(fmt::join(dist.begin() + 1, dist.end(), " "));
 
-    int n = 9;
-    int source = 1;
-
-    bellman_ford(n, source, edges);
-
-    return 0;
+    self_check();
+    return check_result();
 }

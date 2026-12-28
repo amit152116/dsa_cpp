@@ -12,7 +12,6 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 
 # Options
-option(BUILD_TESTS "Build tests" OFF)
 option(ENABLE_WARNINGS "Enable compiler warnings" OFF)
 
 # Compiler warnings
@@ -42,6 +41,36 @@ set(SELF_CHECKED_MODULES
     # Array
     KadaneAlgorithm
     SpiralMatrix
+    # Data Structure
+    BST
+    BinaryTree
+    HashMap
+    HashTable
+    Heap
+    LinkedList
+    MerkleTree
+    MinQueue
+    MinStack
+    Queue
+    Stack
+    Trie
+    # Dynamic Programming
+    CoinChange
+    CoinChangeCombination
+    HouseRobbery
+    MaxSumNonAdjacent
+    MinSquares
+    RatMaze
+    # Graph
+    BellmanFord
+    DijkstraAlgorithm
+    FloydWarshall
+    GraphDirect
+    GraphUndirected
+    KosarajuAlgorithm
+    KruskalMST
+    PrimsMST
+    TarjanAlgorithm
     # Searching
     BinarySearch
     InfinityBinarySearch
@@ -82,8 +111,3 @@ foreach(module ${SELF_CHECKED_MODULES})
   set_tests_properties(${module} PROPERTIES ENVIRONMENT "OMP_NUM_THREADS=1"
                                             TIMEOUT 60)
 endforeach()
-
-# GoogleTest suite
-if(BUILD_TESTS)
-  add_subdirectory(tests)
-endif()

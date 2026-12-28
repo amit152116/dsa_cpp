@@ -1,9 +1,9 @@
+#include "utils/check.hpp"
+#include "utils/graph.hpp"
 #include "utils/logger.hpp"
 
 #include <bits/stdc++.h>
 using namespace std;
-
-map<int, set<int>> g_graph, g_reverse_graph;
 
 /*
  * Definition:
@@ -44,24 +44,82 @@ map<int, set<int>> g_graph, g_reverse_graph;
  */
 
 // First DFS to compute finishing times
-void dfs(vector<bool>& visit, stack<int>& st, int node) {
+void dfs(const Graph& graph, vector<bool>& visit, stack<int>& st, int node) {
     visit[node] = true;
-    for (auto neighbor : g_graph[node]) {
-        if (!visit[neighbor]) { dfs(visit, st, neighbor); }
+    for (auto neighbor : graph[node]) {
+        if (!visit[neighbor]) { dfs(graph, visit, st, neighbor); }
     }
     st.push(node);
 }
 
 // DFS on reversed graph to find SCCs
-void kosaraju(int node, vector<bool>& visit) {
+void kosaraju(const Graph& reverse_graph, int node, vector<bool>& visit) {
     visit[node] = true;
-    for (auto neighbor : g_reverse_graph[node]) {
-        if (!visit[neighbor]) { kosaraju(neighbor, visit); }
+    for (auto neighbor : reverse_graph[node]) {
+        if (!visit[neighbor]) { kosaraju(reverse_graph, neighbor, visit); }
+    }
+}
+
+auto count_scc(const Graph& graph) -> int {
+    int n = graph.size();
+    Graph reverse_graph(n);
+    for (int u = 0; u < n; u++) {
+        for (int v : graph[u]) {
+            reverse_graph[v].insert(u);
+        }
+    }
+
+    vector<bool> visit(n, false);
+    stack<int> st;
+    int count = 0;
+
+    // First DFS on original graph
+    for (int i = 0; i < n; i++) {
+        if (!visit[i]) { dfs(graph, visit, st, i); }
+    }
+
+    // Second DFS on reversed graph
+    visit.assign(n, false);
+    while (!st.empty()) {
+        int node = st.top();
+        st.pop();
+        if (!visit[node]) {
+            count++;
+            kosaraju(reverse_graph, node, visit);
+        }
+    }
+
+    return count;
+}
+
+// Two vertices are in the same component if each can reach the other
+auto brute_force(const Graph& graph) -> int {
+    auto reach = reachability(graph);
+    int n = graph.size();
+    int count = 0;
+    for (int i = 0; i < n; i++) {
+        bool first_of_component = true;
+        for (int j = 0; j < i; j++) {
+            if (reach[i][j] && reach[j][i]) { first_of_component = false; }
+        }
+        if (first_of_component) { count++; }
+    }
+    return count;
+}
+
+void self_check() {
+    mt19937 generator(42);
+    for (int i = 0; i < 1000; i++) {
+        int n = 2 + generator() % 7;
+        auto edges = random_edges(n, generator() % 15, generator);
+        Graph graph = directed_graph(n, edges);
+        check_equal(count_scc(graph), brute_force(graph),
+                    fmt::format("components of {} vertices, {}", n, edges));
     }
 }
 
 auto main() -> int {
-    vector<vector<int>> edges = {
+    vector<Edge> edges = {
         {0, 1},
         {1, 2},
         {2, 0},
@@ -76,36 +134,9 @@ auto main() -> int {
         {7, 5},
         {7, 6}
     };
-    int n = 8;
-    int count = 0;
+    print("No of Strongly Connected Components (SCC) :",
+          count_scc(directed_graph(8, edges)));
 
-    // Build graph and reversed graph
-    for (auto edge : edges) {
-        int u = edge[0];
-        int v = edge[1];
-        g_graph[u].insert(v);
-        g_reverse_graph[v].insert(u);
-    }
-
-    vector<bool> visit(n, false);
-    stack<int> st;
-
-    // First DFS on original graph
-    for (int i = 0; i < n; i++) {
-        if (!visit[i]) { dfs(visit, st, i); }
-    }
-
-    // Second DFS on reversed graph
-    visit.assign(n, false);
-    while (!st.empty()) {
-        int node = st.top();
-        st.pop();
-        if (!visit[node]) {
-            count++;
-            kosaraju(node, visit);
-        }
-    }
-
-    print("No of Strongly Connected Components (SCC) :", count);
-    return 0;
+    self_check();
+    return check_result();
 }

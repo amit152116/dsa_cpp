@@ -1,9 +1,6 @@
 #include "utils/logger.hpp"
 
 #include <bits/stdc++.h>
-#define FAST                          \
-    ios_base::sync_with_stdio(false); \
-    cin.tie(NULL)
 using namespace std;
 
 auto safe(vector<vector<int>> arr, int x, int y, int num, int n) -> bool {

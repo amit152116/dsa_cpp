@@ -1,11 +1,9 @@
+#include "utils/check.hpp"
 #include "utils/logger.hpp"
 
 #include <bits/stdc++.h>
 
 #include <utility>
-#define FAST                          \
-    ios_base::sync_with_stdio(false); \
-    cin.tie(NULL)
 using namespace std;
 
 //------------------  Implementing Stack using Linked List -------------------
@@ -24,6 +22,17 @@ class Stack {
   public:
 
     Stack() = default;
+
+    ~Stack() {
+        while (head_) {
+            Node* next = head_->next;
+            delete head_;
+            head_ = next;
+        }
+    }
+
+    Stack(const Stack&) = delete;
+    auto operator=(const Stack&) -> Stack& = delete;
 
     void push(int x) {
         Node* temp = new Node(x);
@@ -85,27 +94,36 @@ class StackQueue {
     }
 
     void pop() {
-        if (qu1_.empty()) { print("Stack is empty"); }
+        if (qu1_.empty()) {
+            print("Stack is empty");
+            return;
+        }
         qu1_.pop();
     }
+
+    auto top() -> int { return qu1_.front(); }
+
+    auto is_empty() -> bool { return qu1_.empty(); }
 };
 
 //  ---------------------------- Reversing the word ---------------------------
-void reverse_sentence(string s) {
+auto reverse_sentence(const string& s) -> string {
     stack<string> result;
     for (int x = 0; x < s.length(); x++) {
         string word;
-        while (s[x] != ' ' && x < s.length()) {
+        while (x < s.length() && s[x] != ' ') {
             word += s[x];
             x++;
         }
         result.push(word);
     }
+    string reversed;
     while (!result.empty()) {
-        put(result.top(), ' ');
+        if (!reversed.empty()) { reversed += ' '; }
+        reversed += result.top();
         result.pop();
     }
-    print();
+    return reversed;
 }
 
 //     ------------------ Reverse the String ---------------------------
@@ -151,6 +169,8 @@ auto operator_rank(char c) -> int {
     return -1;
 }
 
+// Operators of equal rank are applied from left to right: a-b-c is (a-b)-c.
+// Only ^ goes from right to left: a^b^c is a^(b^c).
 auto postfix_expression(const string& s) -> string {
     stack<char> st;
     string result;
@@ -168,7 +188,10 @@ auto postfix_expression(const string& s) -> string {
             if (!st.empty()) { st.pop(); }
 
         } else {
-            while (!st.empty() && operator_rank(i) < operator_rank(st.top())) {
+            while (
+                !st.empty() &&
+                (operator_rank(i) < operator_rank(st.top()) ||
+                 (operator_rank(i) == operator_rank(st.top()) && i != '^'))) {
                 result += st.top();
                 st.pop();
             }
@@ -201,7 +224,8 @@ auto prefix_expression(string s) -> string {
             if (!st.empty()) { st.pop(); }
 
         } else {
-            while (!st.empty() && operator_rank(i) < operator_rank(st.top())) {
+            while (!st.empty() && (operator_rank(i) < operator_rank(st.top()) ||
+                                   (i == '^' && st.top() == '^'))) {
                 result += st.top();
                 st.pop();
             }
@@ -224,9 +248,78 @@ void print_stack(stack<int> st) {
     print();
 }
 
+// Builds a random expression in all three notations. Parentheses are added only
+// where the rank and direction of the operators need them.
+struct Expression {
+    string infix, prefix, postfix;
+    int rank;
+};
+
+auto random_expression(int operators, mt19937& generator) -> Expression {
+    if (operators == 0) {
+        string operand(1, static_cast<char>('a' + generator() % 26));
+        return {operand, operand, operand, 4};
+    }
+    int left_operators = generator() % operators;
+    auto left = random_expression(left_operators, generator);
+    auto right = random_expression(operators - 1 - left_operators, generator);
+    char op = "+-*/^"[generator() % 5];
+    int rank = operator_rank(op);
+    if (left.rank < rank || (left.rank == rank && op == '^')) {
+        left.infix = "(" + left.infix + ")";
+    }
+    if (right.rank < rank || (right.rank == rank && op != '^')) {
+        right.infix = "(" + right.infix + ")";
+    }
+    return {left.infix + op + right.infix, op + left.prefix + right.prefix,
+            left.postfix + right.postfix + op, rank};
+}
+
+void self_check() {
+    mt19937 generator(42);
+    for (int i = 0; i < 2000; i++) {
+        auto expression = random_expression(generator() % 8, generator);
+        check_equal(postfix_expression(expression.infix), expression.postfix,
+                    "postfix of " + expression.infix);
+        check_equal(prefix_expression(expression.infix), expression.prefix,
+                    "prefix of " + expression.infix);
+    }
+
+    Stack linked;
+    StackQueue queues;
+    stack<int> expected;
+    for (int i = 0; i < 20000; i++) {
+        if (generator() % 2 == 0 || expected.empty()) {
+            int val = generator() % 100;
+            linked.push(val);
+            queues.push(val);
+            expected.push(val);
+        } else {
+            check_equal(linked.pop(), expected.top(), "Stack::pop");
+            queues.pop();
+            expected.pop();
+        }
+        check_equal(linked.is_empty(), expected.empty(), "Stack::is_empty");
+        check_equal(queues.is_empty(), expected.empty(),
+                    "StackQueue::is_empty");
+        if (expected.empty()) { continue; }
+        check_equal(linked.top(), expected.top(), "Stack::top");
+        check_equal(queues.top(), expected.top(), "StackQueue::top");
+    }
+
+    stack<int> reversed({1, 2, 3});
+    reverse_stack(reversed);
+    check_equal(reversed == stack<int>({3, 2, 1}), true, "reverse_stack");
+    check_equal(reverse_string(""), "", "reverse empty string");
+    check_equal(reverse_string("abcd"), "dcba", "reverse string");
+    check_equal(reverse_sentence(""), "", "reverse empty sentence");
+    check_equal(reverse_sentence("how are you"), "you are how",
+                "reverse sentence");
+}
+
 auto main() -> int {
     string s = "Hello, How are you?";
-    reverse_sentence(s);
+    print(reverse_sentence(s));
 
     stack<int> st;
     st.push(1);
@@ -243,5 +336,6 @@ auto main() -> int {
     print("Postfix Expression :", postfix_expression(expression));
     print("Prefix Expression :", prefix_expression(expression));
 
-    return 0;
+    self_check();
+    return check_result();
 }

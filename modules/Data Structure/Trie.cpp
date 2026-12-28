@@ -1,3 +1,4 @@
+#include "utils/check.hpp"
 #include "utils/logger.hpp"
 
 #include <bits/stdc++.h>
@@ -72,6 +73,34 @@ void delete_word(TrieNode*& root, string word) {
     delete_word(root->children[idx], word.substr(1));
 }
 
+void self_check() {
+    auto* root = new TrieNode('\0');
+    set<string> expected;
+    mt19937 generator(42);
+    auto random_word = [&generator] {
+        string word;
+        int length = 1 + generator() % 5;
+        for (int i = 0; i < length; i++) {
+            word += static_cast<char>(generator() % 2 == 0 ? 'a' : 'z');
+        }
+        return word;
+    };
+    for (int i = 0; i < 20000; i++) {
+        string word = random_word();
+        if (generator() % 2 == 0) {
+            insert(root, word);
+            expected.insert(word);
+        } else {
+            delete_word(root, word);
+            expected.erase(word);
+        }
+        string probe = random_word();
+        check_equal(search(root, probe), expected.contains(probe),
+                    "search for " + probe);
+    }
+    delete_trie(root);
+}
+
 auto main() -> int {
     auto* root = new TrieNode('\0');
 
@@ -91,5 +120,7 @@ auto main() -> int {
     print(search(root, "akhil"));
 
     delete_trie(root);
-    return 0;
+
+    self_check();
+    return check_result();
 }

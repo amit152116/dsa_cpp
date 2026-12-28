@@ -1,10 +1,8 @@
+#include "utils/check.hpp"
 #include "utils/logger.hpp"
 #include "utils/tree.hpp"
 
 #include <bits/stdc++.h>
-#define FAST                          \
-    ios_base::sync_with_stdio(false); \
-    cin.tie(NULL)
 using namespace std;
 
 class Node {
@@ -61,10 +59,12 @@ void post_order_traversal(Node* p_root, vector<int>& arr) {
 
 // ------------------------------------     Level Order Traversal / BFS
 // ---------------------------------------
-void level_order_traversal(Node* p_root, vector<int>& arr) {
+// Returns the number of levels
+auto level_order_traversal(Node* p_root, vector<int>& arr) -> int {
+    if (!p_root) { return 0; }
     queue<Node*> st;
     st.push(p_root);
-    int level = 1;
+    int level = 0;
     while (!st.empty()) {
         int n = st.size();
         for (int i = 0; i < n; i++) {
@@ -76,44 +76,46 @@ void level_order_traversal(Node* p_root, vector<int>& arr) {
         }
         level++;
     }
-    print("Levels:", level);
+    return level;
 }
 
 // -----------------------------    Build Tree using Inorder and Preorder
 // ----------------------------
-auto search(vector<int> inorder, int start, int end, int key) -> int {
+auto search(const vector<int>& inorder, int start, int end, int key) -> int {
     for (int i = start; i <= end; i++) {
         if (inorder[i] == key) { return i; }
     }
     return -1;
 }
 
-auto build_tree_pre_order(vector<int> preorder, const vector<int>& inorder,
-                          int start, int end) -> Node* {
+// idx is the index of the next root in preorder, start with 0
+auto build_tree_pre_order(const vector<int>& preorder,
+                          const vector<int>& inorder, int start, int end,
+                          int& idx) -> Node* {
     if (start > end) { return nullptr; }
-    static int idx = 0;
     int curr = preorder[idx];
     idx++;
     Node* node = new class Node(curr);
     int pos = search(inorder, start, end, curr);
-    node->left = build_tree_pre_order(preorder, inorder, start, pos - 1);
-    node->right = build_tree_pre_order(preorder, inorder, pos + 1, end);
+    node->left = build_tree_pre_order(preorder, inorder, start, pos - 1, idx);
+    node->right = build_tree_pre_order(preorder, inorder, pos + 1, end, idx);
     return node;
 }
 
 // -----------------------------    Build Tree using Inorder and Postorder
 // ----------------------------
-auto build_tree_post_order(vector<int> postorder, const vector<int>& inorder,
-                           int start, int end) -> Node* {
+// idx is the index of the next root in postorder, start with the last one
+auto build_tree_post_order(const vector<int>& postorder,
+                           const vector<int>& inorder, int start, int end,
+                           int& idx) -> Node* {
     if (start > end) { return nullptr; }
-    static int idx = postorder.size() - 1;
     int curr = postorder[idx];
     idx--;
     Node* node = new Node(curr);
     int pos = search(inorder, start, end, curr);
 
-    node->right = build_tree_post_order(postorder, inorder, pos + 1, end);
-    node->left = build_tree_post_order(postorder, inorder, start, pos - 1);
+    node->right = build_tree_post_order(postorder, inorder, pos + 1, end, idx);
+    node->left = build_tree_post_order(postorder, inorder, start, pos - 1, idx);
     return node;
 }
 
@@ -194,10 +196,11 @@ auto is_balanced(Node* p_root, int& height) -> bool {
 // -----------------------------    Right View of Binary Tree
 // ----------------------------
 
-void right_view(Node* p_root) {
+auto right_view(Node* p_root) -> vector<int> {
+    vector<int> view;
+    if (!p_root) { return view; }
     queue<Node*> st;
     st.push(p_root);
-    int sum = 0;
     while (!st.empty()) {
         int n = st.size();
         for (int i = 0; i < n; i++) {
@@ -205,15 +208,16 @@ void right_view(Node* p_root) {
             st.pop();
             if (p_root->left) { st.push(p_root->left); }
             if (p_root->right) { st.push(p_root->right); }
-            if (i == n - 1) { sum += p_root->val; }
+            if (i == n - 1) { view.push_back(p_root->val); }
         }
     }
+    return view;
 }
 
 // -----------------------------    Top View of Binary Tree
 // ----------------------------
-void top_view(Node* p_root) {
-    if (!p_root) { return; }
+auto top_view(Node* p_root) -> vector<int> {
+    if (!p_root) { return {}; }
 
     map<int, int> mp;
     queue<pair<Node*, int>> q;
@@ -226,15 +230,17 @@ void top_view(Node* p_root) {
         if (p_root->left) { q.emplace(p_root->left, view_idx - 1); }
         if (p_root->right) { q.emplace(p_root->right, view_idx + 1); }
     }
+    vector<int> view;
     for (auto i : mp) {
-        put(i.second, ' ');
+        view.push_back(i.second);
     }
+    return view;
 }
 
 // -----------------------------    Bottom View of Binary Tree
 // ----------------------------
-void bottom_view(Node* p_root) {
-    if (!p_root) { return; }
+auto bottom_view(Node* p_root) -> vector<int> {
+    if (!p_root) { return {}; }
 
     map<int, int> mp;
     queue<pair<Node*, int>> q;
@@ -247,9 +253,11 @@ void bottom_view(Node* p_root) {
         if (p_root->left) { q.emplace(p_root->left, view_idx - 1); }
         if (p_root->right) { q.emplace(p_root->right, view_idx + 1); }
     }
+    vector<int> view;
     for (auto i : mp) {
-        put(i.second, ' ');
+        view.push_back(i.second);
     }
+    return view;
 }
 
 // -----------------------------    Lowest Common Ancestor Recursively
@@ -279,12 +287,14 @@ auto find_dist(Node* p_root, int k, int dist) -> int {
     return find_dist(p_root->right, k, dist + 1);
 }
 
+// Returns -1 if one of the nodes is not in the tree
 auto dist_nodes(Node* p_root, int n1, int n2) -> int {
     Node* ancestor = lca(p_root, n1, n2);
 
     int d1 = find_dist(ancestor, n1, 0);
     int d2 = find_dist(ancestor, n2, 0);
 
+    if (d1 == -1 || d2 == -1) { return -1; }
     return d1 + d2;
 }
 
@@ -341,6 +351,187 @@ auto max_path_sum(Node* p_root, int& max_sum) -> int {
     return p_root->val + max(left, right);  // return max path *going up*
 }
 
+// Random tree with values[start] to values[end - 1] in in-order
+auto random_tree(const vector<int>& values, int start, int end,
+                 mt19937& generator) -> Node* {
+    if (start >= end) { return nullptr; }
+    int root = start + generator() % (end - start);
+    Node* node = new Node(values[root]);
+    node->left = random_tree(values, start, root, generator);
+    node->right = random_tree(values, root + 1, end, generator);
+    return node;
+}
+
+// Position of a node, found with a simple recursive preorder walk
+struct Place {
+    Node* p_node;
+    Node* p_parent;
+    int depth;
+    int column;
+};
+
+void collect(Node* p_node, Node* p_parent, int depth, int column,
+             vector<Place>& places) {
+    if (!p_node) { return; }
+    places.push_back({p_node, p_parent, depth, column});
+    collect(p_node->left, p_node, depth + 1, column - 1, places);
+    collect(p_node->right, p_node, depth + 1, column + 1, places);
+}
+
+// All values on the way from one node to another
+auto path_between(const vector<Place>& places, size_t from,
+                  size_t to) -> vector<int> {
+    auto parent_of = [&places](size_t i) {
+        size_t parent = 0;
+        while (places[parent].p_node != places[i].p_parent) {
+            parent++;
+        }
+        return parent;
+    };
+    vector<int> path;
+    while (from != to) {
+        size_t& deeper = places[from].depth >= places[to].depth ? from : to;
+        path.push_back(places[deeper].p_node->val);
+        deeper = parent_of(deeper);
+    }
+    path.push_back(places[from].p_node->val);
+    return path;
+}
+
+auto brute_force_balanced(Node* p_root) -> bool {
+    if (!p_root) { return true; }
+    int diff = tree_height(p_root->left) - tree_height(p_root->right);
+    return abs(diff) <= 1 && brute_force_balanced(p_root->left) &&
+           brute_force_balanced(p_root->right);
+}
+
+void self_check() {
+    mt19937 generator(42);
+    for (int i = 0; i < 1000; i++) {
+        int n = 1 + generator() % 10;
+        vector<int> inorder(41);  // distinct values, some are negative
+        iota(inorder.begin(), inorder.end(), -20);
+        shuffle(inorder.begin(), inorder.end(), generator);
+        inorder.resize(n);
+        Node* root = random_tree(inorder, 0, n, generator);
+        auto name = fmt::format(" (tree {}, in-order {})", i, inorder);
+
+        vector<Place> places;
+        collect(root, nullptr, 0, 0, places);
+
+        // Expected results from the places. They are in preorder, so at the
+        // same depth the leftmost node comes first.
+        vector<int> preorder;
+        map<int, vector<int>> levels;
+        map<int, Place> top;
+        map<int, Place> bottom;
+        int sum = 0;
+        for (const auto& place : places) {
+            int val = place.p_node->val;
+            sum += val;
+            preorder.push_back(val);
+            levels[place.depth].push_back(val);
+            auto [first, is_new] = top.try_emplace(place.column, place);
+            if (!is_new && place.depth < first->second.depth) {
+                first->second = place;
+            }
+            auto [last, added] = bottom.try_emplace(place.column, place);
+            if (!added && place.depth >= last->second.depth) {
+                last->second = place;
+            }
+        }
+        vector<int> level_order;
+        vector<int> right;
+        for (const auto& [depth, values] : levels) {
+            level_order.insert(level_order.end(), values.begin(), values.end());
+            right.push_back(values.back());
+        }
+        auto values_of = [](const map<int, Place>& view) {
+            vector<int> values;
+            for (const auto& [column, place] : view) {
+                values.push_back(place.p_node->val);
+            }
+            return values;
+        };
+
+        vector<int> actual;
+        in_order_traversal(root, actual);
+        check_equal(actual, inorder, "in-order" + name);
+        actual.clear();
+        pre_order_traversal(root, actual);
+        check_equal(actual, preorder, "preorder" + name);
+        actual.clear();
+        int height = levels.size();
+        check_equal(level_order_traversal(root, actual), height,
+                    "levels" + name);
+        check_equal(actual, level_order, "level order" + name);
+        check_equal(top_view(root), values_of(top), "top view" + name);
+        check_equal(bottom_view(root), values_of(bottom), "bottom view" + name);
+        check_equal(right_view(root), right, "right view" + name);
+        check_equal(count_nodes(root), n, "count" + name);
+        check_equal(sum_nodes(root), sum, "sum" + name);
+        check_equal(tree_height(root), height, "height" + name);
+        int balanced_height = 0;
+        check_equal(is_balanced(root, balanced_height),
+                    brute_force_balanced(root), "balanced" + name);
+
+        // Rebuild the tree from its traversals
+        vector<int> postorder;
+        post_order_traversal(root, postorder);
+        int idx = 0;
+        Node* from_pre = build_tree_pre_order(preorder, inorder, 0, n - 1, idx);
+        idx = n - 1;
+        Node* from_post =
+            build_tree_post_order(postorder, inorder, 0, n - 1, idx);
+        for (Node* copy : {from_pre, from_post}) {
+            actual.clear();
+            pre_order_traversal(copy, actual);
+            check_equal(actual, preorder, "preorder of rebuilt tree" + name);
+            actual.clear();
+            in_order_traversal(copy, actual);
+            check_equal(actual, inorder, "in-order of rebuilt tree" + name);
+            delete_tree(copy);
+        }
+
+        // Every pair of nodes
+        int longest = 0;
+        int best_sum = INT_MIN;
+        for (size_t from = 0; from < places.size(); from++) {
+            for (size_t to = 0; to < places.size(); to++) {
+                auto path = path_between(places, from, to);
+                int nodes = path.size();
+                longest = max(longest, nodes);
+                best_sum =
+                    max(best_sum, accumulate(path.begin(), path.end(), 0));
+                check_equal(dist_nodes(root, places[from].p_node->val,
+                                       places[to].p_node->val),
+                            nodes - 1, "distance" + name);
+            }
+        }
+        check_equal(dist_nodes(root, inorder[0], 100), -1,
+                    "distance to a missing node" + name);
+        int diameter_height = 0;
+        check_equal(tree_diameter(root), longest, "diameter" + name);
+        check_equal(tree_diameter(root, diameter_height), longest,
+                    "diameter in O(n)" + name);
+        int max_sum = INT_MIN;
+        max_path_sum(root, max_sum);
+        check_equal(max_sum, best_sum, "max path sum" + name);
+
+        // These two change the tree
+        Node* flat = flatten_tree(root);
+        actual.clear();
+        for (Node* node = flat; node; node = node->right) {
+            check_equal(node->left == nullptr, true, "flat has no left" + name);
+            actual.push_back(node->val);
+        }
+        check_equal(actual, preorder, "flatten_tree" + name);
+        sum_replacement(flat);
+        check_equal(flat->val, sum, "sum_replacement" + name);
+        delete_tree(flat);
+    }
+}
+
 auto main() -> int {
     Node* root = new Node(1);
     root->left = new Node(2);
@@ -366,9 +557,11 @@ auto main() -> int {
     }
     print();
 
-    Node* tree = build_tree_pre_order(preorder, inorder, 0, inorder.size() - 1);
+    int idx = 0;
+    Node* tree =
+        build_tree_pre_order(preorder, inorder, 0, inorder.size() - 1, idx);
     vector<int> arr;
-    level_order_traversal(tree, arr);
+    print("Levels:", level_order_traversal(tree, arr));
     for (auto i : arr) {
         put(i, ',');
     }
@@ -386,12 +579,9 @@ auto main() -> int {
 
     print(dist_nodes(root, 11, 6));
 
-    put("Top view of Binary Tree: ");
-    top_view(root);
-    print();
-    put("Bottom view of Binary Tree: ");
-    bottom_view(root);
-    print();
+    print("Top view of Binary Tree:", fmt::join(top_view(root), " "));
+    print("Bottom view of Binary Tree:", fmt::join(bottom_view(root), " "));
+    print("Right view of Binary Tree:", fmt::join(right_view(root), " "));
 
     put("MAX Path Sum : ");
     int max = INT_MIN;
@@ -400,5 +590,7 @@ auto main() -> int {
 
     delete_tree(root);
     delete_tree(tree);
-    return 0;
+
+    self_check();
+    return check_result();
 }

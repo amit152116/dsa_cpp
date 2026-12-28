@@ -1,7 +1,11 @@
+#include "utils/check.hpp"
 #include "utils/logger.hpp"
 
+#include <algorithm>
 #include <initializer_list>
+#include <random>
 #include <unordered_set>
+#include <vector>
 using namespace std;
 
 class Node {
@@ -71,11 +75,19 @@ void delete_lists(initializer_list<Node*> heads) {
 
 /*---------------------      Delete the Node of the Linked List
  * ---------------------------*/
+// Deletes the first node with this value, if there is one
 void delete_node(Node*& head, int val) {
+    if (head == nullptr) { return; }
     Node* temp = head;
-    while (temp->next->data != val) {
+    if (head->data == val) {
+        head = head->next;
+        delete temp;
+        return;
+    }
+    while (temp->next != nullptr && temp->next->data != val) {
         temp = temp->next;
     }
+    if (temp->next == nullptr) { return; }
     Node* del_node = temp->next;
     temp->next = temp->next->next;
     delete del_node;
@@ -134,15 +146,18 @@ auto reverse_k(Node*& head, int k) -> Node* {
 /*-----------------------------     (Floyd's Cycle Algorithm)
  * -------------------------------*/
 
+// Links the last node to the node at pos (counted from 1). No cycle if pos is
+// 0.
 void make_cycle(Node*& head, int pos) {
     Node* temp = head;
     Node* start_node = nullptr;
     int count = 1;
     while (temp->next != nullptr) {
-        if (count = pos) { start_node = temp; }
+        if (count == pos) { start_node = temp; }
         temp = temp->next;
         count++;
     }
+    if (count == pos) { start_node = temp; }
     temp->next = start_node;
 }
 
@@ -276,6 +291,7 @@ auto merge_recursively(Node*& head1, Node*& head2) -> Node* {
 /* ---------------------------       Even position Node after Odd position Node
  * -------------------------*/
 void even_after_odd(Node*& head) {
+    if (head == nullptr) { return; }
     Node* odd = head;
     Node* even = head->next;
     Node* even_start = even;
@@ -291,15 +307,18 @@ void even_after_odd(Node*& head) {
 /* ------------------------       Append Last K nodes to start of Linked List
  * ---------------*/
 auto append(Node*& head, int k) -> Node* {
-    Node* tail = head;
-    Node* new_tail = nullptr;
-    Node* new_head = nullptr;
+    if (head == nullptr) { return nullptr; }
     int l = head->length();
-    int count = 1;
+    k %= l;
+    if (k == 0) { return head; }
+
+    Node* new_tail = head;
+    for (int i = 1; i < l - k; i++) {
+        new_tail = new_tail->next;
+    }
+    Node* new_head = new_tail->next;
+    Node* tail = new_head;
     while (tail->next != nullptr) {
-        if (count == l - k) { new_tail = tail; }
-        if (count == l - k + 1) { new_head = tail; }
-        count++;
         tail = tail->next;
     }
     new_tail->next = nullptr;
@@ -310,7 +329,7 @@ auto append(Node*& head, int k) -> Node* {
 /* --------------------------     Sorting Linked List Using Merge Sort
  * ----------------------------*/
 void merge_sorting(Node** p_head) {
-    if (!p_head || !(*p_head)->next) { return; }
+    if (!p_head || !*p_head || !(*p_head)->next) { return; }
     Node* first = *p_head;
     Node* second = nullptr;
     Node* fast = first->next;
@@ -324,6 +343,143 @@ void merge_sorting(Node** p_head) {
     merge_sorting(&first);
     merge_sorting(&second);
     *p_head = merge(first, second);
+}
+
+auto make_list(const vector<int>& values) -> Node* {
+    Node* head = nullptr;
+    for (auto it = values.rbegin(); it != values.rend(); ++it) {
+        Node* node = new Node(*it);
+        node->next = head;
+        head = node;
+    }
+    return head;
+}
+
+auto to_vector(Node* p_head) -> vector<int> {
+    vector<int> values;
+    while (p_head != nullptr) {
+        values.push_back(p_head->data);
+        p_head = p_head->next;
+    }
+    return values;
+}
+
+void self_check() {
+    mt19937 generator(42);
+    auto random_values = [&generator](int size) {
+        vector<int> values(size);
+        for (auto& value : values) {
+            value = generator() % 20;
+        }
+        return values;
+    };
+    // Applies change to a list and compares the result
+    auto check = [](const vector<int>& values, const vector<int>& expected,
+                    const string& name, auto change) {
+        Node* head = make_list(values);
+        head = change(head);
+        check_equal(to_vector(head), expected,
+                    fmt::format("{} of {}", name, values));
+        delete_lists({head});
+    };
+
+    for (int i = 0; i < 1000; i++) {
+        auto values = random_values(generator() % 10);
+        int size = values.size();
+        auto sorted = values;
+        sort(sorted.begin(), sorted.end());
+        auto reversed = values;
+        reverse(reversed.begin(), reversed.end());
+
+        check(values, reversed, "reverse_list",
+              [](Node* head) { return reverse_list(head); });
+        check(values, reversed, "reverse_recursively",
+              [](Node* head) { return reverse_recursively(head); });
+        check(values, sorted, "merge_sorting", [](Node* head) {
+            merge_sorting(&head);
+            return head;
+        });
+
+        int k = 1 + generator() % 5;
+        auto groups = values;
+        for (int start = 0; start < size; start += k) {
+            reverse(groups.begin() + start,
+                    groups.begin() + min(start + k, size));
+        }
+        check(values, groups, fmt::format("reverse_k {}", k),
+              [k](Node* head) { return reverse_k(head, k); });
+
+        auto rotated = values;
+        if (size > 0) {
+            rotate(rotated.begin(), rotated.end() - k % size, rotated.end());
+        }
+        check(values, rotated, fmt::format("append {}", k),
+              [k](Node* head) { return append(head, k); });
+
+        vector<int> odd_even;
+        for (int start : {0, 1}) {
+            for (int j = start; j < size; j += 2) {
+                odd_even.push_back(values[j]);
+            }
+        }
+        check(values, odd_even, "even_after_odd", [](Node* head) {
+            even_after_odd(head);
+            return head;
+        });
+
+        int val = generator() % 20;
+        auto erased = values;
+        auto found = find(erased.begin(), erased.end(), val);
+        if (found != erased.end()) { erased.erase(found); }
+        check(values, erased, fmt::format("delete_node {}", val),
+              [val](Node* head) {
+                  delete_node(head, val);
+                  return head;
+              });
+
+        auto other = random_values(generator() % 10);
+        sort(other.begin(), other.end());
+        vector<int> merged(sorted.size() + other.size());
+        merge(sorted.begin(), sorted.end(), other.begin(), other.end(),
+              merged.begin());
+        check(sorted, merged, "merge",
+              [&other](Node* head) { return merge(head, make_list(other)); });
+        check(sorted, merged, "merge_recursively", [&other](Node* head) {
+            Node* head2 = make_list(other);
+            return merge_recursively(head, head2);
+        });
+
+        if (size == 0) { continue; }
+        for (int pos = 0; pos <= size; pos++) {
+            check(values, values, fmt::format("cycle to node {}", pos),
+                  [pos, size](Node* head) {
+                      make_cycle(head, pos);
+                      if (pos > 0) {
+                          Node* start = head;
+                          for (int j = 1; j < pos; j++) {
+                              start = start->next;
+                          }
+                          Node* last = start;
+                          for (int j = pos; j < size; j++) {
+                              last = last->next;
+                          }
+                          check_equal(last->next == start, true, "make_cycle");
+                      }
+                      check_equal(detect_cycle(head), pos > 0, "detect_cycle");
+                      remove_cycle(head);
+                      return head;
+                  });
+        }
+
+        Node* head1 = make_list(values);
+        Node* head2 = make_list(random_values(1 + generator() % 10));
+        check_equal(intersection_point(head1, head2), -1, "no intersection");
+        int pos = 1 + generator() % size;
+        intersect(head1, head2, pos);
+        check_equal(intersection_point(head1, head2), values[pos - 1],
+                    "intersection_point");
+        delete_lists({head1, head2});
+    }
 }
 
 auto main() -> int {
@@ -398,5 +554,7 @@ auto main() -> int {
     head->display_list();
 
     delete_lists({head, head2, sorted});
-    return 0;
+
+    self_check();
+    return check_result();
 }

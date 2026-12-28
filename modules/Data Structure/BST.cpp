@@ -1,10 +1,8 @@
+#include "utils/check.hpp"
 #include "utils/logger.hpp"
 #include "utils/tree.hpp"
 
 #include <bits/stdc++.h>
-#define FAST                          \
-    ios_base::sync_with_stdio(false); \
-    cin.tie(NULL)
 using namespace std;
 
 struct Node {
@@ -48,6 +46,7 @@ auto in_order_succesor(Node* p_root) -> Node* {
 // ----------------------------
 
 auto delete_in_bst(Node* p_root, int key) -> Node* {
+    if (!p_root) { return nullptr; }  // key not found
     if (p_root->val > key) {
         p_root->left = delete_in_bst(p_root->left, key);
     } else if (p_root->val < key) {
@@ -72,19 +71,19 @@ auto delete_in_bst(Node* p_root, int key) -> Node* {
 
 // -----------------------------    Build a BST from Preorder
 // ----------------------------
-auto build_tree_preorder(vector<int> arr, int min = INT_MIN,
+// i is the index of the next value to use, start with 0
+auto build_tree_preorder(const vector<int>& arr, size_t& i, int min = INT_MIN,
                          int max = INT_MAX) -> Node* {
-    static size_t i = 0;
+    if (i >= arr.size()) { return nullptr; }
     Node* curr = nullptr;
     if (arr[i] >= min && arr[i] <= max) {
         curr = new Node(arr[i]);
         i++;
-        if (i >= arr.size()) { return curr; }
-        if (curr->val >= arr[i]) {
-            curr->left = build_tree_preorder(arr, min, curr->val);
+        if (i < arr.size() && curr->val >= arr[i]) {
+            curr->left = build_tree_preorder(arr, i, min, curr->val);
         }
-        if (curr->val <= arr[i]) {
-            curr->right = build_tree_preorder(arr, curr->val, max);
+        if (i < arr.size() && curr->val <= arr[i]) {
+            curr->right = build_tree_preorder(arr, i, curr->val, max);
         }
     }
     return curr;
@@ -93,7 +92,9 @@ auto build_tree_preorder(vector<int> arr, int min = INT_MIN,
 // -----------------------------    Valid Binary Search Tree
 // ----------------------------
 
-auto is_valid_bst(Node* p_root, int min = INT_MIN, int max = INT_MAX) -> bool {
+// The limits are long long, so that INT_MIN and INT_MAX are valid values
+auto is_valid_bst(Node* p_root, long long min = LLONG_MIN,
+                  long long max = LLONG_MAX) -> bool {
     if (!p_root) { return true; }
     if (p_root->val >= max || p_root->val <= min) { return false; }
     bool left = is_valid_bst(p_root->left, min, p_root->val);
@@ -196,6 +197,110 @@ auto avl_tree(Node* p_root, int& height) -> Node* {
     return p_root;
 }
 
+void in_order(Node* p_root, vector<int>& arr) {
+    if (!p_root) { return; }
+    in_order(p_root->left, arr);
+    arr.push_back(p_root->val);
+    in_order(p_root->right, arr);
+}
+
+void pre_order(Node* p_root, vector<int>& arr) {
+    if (!p_root) { return; }
+    arr.push_back(p_root->val);
+    pre_order(p_root->left, arr);
+    pre_order(p_root->right, arr);
+}
+
+void check_in_order(Node* p_root, const vector<int>& expected,
+                    const string& name) {
+    vector<int> actual;
+    in_order(p_root, actual);
+    check_equal(actual, expected, name);
+}
+
+void self_check() {
+    mt19937 generator(42);
+    for (int i = 0; i < 500; i++) {
+        // Insert, search and delete, with duplicates
+        Node* root = nullptr;
+        vector<int> values;
+        for (int j = 0; j < 40; j++) {
+            int val = generator() % 20;
+            auto pos = lower_bound(values.begin(), values.end(), val);
+            bool found = pos != values.end() && *pos == val;
+            Node* node = search_in_bst(root, val);
+            check_equal(node != nullptr && node->val == val, found,
+                        fmt::format("search {} in {}", val, values));
+            if (generator() % 2 == 0) {
+                root = insert_in_bst(root, val);
+                values.insert(pos, val);
+            } else {
+                root = delete_in_bst(root, val);
+                if (found) { values.erase(pos); }
+            }
+            check_in_order(root, values, "in-order after insert or delete");
+        }
+        delete_tree(root);
+
+        // Build from preorder and from a sorted array
+        set<int> distinct(values.begin(), values.end());
+        values.assign(distinct.begin(), distinct.end());
+        auto shuffled = values;
+        shuffle(shuffled.begin(), shuffled.end(), generator);
+        root = nullptr;
+        for (int val : shuffled) {
+            root = insert_in_bst(root, val);
+        }
+        vector<int> expected;
+        pre_order(root, expected);
+        size_t next = 0;
+        Node* copy = build_tree_preorder(expected, next);
+        vector<int> actual;
+        pre_order(copy, actual);
+        check_equal(actual, expected, "build_tree_preorder");
+        Node* balanced =
+            build_tree_sorted(values, 0, static_cast<int>(values.size()) - 1);
+        check_in_order(balanced, values, "build_tree_sorted");
+        delete_tree(root);
+        delete_tree(copy);
+        delete_tree(balanced);
+    }
+
+    // Trees of any shape: valid if the in-order values strictly increase
+    const vector<int> candidates = {INT_MIN, 1, 2, 3, INT_MAX};
+    for (int i = 0; i < 1000; i++) {
+        Node root(candidates[generator() % 5]);
+        Node left(candidates[generator() % 5]);
+        Node right(candidates[generator() % 5]);
+        Node inner(candidates[generator() % 5]);
+        root.left = &left;
+        root.right = &right;
+        (generator() % 2 == 0 ? left.right : right.left) = &inner;
+        vector<int> arr;
+        in_order(&root, arr);
+        set<int> sorted(arr.begin(), arr.end());  // sorted, no duplicates
+        bool increasing = arr == vector<int>(sorted.begin(), sorted.end());
+        check_equal(is_valid_bst(&root), increasing,
+                    fmt::format("is_valid_bst with in-order {}", arr));
+    }
+
+    // The number of BSTs with n nodes is the Catalan number
+    const vector<size_t> catalan = {1, 1, 2, 5, 14, 42, 132};
+    for (int n = 0; n <= 6; n++) {
+        auto trees = generate_bst(1, n);
+        set<vector<int>> shapes;
+        for (auto* tree : trees) {
+            check_equal(is_valid_bst(tree), true, "generated BST is valid");
+            vector<int> arr;
+            pre_order(tree, arr);
+            shapes.insert(arr);
+        }
+        check_equal(trees.size(), catalan[n], fmt::format("BSTs of {}", n));
+        check_equal(shapes.size(), catalan[n], "BSTs are different");
+        delete_shared_trees(trees);
+    }
+}
+
 auto main() -> int {
     Node* root = new Node(50);
     insert_in_bst(root, 40);
@@ -209,7 +314,8 @@ auto main() -> int {
     delete_tree(root);
 
     vector<int> arr = {7, 5, 4, 6, 8, 9, 8, 12};
-    Node* tree = build_tree_preorder(arr);
+    size_t next = 0;
+    Node* tree = build_tree_preorder(arr, next);
     display(tree);
 
     vector<int> sorted = {1, 2, 3, 4, 5, 6, 7};
@@ -227,5 +333,7 @@ auto main() -> int {
     delete_tree(tree);
     delete_tree(root);
     delete_shared_trees(trees);
-    return 0;
+
+    self_check();
+    return check_result();
 }

@@ -1,6 +1,12 @@
+#include "utils/check.hpp"
+#include "utils/logger.hpp"
+
+#include <algorithm>
 #include <deque>
+#include <random>
 #include <stack>
 #include <utility>
+#include <vector>
 
 /*
  * MinQueue
@@ -195,4 +201,46 @@ class MinQueue3 {
     }
 };
 
-auto main(int /*argc*/, char* /*argv*/[]) -> int { return 0; }
+void self_check() {
+    MinQueue by_value;
+    MinQueue2 by_index;
+    MinQueue3 two_stacks;
+    std::deque<int> expected;
+    std::mt19937 generator(42);
+    for (int i = 0; i < 20000; i++) {
+        if (generator() % 2 == 0 || expected.empty()) {
+            int val = generator() % 100;
+            by_value.push(val);
+            by_index.push(val);
+            two_stacks.push(val);
+            expected.push_back(val);
+        } else {
+            by_value.pop(expected.front());
+            by_index.pop();
+            check_equal(two_stacks.pop(), expected.front(), "MinQueue3::pop");
+            expected.pop_front();
+        }
+        if (expected.empty()) { continue; }
+        int min = *std::min_element(expected.begin(), expected.end());
+        check_equal(by_value.min(), min, "MinQueue::min");
+        check_equal(by_index.minium(), min, "MinQueue2::minium");
+        check_equal(two_stacks.minimum(), min, "MinQueue3::minimum");
+    }
+}
+
+auto main() -> int {
+    // Sliding window minimum
+    std::vector<int> arr = {4, 2, 12, 3, 8, 7, 9};
+    size_t window = 3;
+    MinQueue2 queue;
+    for (size_t i = 0; i < arr.size(); i++) {
+        queue.push(arr[i]);
+        if (i + 1 < window) { continue; }
+        put(queue.minium(), ' ');
+        queue.pop();
+    }
+    print();
+
+    self_check();
+    return check_result();
+}

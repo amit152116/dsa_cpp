@@ -1,3 +1,4 @@
+#include "utils/check.hpp"
 #include "utils/logger.hpp"
 
 #include <bits/stdc++.h>
@@ -24,6 +25,17 @@ class Queue {
 
     Queue() = default;
 
+    ~Queue() {
+        while (front_) {
+            Node* next = front_->next;
+            delete front_;
+            front_ = next;
+        }
+    }
+
+    Queue(const Queue&) = delete;
+    auto operator=(const Queue&) -> Queue& = delete;
+
     void push(int val) {
         Node* temp = new Node(val);
         if (front_) {
@@ -40,8 +52,8 @@ class Queue {
             Node* to_delete = front_;
             front_ = front_->next;
             delete to_delete;
+            if (!front_) { back_ = nullptr; }
         } else {
-            back_ = nullptr;
             ::print("Queue is empty");
         }
     }
@@ -84,7 +96,7 @@ class QueueStack {
             return;
         }
         peek();
-        st2_.top();
+        st2_.pop();
     }
 
     auto peek() -> int {
@@ -100,6 +112,31 @@ class QueueStack {
     auto empty() -> bool { return st1_.empty() && st2_.empty(); }
 };
 
+void self_check() {
+    Queue linked;
+    QueueStack stacks;
+    queue<int> expected;
+    mt19937 generator(42);
+    for (int i = 0; i < 20000; i++) {
+        if (generator() % 2 == 0 || expected.empty()) {
+            int val = generator() % 100;
+            linked.push(val);
+            stacks.push(val);
+            expected.push(val);
+        } else {
+            linked.pop();
+            stacks.pop();
+            expected.pop();
+        }
+        check_equal(linked.empty(), expected.empty(), "Queue::empty");
+        check_equal(stacks.empty(), expected.empty(), "QueueStack::empty");
+        if (expected.empty()) { continue; }
+        check_equal(linked.front_element(), expected.front(), "Queue front");
+        check_equal(linked.back_element(), expected.back(), "Queue back");
+        check_equal(stacks.peek(), expected.front(), "QueueStack::peek");
+    }
+}
+
 auto main() -> int {
     priority_queue<int, vector<int>, std::greater<>> q;
     q.push(5);
@@ -112,5 +149,7 @@ auto main() -> int {
     stack<int> st;
     st.push(2);
     st.push(3);
-    return 0;
+
+    self_check();
+    return check_result();
 }

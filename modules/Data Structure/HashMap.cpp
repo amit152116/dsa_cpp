@@ -1,5 +1,9 @@
+#include "utils/check.hpp"
 #include "utils/logger.hpp"
 
+#include <map>
+#include <random>
+#include <string>
 #include <vector>
 
 using namespace std;
@@ -92,7 +96,10 @@ class HashMap {
         }
     }
 
-    auto hash_code(int val) -> int { return val % capacity_; }
+    auto hash_code(int val) -> int {
+        int hash_val = val % capacity_;
+        return hash_val < 0 ? hash_val + capacity_ : hash_val;
+    }
 
     auto hash_code(const string& str) -> int {
         static const int prime = 53;
@@ -104,10 +111,35 @@ class HashMap {
             hash_val = (hash_val + val * power) % capacity_;
             power = (power * prime) % capacity_;
         }
-        ::print(hash_val);
-        return hash_val;
+        // Characters before 'a' (like capital letters) can make it negative
+        return hash_val < 0 ? hash_val + capacity_ : hash_val;
     }
 };
+
+void self_check() {
+    HashMap<int, int> numbers(7);  // small, to force collisions
+    HashMap<string, int> words(7);
+    map<int, int> expected;
+    mt19937 generator(42);
+    for (int i = 0; i < 20000; i++) {
+        int key = static_cast<int>(generator() % 60) - 30;
+        string word = "Key" + to_string(key);
+        if (generator() % 3 == 0) {
+            numbers.remove(key);
+            words.remove(word);
+            expected.erase(key);
+        } else {
+            numbers.put(key, i);
+            words.put(word, i);
+            expected[key] = i;
+        }
+        int probe = static_cast<int>(generator() % 60) - 30;
+        int value = expected.contains(probe) ? expected[probe] : 0;
+        check_equal(numbers.get(probe), value, "HashMap<int, int>::get");
+        check_equal(words.get("Key" + to_string(probe)), value,
+                    "HashMap<string, int>::get");
+    }
+}
 
 auto main() -> int {
     HashMap<int, string> mp(1000);
@@ -123,5 +155,7 @@ auto main() -> int {
 
     mp.put(2, "akhil");
     ::print(mp.get(1), mp.get(2));
-    return 0;
+
+    self_check();
+    return check_result();
 }

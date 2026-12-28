@@ -1,9 +1,7 @@
+#include "utils/check.hpp"
 #include "utils/logger.hpp"
 
 #include <bits/stdc++.h>
-#define FAST                          \
-    ios_base::sync_with_stdio(false); \
-    cin.tie(NULL)
 using namespace std;
 
 class TrieNode {
@@ -65,6 +63,44 @@ class TrieNode {
     auto operator=(const TrieNode&) -> TrieNode& = delete;
 };
 
+// Builds a full tree above the leaves and returns the hash of its root
+auto root_hash(const vector<int>& leaves) -> uint64_t {
+    vector<TrieNode*> level;
+    for (int leaf : leaves) {
+        level.push_back(new TrieNode(leaf));
+    }
+    while (level.size() > 1) {
+        vector<TrieNode*> next;
+        for (size_t i = 0; i < level.size(); i += 2) {
+            next.push_back(new TrieNode(0, level[i], level[i + 1]));
+        }
+        level = next;
+    }
+    uint64_t hash = level[0]->curr_hash;
+    delete level[0];
+    return hash;
+}
+
+void self_check() {
+    mt19937 generator(42);
+    for (int i = 0; i < 1000; i++) {
+        vector<int> leaves(8);
+        for (auto& leaf : leaves) {
+            leaf = 1 + generator() % 1000000;
+        }
+        auto hash = root_hash(leaves);
+        check_equal(root_hash(leaves), hash, "same leaves, same hash");
+
+        auto changed = leaves;
+        changed[generator() % 8]++;
+        check_equal(root_hash(changed) != hash, true,
+                    fmt::format("changed leaf: {}", changed));
+        swap(leaves[0], leaves[7]);
+        check_equal(root_hash(leaves) != hash, true,
+                    fmt::format("swapped leaves: {}", leaves));
+    }
+}
+
 auto main() -> int {
     auto* left = new TrieNode(3968306);
 
@@ -77,5 +113,7 @@ auto main() -> int {
     print(root->val);
     print(root->curr_hash);
     delete root;
-    return 0;
+
+    self_check();
+    return check_result();
 }

@@ -1,3 +1,6 @@
+#include "utils/check.hpp"
+#include "utils/logger.hpp"
+
 #include <bits/stdc++.h>
 
 /*
@@ -51,8 +54,34 @@ class MinStack {
     auto min() -> int { return stack_.top().second; }
 };
 
-auto main(int /*argc*/, char* /*argv*/[]) -> int {
-    std::vector<int> arr = {1, 2, 3, 4, 5};
+void self_check() {
+    MinStack st;
+    std::vector<int> expected;
+    std::mt19937 generator(42);
+    for (int i = 0; i < 20000; i++) {
+        if (generator() % 2 == 0 || expected.empty()) {
+            int val = generator() % 100;
+            st.push(val);
+            expected.push_back(val);
+        } else {
+            check_equal(st.pop(), expected.back(), "MinStack::pop");
+            expected.pop_back();
+        }
+        if (!expected.empty()) {
+            check_equal(st.min(),
+                        *std::min_element(expected.begin(), expected.end()),
+                        "MinStack::min");
+        }
+    }
+}
 
-    return 0;
+auto main() -> int {
+    MinStack st;
+    for (int val : {3, 5, 2, 4, 1}) {
+        st.push(val);
+        print("push", val, "min", st.min());
+    }
+
+    self_check();
+    return check_result();
 }

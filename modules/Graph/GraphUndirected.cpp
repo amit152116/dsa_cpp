@@ -1,13 +1,10 @@
 #include "../Data Structure/DisjointSet.hpp"
+#include "utils/check.hpp"
+#include "utils/graph.hpp"
 #include "utils/logger.hpp"
 
 #include <bits/stdc++.h>
-#define FAST                          \
-    ios_base::sync_with_stdio(false); \
-    cin.tie(NULL)
 using namespace std;
-#define GRAPH map<int, set<int>>
-#define VISIT unordered_map<int, bool>
 
 /*
  * Breadth-First Search (BFS)
@@ -36,17 +33,17 @@ using namespace std;
  *   - Uses `queue` to maintain the current frontier.
  *   - Iterates through all vertices to handle disconnected components.
  */
-void bfs(GRAPH graph, int item = 0) {
-    FAST;
-    put("\n BFS :");
-    VISIT visited;
+// Visits the nodes that can be reached from item
+auto bfs(const Graph& graph, int item = 0) -> vector<int> {
+    vector<int> order;
+    vector<bool> visited(graph.size());
     queue<int> st;
     st.push(item);
     visited[item] = true;
     while (!st.empty()) {
         int i = st.front();
         st.pop();
-        put(i, ' ');
+        order.push_back(i);
         for (auto j : graph[i]) {
             if (!visited[j]) {
                 visited[j] = true;
@@ -54,6 +51,7 @@ void bfs(GRAPH graph, int item = 0) {
             }
         }
     }
+    return order;
 }
 
 /*
@@ -88,11 +86,12 @@ void bfs(GRAPH graph, int item = 0) {
  *   - Uses a recursive helper `dfs_recursion`.
  *   - Iterates all vertices to handle disconnected graphs.
  */
-void dfs(GRAPH graph, VISIT& visited, int item = 0) {
-    put(item, ' ');
+void dfs(const Graph& graph, vector<bool>& visited, vector<int>& order,
+         int item = 0) {
+    order.push_back(item);
     visited[item] = true;
     for (auto i : graph[item]) {
-        if (!visited[i]) { dfs(graph, visited, i); }
+        if (!visited[i]) { dfs(graph, visited, order, i); }
     }
 }
 
@@ -110,7 +109,8 @@ void dfs(GRAPH graph, VISIT& visited, int item = 0) {
 */
 
 // -----------    Cycle detection in Graph -----------------
-auto cycle_detect(GRAPH graph, VISIT& visited, int node, int parent) -> bool {
+auto cycle_detect(const Graph& graph, vector<bool>& visited, int node,
+                  int parent) -> bool {
     visited[node] = true;
     for (auto i : graph[node]) {
         if (i != parent) {
@@ -121,8 +121,29 @@ auto cycle_detect(GRAPH graph, VISIT& visited, int node, int parent) -> bool {
     return false;
 }
 
+auto has_cycle(const Graph& graph) -> bool {
+    vector<bool> visited(graph.size());
+    for (size_t i = 0; i < graph.size(); i++) {
+        if (!visited[i] && cycle_detect(graph, visited, i, -1)) { return true; }
+    }
+    return false;
+}
+
+// Cycle detection using disjoint sets. Every edge must be listed once.
+auto has_cycle_disjoint_set(const vector<Edge>& edges) -> bool {
+    DisjointSet disjoint_set;
+    for (auto [u, v] : edges) {
+        if (disjoint_set.find_set(u) == disjoint_set.find_set(v)) {
+            return true;
+        }
+        disjoint_set.union_sets(u, v);
+    }
+    return false;
+}
+
 // -----------------------------    Connected Graph ----------------------------
-auto connected_graph(GRAPH graph, VISIT& visited, int node) -> int {
+auto connected_graph(const Graph& graph, vector<bool>& visited,
+                     int node) -> int {
     int x = 1;
     visited[node] = true;
     for (auto i : graph[node]) {
@@ -131,16 +152,39 @@ auto connected_graph(GRAPH graph, VISIT& visited, int node) -> int {
     return x;
 }
 
+auto component_sizes(const Graph& graph) -> vector<int> {
+    vector<bool> visited(graph.size());
+    vector<int> sizes;
+    for (size_t i = 0; i < graph.size(); i++) {
+        if (!visited[i]) {
+            sizes.push_back(connected_graph(graph, visited, i));
+        }
+    }
+    return sizes;
+}
+
 // ----------------    Bipartite Graph by DFS ------------------------
 
-auto is_bipartite_graph(GRAPH graph, VISIT& visited, int node, vector<int>& set,
-                        int color) -> bool {
+auto is_bipartite_graph(const Graph& graph, vector<bool>& visited, int node,
+                        vector<int>& set, int color) -> bool {
     if (set[node] != -1 and set[node] != color) { return false; }
     set[node] = color;
     if (visited[node]) { return true; }
     visited[node] = true;
     for (auto i : graph[node]) {
         if (!is_bipartite_graph(graph, visited, i, set, color ^ 1)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+// Fills colors with 0 and 1. They are incomplete if the result is false.
+auto is_bipartite(const Graph& graph, vector<int>& colors) -> bool {
+    vector<bool> visited(graph.size());
+    colors.assign(graph.size(), -1);
+    for (size_t i = 0; i < graph.size(); i++) {
+        if (!visited[i] && !is_bipartite_graph(graph, visited, i, colors, 0)) {
             return false;
         }
     }
@@ -154,11 +198,9 @@ void eulerian_path() {}
 void eulerian_circuit() {}
 
 // -----------------------------   Adjancey Matrix ----------------------------
-auto adjacency_matrix(int n, int p_arr[][2]) -> vector<vector<int>> {
+auto adjacency_matrix(int n, const vector<Edge>& edges) -> vector<vector<int>> {
     vector<vector<int>> matrix(n, vector<int>(n, 0));
-    for (int i = 0; i < n; i++) {
-        int x = p_arr[i][0];
-        int y = p_arr[i][1];
+    for (auto [x, y] : edges) {
         matrix[x][y] = 1;
         matrix[y][x] = 1;
     }
@@ -167,13 +209,123 @@ auto adjacency_matrix(int n, int p_arr[][2]) -> vector<vector<int>> {
 
 // -----------------------------  Finding Center of Rooted Tree
 // ----------------------
-auto find_center(GRAPH /*graph*/) -> vector<int> {
+auto find_center(const Graph& /*graph*/) -> vector<int> {
     vector<int> center;
     return center;
 }
 
+// Iterative depth-first search, as a reference for the recursive one
+auto dfs_with_stack(const Graph& graph,
+                    const vector<int>& starts) -> vector<int> {
+    vector<bool> visited(graph.size());
+    vector<int> order;
+    for (int start : starts) {
+        stack<int> st;
+        st.push(start);
+        while (!st.empty()) {
+            int node = st.top();
+            st.pop();
+            if (visited[node]) { continue; }
+            visited[node] = true;
+            order.push_back(node);
+            for (auto it = graph[node].rbegin(); it != graph[node].rend();
+                 ++it) {
+                st.push(*it);
+            }
+        }
+    }
+    return order;
+}
+
+// Tries every way to split the vertices into two groups
+auto brute_force_bipartite(int n, const vector<Edge>& edges) -> bool {
+    for (int groups = 0; groups < 1 << n; groups++) {
+        bool valid = true;
+        for (auto [u, v] : edges) {
+            if ((groups >> u & 1) == (groups >> v & 1)) { valid = false; }
+        }
+        if (valid) { return true; }
+    }
+    return false;
+}
+
+void self_check() {
+    mt19937 generator(42);
+    for (int i = 0; i < 1000; i++) {
+        int n = 2 + generator() % 7;
+        Graph graph =
+            undirected_graph(n, random_edges(n, generator() % 10, generator));
+        vector<Edge> edges;  // every edge once
+        for (int u = 0; u < n; u++) {
+            for (int v : graph[u]) {
+                if (u < v) { edges.emplace_back(u, v); }
+            }
+        }
+        auto name = fmt::format("{} vertices, {}", n, edges);
+
+        auto matrix = adjacency_matrix(n, edges);
+        auto reach = reachability(graph);
+        vector<int> sizes;
+        for (int u = 0; u < n; u++) {
+            int size = 1;
+            bool first = true;
+            for (int v = 0; v < n; v++) {
+                check_equal(matrix[u][v] == 1, graph[u].contains(v),
+                            "adjacency matrix of " + name);
+                if (u == v || !reach[u][v]) { continue; }
+                size++;
+                if (v < u) { first = false; }
+            }
+            if (first) { sizes.push_back(size); }
+        }
+        check_equal(component_sizes(graph), sizes, "components of " + name);
+
+        // A graph without cycles has n - components edges
+        bool cycle = edges.size() + sizes.size() > static_cast<size_t>(n);
+        check_equal(has_cycle(graph), cycle, "cycle in " + name);
+        check_equal(has_cycle_disjoint_set(edges), cycle,
+                    "cycle (disjoint set) in " + name);
+
+        vector<int> colors;
+        bool bipartite = is_bipartite(graph, colors);
+        check_equal(bipartite, brute_force_bipartite(n, edges),
+                    "bipartite: " + name);
+        for (auto [u, v] : edges) {
+            if (bipartite) {
+                check_equal(colors[u] + colors[v], 1, "colors of " + name);
+            }
+        }
+
+        vector<bool> visited(n);
+        vector<int> dfs_order;
+        dfs(graph, visited, dfs_order);
+        check_equal(dfs_order, dfs_with_stack(graph, {0}), "DFS of " + name);
+        auto bfs_order = bfs(graph);
+        sort(bfs_order.begin(), bfs_order.end());
+        sort(dfs_order.begin(), dfs_order.end());
+        check_equal(bfs_order, dfs_order, "nodes in BFS of " + name);
+    }
+}
+
+void show(const Graph& graph) {
+    print_graph(graph);
+    print("BFS :", fmt::join(bfs(graph), " "));
+    vector<bool> visited(graph.size());
+    vector<int> order;
+    dfs(graph, visited, order);
+    print("DFS :", fmt::join(order, " "));
+    print(has_cycle(graph) ? "Cycle Detected" : "No Cycle Detected");
+    print("Connected Part :", fmt::join(component_sizes(graph), " "));
+    vector<int> colors;
+    if (is_bipartite(graph, colors)) {
+        print("Color of Graph :", fmt::join(colors, " "));
+    } else {
+        print("Not Bipartite Graph");
+    }
+}
+
 auto main() -> int {
-    int arr1[][2] = {
+    vector<Edge> edges1 = {
         {0, 1},
         {0, 6},
         {1, 2},
@@ -183,91 +335,15 @@ auto main() -> int {
         {5, 3},
         {4, 3}
     };
-    int m = sizeof(arr1) / sizeof(arr1[0]);
-    int n = 7;
-    GRAPH graph;
-    for (int i = 0; i < m; i++) {
-        int x = arr1[i][0];
-        int y = arr1[i][1];
-        graph[x].insert(y);
-        graph[y].insert(x);
+    print("Graph 1 :");
+    show(undirected_graph(7, edges1));
+    print("Adjacency matrix :");
+    for (const auto& row : adjacency_matrix(7, edges1)) {
+        print(fmt::join(row, " "));
     }
-    print("\nGraph 1 :");
-    for (const auto& i : graph) {
-        put(i.first, "-> ");
-        for (auto j : i.second) {
-            put(j, ' ');
-        }
-        print();
-    }
+    print("Cycle (disjoint set) :", has_cycle_disjoint_set(edges1));
 
-    auto matrix = adjacency_matrix(m, arr1);
-
-    for (const auto& i : matrix) {
-        for (auto j : i) {
-            put(j, ' ');
-        }
-        print();
-    }
-
-    bfs(graph);
-    put("\n DFS :");
-    VISIT visit1;
-    dfs(graph, visit1);
-    print();
-
-    // ----------------------    Cycle detection Using Disjoint Sets
-    // ------------------
-    bool cycle = false;
-
-    DisjointSet disjoint_set;
-    for (auto* i : arr1) {
-        int u = i[0];
-        int v = i[1];
-        int x = disjoint_set.find_set(u);
-        int y = disjoint_set.find_set(v);
-        if (x == y) {
-            cycle = true;
-            break;
-        }
-        disjoint_set.union_sets(u, v);
-    }
-    if (cycle) {
-        print(" Cycle detected");
-    } else {
-        print(" No Cycle detected");
-    }
-
-    vector<int> arr;
-    visit1.clear();
-    for (int i = 0; i < n; i++) {
-        if (!visit1[i]) { arr.push_back(connected_graph(graph, visit1, i)); }
-    }
-    put(" Connected Part :");
-    for (auto i : arr) {
-        put(i, ' ');
-    }
-    print();
-
-    vector<int> set(n, -1);
-    visit1.clear();
-    for (int i = 0; i < n; i++) {
-        if (!visit1[i]) {
-            if (!is_bipartite_graph(graph, visit1, i, set, 0)) {
-                print("Graph is not Bipartite");
-                break;
-            }
-        }
-    }
-    put(" Color of Graph :");
-    for (auto i : set) {
-        put(i, ' ');
-    }
-    print();
-
-    // ------------------        Graph 2      -----------------------
-
-    int arr2[][2] = {
+    vector<Edge> edges2 = {
         {2,  0 },
         {2,  1 },
         {1,  3 },
@@ -287,47 +363,10 @@ auto main() -> int {
         {9,  11},
         {8,  11}
     };
-    m = sizeof(arr2) / sizeof(arr2[0]);
-    n = 13;
-    graph.clear();
-    for (int i = 0; i < m; i++) {
-        int x = arr2[i][0];
-        int y = arr2[i][1];
-        graph[x].insert(y);
-        graph[y].insert(x);
-    }
     print("\nGraph 2 :");
-    for (const auto& i : graph) {
-        put(i.first, "-> ");
-        for (auto j : i.second) {
-            put(j, ' ');
-        }
-        print();
-    }
+    show(undirected_graph(13, edges2));
 
-    bfs(graph);
-    put("\n DFS :");
-    VISIT visit2;
-    dfs(graph, visit2);
-    print();
-    visit2.clear();
-    for (int i = 0; i < n; i++) {
-        if (!visit2[i] && cycle_detect(graph, visit2, i, -1)) {
-            print("Cycle Detected");
-            break;
-        }
-    }
-
-    vector<int> color_set(n, -1);
-    visit2.clear();
-    for (int i = 0; i < n; i++) {
-        if (!visit2[i] && !is_bipartite_graph(graph, visit2, i, color_set, 0)) {
-            print("Not Bipartite Graph");
-            break;
-        }
-    }
-
-    int arr3[][2] = {
+    vector<Edge> edges3 = {
         {2,  0 },
         {1,  3 },
         {4,  0 },
@@ -345,28 +384,9 @@ auto main() -> int {
         {9,  11},
         {8,  11}
     };
-    m = sizeof(arr3) / sizeof(arr3[0]);
-    n = 13;
-    graph.clear();
-    for (int i = 0; i < m; i++) {
-        int x = arr3[i][0];
-        int y = arr3[i][1];
-        graph[x].insert(y);
-        graph[y].insert(x);
-    }
     print("\nGraph 3 :");
-    for (const auto& i : graph) {
-        put(i.first, "-> ");
-        for (auto j : i.second) {
-            put(j, ' ');
-        }
-        print();
-    }
-    visit2.clear();
-    for (int i = 0; i < n; i++) {
-        if (!visit2[i] && cycle_detect(graph, visit2, i, -1)) {
-            print("Cycle Detected");
-            break;
-        }
-    }
+    show(undirected_graph(13, edges3));
+
+    self_check();
+    return check_result();
 }
