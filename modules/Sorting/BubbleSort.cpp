@@ -17,12 +17,15 @@ auto bubble_sort(vector<int>& arr) -> int {
     int n = arr.size();
     int count = 0;
     for (int i = 0; i < n - 1; i++) {
+        bool swapped = false;
         for (int j = 0; j < n - i - 1; j++) {
             if (arr[j] > arr[j + 1]) {
                 swap(arr[j], arr[j + 1]);
                 count++;
+                swapped = true;
             }
         }
+        if (!swapped) { break; }  // already sorted, O(n) in the best case
     }
     return count;
 }
