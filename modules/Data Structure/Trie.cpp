@@ -16,6 +16,14 @@ struct TrieNode {
     }
 };
 
+void delete_trie(TrieNode* p_root) {
+    if (!p_root) { return; }
+    for (auto* child : p_root->children) {
+        delete_trie(child);
+    }
+    delete p_root;
+}
+
 void dfs(TrieNode* p_root) {
     if (!p_root) { return; }
 
@@ -44,19 +52,19 @@ void insert(TrieNode*& root, string word) {
 }
 
 auto search(TrieNode* p_root, string word) -> bool {
-    if (word.empty()) { return p_root->is_terminal; }
     if (!p_root) { return false; }
+    if (word.empty()) { return p_root->is_terminal; }
     int idx = word[0] - 'a';
 
     return search(p_root->children[idx], word.substr(1));
 }
 
 void delete_word(TrieNode*& root, string word) {
+    if (!root) { return; }
     if (word.empty()) {
         root->is_terminal = false;
         return;
     }
-    if (!root) { return; }
 
     int idx = word[0] - 'a';
     delete_word(root->children[idx], word.substr(1));
@@ -80,5 +88,6 @@ auto main() -> int {
 
     cout << search(root, "akhil");
 
+    delete_trie(root);
     return 0;
 }

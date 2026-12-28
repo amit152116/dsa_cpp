@@ -1,4 +1,5 @@
 #include <iostream>
+#include <memory>
 #include <unordered_map>
 #include <unordered_set>
 #include <utility>
@@ -18,15 +19,15 @@ class Twitter {
     };
 
     unordered_map<int, unordered_set<int>> users_;
-    vector<pair<int, Tweet*>> tweets_;
+    vector<pair<int, unique_ptr<Tweet>>> tweets_;
 
   public:
 
     Twitter() = default;
 
     void post_tweet(int user_id, int tweet_id, string msg) {
-        auto* tweet = new Tweet(tweet_id, std::move(msg));
-        tweets_.emplace_back(user_id, tweet);
+        tweets_.emplace_back(user_id,
+                             make_unique<Tweet>(tweet_id, std::move(msg)));
     }
 
     void follow(int user_id, int followee_id) {
@@ -37,12 +38,13 @@ class Twitter {
         users_[user_id].erase(followee_id);
     }
 
+    // The returned pointers stay owned by this object
     auto get_tweets(int user_id, int size = 10) -> vector<Tweet*> {
         vector<Tweet*> arr;
         auto following = users_[user_id];
         for (int i = static_cast<int>(tweets_.size()) - 1; i >= 0; i--) {
             auto user = tweets_[i].first;
-            auto* tweet = tweets_[i].second;
+            auto* tweet = tweets_[i].second.get();
             if (user == user_id || following.find(user) != following.end()) {
                 arr.push_back(tweet);
                 size--;

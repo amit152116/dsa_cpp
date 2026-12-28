@@ -40,12 +40,25 @@ class HashMap {
         this->capacity_ = capacity;
         arr_.resize(capacity);
         for (auto& node : arr_) {
-            node = new Node(T(), V());
+            node = new Node(T(), V());  // dummy head
         }
     }
 
+    ~HashMap() {
+        for (auto node : arr_) {
+            while (node) {
+                auto next = node->next;
+                delete node;
+                node = next;
+            }
+        }
+    }
+
+    HashMap(const HashMap&) = delete;
+    auto operator=(const HashMap&) -> HashMap& = delete;
+
     auto get(T key) -> V {
-        auto node = arr_[hash_code(key)];
+        auto node = arr_[hash_code(key)]->next;
         while (node && node->key != key) {
             node = node->next;
         }
@@ -56,8 +69,8 @@ class HashMap {
     void put(T key, V val) {
         auto node = arr_[hash_code(key)];
         while (node->next) {
-            if (node->key == key) {
-                node->val = val;
+            if (node->next->key == key) {
+                node->next->val = val;
                 return;
             }
             node = node->next;

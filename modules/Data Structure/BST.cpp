@@ -14,6 +14,13 @@ struct Node {
     explicit Node(int key) : val(key), right(nullptr) {}
 };
 
+void delete_tree(Node* p_root) {
+    if (p_root == nullptr) { return; }
+    delete_tree(p_root->left);
+    delete_tree(p_root->right);
+    delete p_root;
+}
+
 auto insert_in_bst(Node* p_root, int val) -> Node* {
     if (p_root == nullptr) { return new Node(val); }
     if (val < p_root->val) {
@@ -129,6 +136,7 @@ auto build_tree_sorted(vector<int> arr, int start, int end) -> Node* {
 
 // -----------------------------    No. of Unique BST from n nodes
 // ----------------------------
+// The returned trees share subtrees, so free them with delete_shared_trees()
 auto generate_bst(int start, int end) -> vector<Node*> {
     vector<Node*> list;
     if (start > end) {
@@ -150,6 +158,23 @@ auto generate_bst(int start, int end) -> vector<Node*> {
         }
     }
     return list;
+}
+
+void collect_nodes(Node* p_root, unordered_set<Node*>& nodes) {
+    if (p_root == nullptr || !nodes.insert(p_root).second) { return; }
+    collect_nodes(p_root->left, nodes);
+    collect_nodes(p_root->right, nodes);
+}
+
+// Deletes every node once, even if several trees point to it
+void delete_shared_trees(const vector<Node*>& trees) {
+    unordered_set<Node*> nodes;
+    for (auto* root : trees) {
+        collect_nodes(root, nodes);
+    }
+    for (auto* node : nodes) {
+        delete node;
+    }
 }
 
 // -----------------------------    Recover Binary Tree
@@ -201,7 +226,9 @@ auto main() -> int {
     insert_in_bst(root, 90);
     display(root);
 
-    display(delete_in_bst(root, 50));
+    root = delete_in_bst(root, 50);
+    display(root);
+    delete_tree(root);
 
     vector<int> arr = {7, 5, 4, 6, 8, 9, 8, 12};
     Node* tree = build_tree_preorder(arr);
@@ -219,5 +246,8 @@ auto main() -> int {
         cout << '\n' << '\n' << '\n';
     }
 
+    delete_tree(tree);
+    delete_tree(root);
+    delete_shared_trees(trees);
     return 0;
 }

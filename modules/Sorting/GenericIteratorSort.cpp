@@ -132,5 +132,10 @@ auto main() -> int {
         node_start = iterator_linked_list(reinterpret_cast<int**>(node_start));
     }
 
+    while (head != nullptr) {
+        Node* next = head->next;
+        delete head;
+        head = next;
+    }
     return 0;
 }

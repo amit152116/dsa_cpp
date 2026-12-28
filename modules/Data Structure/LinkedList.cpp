@@ -1,4 +1,6 @@
+#include <initializer_list>
 #include <iostream>
+#include <unordered_set>
 using namespace std;
 
 class Node {
@@ -52,6 +54,19 @@ class Node {
         return count;
     }
 };
+
+// Deletes every node once, even if the lists intersect
+void delete_lists(initializer_list<Node*> heads) {
+    unordered_set<Node*> nodes;
+    for (auto* node : heads) {
+        while (node != nullptr && nodes.insert(node).second) {
+            node = node->next;
+        }
+    }
+    for (auto* node : nodes) {
+        delete node;
+    }
+}
 
 /*---------------------      Delete the Node of the Linked List
  * ---------------------------*/
@@ -212,10 +227,10 @@ auto intersection_point(Node* p_head1, Node* p_head2) -> int {
  * ----------------------------*/
 
 auto merge(Node* p_head1, Node* p_head2) -> Node* {
-    Node* dummy_node = new Node(-1);
+    Node dummy_node(-1);
     Node* temp1 = p_head1;
     Node* temp2 = p_head2;
-    Node* temp3 = dummy_node;
+    Node* temp3 = &dummy_node;
     while (temp1 != nullptr && temp2 != nullptr) {
         if (temp1->data <= temp2->data) {
             temp3->next = temp1;
@@ -236,7 +251,7 @@ auto merge(Node* p_head1, Node* p_head2) -> Node* {
         temp2 = temp2->next;
         temp3 = temp3->next;
     }
-    return dummy_node->next;
+    return dummy_node.next;
 }
 
 /* -------------------------------       Merge Sorted List Recursively
@@ -381,5 +396,7 @@ auto main() -> int {
     head->display_list();
     head = append(head, 2);
     head->display_list();
+
+    delete_lists({head, head2, sorted});
     return 0;
 }

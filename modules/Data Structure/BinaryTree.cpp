@@ -14,6 +14,13 @@ class Node {
     explicit Node(int val) : val(val) {}
 };
 
+void delete_tree(Node* p_root) {
+    if (p_root == nullptr) { return; }
+    delete_tree(p_root->left);
+    delete_tree(p_root->right);
+    delete p_root;
+}
+
 void display(Node* p_root, const string& prefix = "", bool is_left = true) {
     if (p_root == nullptr) {
         cout << "Empty tree";
@@ -310,7 +317,8 @@ auto flatten_tree(Node* p_head) -> Node* {
     stack<Node*> st;
 
     // Create a dummy node to help construct the flattened tree
-    Node* dummy = new Node(-1);
+    Node dummy_node(-1);
+    Node* dummy = &dummy_node;
     Node* temp = dummy;  // Pointer to track the last node in the new list
     Node* root = p_head;
 
@@ -412,5 +420,7 @@ auto main() -> int {
     max_path_sum(root, max);
     cout << max << '\n';
 
+    delete_tree(root);
+    delete_tree(tree);
     return 0;
 }

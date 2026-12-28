@@ -24,31 +24,45 @@ class HashTable {
         this->capacity_ = capacity;
         arr_.resize(capacity);
         for (auto& node : arr_) {
-            node = new Node(T());
+            node = new Node(T());  // dummy head
         }
     }
+
+    ~HashTable() {
+        for (auto node : arr_) {
+            while (node) {
+                auto next = node->next;
+                delete node;
+                node = next;
+            }
+        }
+    }
+
+    HashTable(const HashTable&) = delete;
+    auto operator=(const HashTable&) -> HashTable& = delete;
 
     void push(T val) {
         auto node = arr_[hash_code(val)];
         while (node->next) {
-            if (node->val == val) { return; }
+            if (node->next->val == val) { return; }
             node = node->next;
         }
         node->next = new Node(val);
     }
 
     void pop(T val) {
-        auto node = arr_[hashCode(val)];
-        while (node->next->val != val) {
+        auto node = arr_[hash_code(val)];
+        while (node->next && node->next->val != val) {
             node = node->next;
         }
+        if (!node->next) { return; }
         auto del_element = node->next;
         node->next = node->next->next;
         delete del_element;
     }
 
     auto contain(T val) -> bool {
-        auto node = arr_[hashCode(val)];
+        auto node = arr_[hash_code(val)]->next;
 
         while (node) {
             if (node->val == val) { return true; }

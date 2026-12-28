@@ -52,6 +52,15 @@ class TrieNode {
         // set
         curr_hash = hash_code();
     }
+
+    // A node owns its children
+    ~TrieNode() {
+        delete left;
+        delete right;
+    }
+
+    TrieNode(const TrieNode&) = delete;
+    auto operator=(const TrieNode&) -> TrieNode& = delete;
 };
 
 auto main() -> int {
@@ -62,5 +71,6 @@ auto main() -> int {
     cout << right->val << '\n' << right->curr_hash << '\n';
     auto* root = new TrieNode(11, left, right);
     cout << root->val << '\n' << root->curr_hash << '\n';
+    delete root;
     return 0;
 }
