@@ -14,22 +14,27 @@ map<int, set<int>> g_graph;
  *   - Graph is directed.
  *   - Traverse nodes using DFS.
  *   - Maintain a stack to track nodes in the current DFS path.
- *   - Each node has a low-link value representing the smallest reachable node
- *      in its DFS subtree.
+ *   - Each node gets a discovery time: its position in the DFS visit order.
+ *   - Each node has a low-link value: the smallest discovery time reachable
+ *      from its DFS subtree through nodes still on the stack.
  *
  * Recurrence Relation / Formula:
- *   - low_link[node] = min(node, min(low_link[child] for each child in DFS tree
- *      if child is on stack))
- *   - A node is the root of an SCC if low_link[node] == node.
+ *   - low_link[node] = min of:
+ *       - disc[node]
+ *       - low_link[child] for each DFS tree child
+ *       - disc[neighbor] for each visited neighbor still on the stack
+ *   - A node is the root of an SCC if low_link[node] == disc[node].
  *
  * Edge Cases / Pitfalls:
  *   - Multiple edges between nodes.
  *   - Disconnected graph components.
  *   - Correctly marking nodes as not on stack after popping SCC.
+ *   - Comparing node numbers instead of discovery times splits SCCs whenever
+ *      the DFS does not visit nodes in numeric order.
  *
  * Complexity:
  *   - Time: O(V + E) where V = number of vertices, E = number of edges.
- *   - Space: O(V) for stack, low_link array, visited flags.
+ *   - Space: O(V) for stack, low_link and discovery time arrays.
  *
  * Use Cases:
  *   - Detect cycles in directed graphs.
@@ -46,20 +51,24 @@ map<int, set<int>> g_graph;
  *   - Use stack to keep track of nodes in the current DFS path.
  *   - Update low-link values based on children and nodes in the stack.
  *   - Increment SCC count when a root node of an SCC is found
- *   (low_link[node] == node).
+ *   (low_link[node] == disc[node]).
  */
-void tarjan(vector<bool>& visit, vector<int>& low_link, stack<int>& st,
-            vector<bool>& on_stack, int node, int& count) {
+// disc[node] is -1 until the node is visited
+void tarjan(vector<int>& disc, vector<int>& low_link, stack<int>& st,
+            vector<bool>& on_stack, int node, int& timer, int& count) {
     st.push(node);
-    visit[node] = true;
-    low_link[node] = node;
+    disc[node] = low_link[node] = timer++;
     on_stack[node] = true;
     for (auto i : g_graph[node]) {
-        if (!visit[i]) { tarjan(visit, low_link, st, on_stack, i, count); }
-        if (on_stack[i]) { low_link[node] = min(low_link[node], low_link[i]); }
+        if (disc[i] == -1) {
+            tarjan(disc, low_link, st, on_stack, i, timer, count);
+            low_link[node] = min(low_link[node], low_link[i]);
+        } else if (on_stack[i]) {
+            low_link[node] = min(low_link[node], disc[i]);
+        }
     }
 
-    if (low_link[node] == node) {
+    if (low_link[node] == disc[node]) {
         while (!st.empty()) {
             int curr = st.top();
             st.pop();
@@ -94,13 +103,16 @@ auto main() -> int {
 
         g_graph[u].insert(v);
     }
-    vector<bool> visit(n);
+    vector<int> disc(n, -1);
     vector<int> low_link(n);
     stack<int> st;
     vector<bool> on_stack(n);
+    int timer = 0;
     int count = 0;
     for (int i = 0; i < n; i++) {
-        if (!visit[i]) { tarjan(visit, low_link, st, on_stack, i, count); }
+        if (disc[i] == -1) {
+            tarjan(disc, low_link, st, on_stack, i, timer, count);
+        }
     }
     cout << "No of Strongly Connected Components (SCC) : " << count << '\n';
     return 0;
