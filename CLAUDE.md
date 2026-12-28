@@ -26,7 +26,7 @@ clang-format -i path/to/File.cpp
 
 - `modules/<Topic>/*.cpp`: every `.cpp` is globbed into its own executable, so each needs its own `main`, and adding a file needs no CMake edit. File names must be unique across all topics, because they become target names. Use PascalCase.
 - Code shared between modules goes in a header (e.g. `modules/Data Structure/DisjointSet.hpp`), never a second `.cpp`.
-- Some topic directories contain spaces (`Data Structure`, `Dynamic Programming`, `Bit Manupulation`): quote paths.
+- Some topic directories contain spaces (`Data Structure`, `Dynamic Programming`, `Bit Manipulation`): quote paths.
 - `lib/`: static library `utils`, linked into every module.
   - `utils/logger.hpp`: `print`, `debug`, `info`, `warn`, `error`, `fatal`. Global variadic functions that join arguments with spaces; they do not take format strings.
   - `utils/benchmark.hpp`: RAII `Benchmark` timer that reports on destruction; `elapsed()` reads it early.
