@@ -67,54 +67,64 @@ Planned: [RotateMatrix](<modules/Array/RotateMatrix.cpp>)
 
 | Module | What it covers | Time | Space |
 |---|---|---|---|
-| [N-Queen](<modules/Backtracking/N-Queen.cpp>) | N-Queens | O(n!) | O(n^2) |
+| [NQueen](<modules/Backtracking/NQueen.cpp>) | N-Queens | O(n!) | O(n^2) |
 | [Sudoku](<modules/Backtracking/Sudoku.cpp>) | Sudoku solver | O(9^k), k empty cells | O(k) |
 
-### Bit Manipulation
+### BitManipulation
 
 | Module | What it covers | Time | Space |
 |---|---|---|---|
-| [BitManipulation](<modules/Bit Manipulation/BitManipulation.cpp>) | Power of two, all subsets, single number among triples | O(n * 2^n) for subsets | O(1) |
-| [DiffOneDigit](<modules/Bit Manipulation/DiffOneDigit.cpp>) | Highest and lowest set bit | O(1) | O(1) |
+| [BitManipulation](<modules/BitManipulation/BitManipulation.cpp>) | Power of two, all subsets, single number among triples | O(n * 2^n) for subsets | O(1) |
+| [DiffOneDigit](<modules/BitManipulation/DiffOneDigit.cpp>) | Highest and lowest set bit | O(1) | O(1) |
 
-### Data Structure
+### Cryptography
 
 | Module | What it covers | Time | Space |
 |---|---|---|---|
-| [BinaryTree](<modules/Data Structure/BinaryTree.cpp>) | Traversals, views, LCA, diameter, flatten | O(n) per operation | O(n) |
-| [BST](<modules/Data Structure/BST.cpp>) | Insert, search, delete, build, validate | O(h) per operation, h = height | O(h) |
-| [DisjointSet](<modules/Data Structure/DisjointSet.hpp>) | Union by size with path compression | O(α(n)) amortized | O(n) |
-| [HashMap](<modules/Data Structure/HashMap.cpp>) | Separate chaining, key to value | O(1) average, O(n) worst | O(n) |
-| [HashTable](<modules/Data Structure/HashTable.cpp>) | Separate chaining, set of values | O(1) average, O(n) worst | O(n) |
-| [Heap](<modules/Data Structure/Heap.cpp>) | Min heap | O(log n) push and pop, O(1) top | O(n) |
-| [LinkedList](<modules/Data Structure/LinkedList.cpp>) | Reverse, merge, cycle, intersection, merge sort | O(n), sort O(n log n) | O(1), sort O(log n) |
-| [MerkleTree](<modules/Data Structure/MerkleTree.cpp>) | Hash tree node | O(1) per node | O(n) |
-| [MinQueue](<modules/Data Structure/MinQueue.cpp>) | Queue with minimum, three versions | O(1) amortized | O(n) |
-| [MinStack](<modules/Data Structure/MinStack.cpp>) | Stack with minimum | O(1) | O(n) |
-| [Queue](<modules/Data Structure/Queue.cpp>) | Linked list queue | O(1) | O(n) |
-| [Stack](<modules/Data Structure/Stack.cpp>) | Linked list stack | O(1) | O(n) |
-| [Trie](<modules/Data Structure/Trie.cpp>) | Insert, search, delete | O(L), word length | O(total characters) |
+| [RSAEncryption](<modules/Cryptography/RSAEncryption.cpp>) | RSA key generation from small primes | - | - |
+| [RSAMessageEncryption](<modules/Cryptography/RSAMessageEncryption.cpp>) | RSA on text with string arithmetic | - | - |
 
-Planned: [CircularDeque](<modules/Data Structure/CircularDeque.cpp>), [SkipList](<modules/Data Structure/SkipList.cpp>), [SparseTable](<modules/Data Structure/SparseTable.cpp>)
+### DataStructures
+
+| Module | What it covers | Time | Space |
+|---|---|---|---|
+| [BinaryTree](<modules/DataStructures/BinaryTree.cpp>) | Traversals, views, LCA, diameter, flatten | O(n) per operation | O(n) |
+| [BST](<modules/DataStructures/BST.cpp>) | Insert, search, delete, build, validate | O(h) per operation, h = height | O(h) |
+| [DisjointSet](<modules/DataStructures/DisjointSet.hpp>) | Union by size with path compression | O(α(n)) amortized | O(n) |
+| [HashMap](<modules/DataStructures/HashMap.cpp>) | Separate chaining, key to value | O(1) average, O(n) worst | O(n) |
+| [HashTable](<modules/DataStructures/HashTable.cpp>) | Separate chaining, set of values | O(1) average, O(n) worst | O(n) |
+| [Heap](<modules/DataStructures/Heap.cpp>) | Min heap | O(log n) push and pop, O(1) top | O(n) |
+| [LinkedList](<modules/DataStructures/LinkedList.cpp>) | Reverse, merge, cycle, intersection, merge sort | O(n), sort O(n log n) | O(1), sort O(log n) |
+| [MerkleTree](<modules/DataStructures/MerkleTree.cpp>) | Hash tree node | O(1) per node | O(n) |
+| [MinQueue](<modules/DataStructures/MinQueue.cpp>) | Queue with minimum, three versions | O(1) amortized | O(n) |
+| [MinStack](<modules/DataStructures/MinStack.cpp>) | Stack with minimum | O(1) | O(n) |
+| [Queue](<modules/DataStructures/Queue.cpp>) | Linked list queue | O(1) | O(n) |
+| [Stack](<modules/DataStructures/Stack.cpp>) | Linked list stack | O(1) | O(n) |
+| [Trie](<modules/DataStructures/Trie.cpp>) | Insert, search, delete | O(L), word length | O(total characters) |
+
+Planned: [CircularDeque](<modules/DataStructures/CircularDeque.cpp>), [SkipList](<modules/DataStructures/SkipList.cpp>), [SparseTable](<modules/DataStructures/SparseTable.cpp>)
 
 ### Design
 
 | Module | What it covers | Time | Space |
 |---|---|---|---|
+| [LRUCache](<modules/Design/LRUCache.cpp>) | Least recently used cache | O(1) | O(capacity) |
 | [Twitter](<modules/Design/Twitter.cpp>) | Tweet feed with follow and unfollow | O(t) per feed, t = tweets | O(t) |
 
-### Dynamic Programming
+Planned: [LFUCache](<modules/Design/LFUCache.cpp>)
+
+### DynamicProgramming
 
 | Module | What it covers | Time | Space |
 |---|---|---|---|
-| [CoinChange](<modules/Dynamic Programming/CoinChange.cpp>) | Fewest coins | O(sum * coins) | O(sum) |
-| [CoinChangeCombination](<modules/Dynamic Programming/CoinChangeCombination.cpp>) | Count ordered ways to make a sum | O(sum * coins) | O(sum) |
-| [HouseRobbery](<modules/Dynamic Programming/HouseRobbery.cpp>) | House robber on a circle | O(n) | O(n) |
-| [MaxSumNonAdjacent](<modules/Dynamic Programming/MaxSumNonAdjacent.cpp>) | Recursion, memoization, tabulation | O(n) for the best version | O(n) |
-| [MinSquares](<modules/Dynamic Programming/MinSquares.cpp>) | Fewest squares that sum to n | O(n * sqrt(n)) | O(n) |
-| [RatMaze](<modules/Dynamic Programming/RatMaze.cpp>) | Count grid paths | O(n * m) | O(n * m) |
+| [CoinChange](<modules/DynamicProgramming/CoinChange.cpp>) | Fewest coins | O(sum * coins) | O(sum) |
+| [CoinChangeCombination](<modules/DynamicProgramming/CoinChangeCombination.cpp>) | Count ordered ways to make a sum | O(sum * coins) | O(sum) |
+| [HouseRobbery](<modules/DynamicProgramming/HouseRobbery.cpp>) | House robber on a circle | O(n) | O(n) |
+| [MaxSumNonAdjacent](<modules/DynamicProgramming/MaxSumNonAdjacent.cpp>) | Recursion, memoization, tabulation | O(n) for the best version | O(n) |
+| [MinSquares](<modules/DynamicProgramming/MinSquares.cpp>) | Fewest squares that sum to n | O(n * sqrt(n)) | O(n) |
+| [RatMaze](<modules/DynamicProgramming/RatMaze.cpp>) | Count grid paths | O(n * m) | O(n * m) |
 
-Planned: [ClimbingStairs](<modules/Dynamic Programming/ClimbingStairs.cpp>)
+Planned: [ClimbingStairs](<modules/DynamicProgramming/ClimbingStairs.cpp>)
 
 ### Graph
 
@@ -126,11 +136,11 @@ Planned: [ClimbingStairs](<modules/Dynamic Programming/ClimbingStairs.cpp>)
 | [GraphDirect](<modules/Graph/GraphDirect.cpp>) | BFS, DFS, topological sort, cycle detection | O(V + E) | O(V) |
 | [GraphUndirected](<modules/Graph/GraphUndirected.cpp>) | BFS, DFS, cycles, components, bipartite check | O(V + E) | O(V) |
 | [KosarajuAlgorithm](<modules/Graph/KosarajuAlgorithm.cpp>) | Strongly connected components | O(V + E) | O(V + E) |
-| [TarjanAlgorithm](<modules/Graph/TarjanAlgorithm.cpp>) | Strongly connected components | O(V + E) | O(V) |
 | [KruskalMST](<modules/Graph/KruskalMST.cpp>) | Minimum spanning tree | O(E log V) | O(V) |
 | [PrimsMST](<modules/Graph/PrimsMST.cpp>) | Minimum spanning tree | O(E log V) | O(V) |
+| [TarjanAlgorithm](<modules/Graph/TarjanAlgorithm.cpp>) | Strongly connected components | O(V + E) | O(V) |
 
-Planned: [A-StarAlgorithm](<modules/Graph/A-StarAlgorithm.cpp>), [BoruvkaAlgorithm](<modules/Graph/BoruvkaAlgorithm.cpp>), [DinicAlgorithm](<modules/Graph/DinicAlgorithm.cpp>), [EdmondsKarp](<modules/Graph/EdmondsKarp.cpp>), [FordFulkerson](<modules/Graph/FordFulkerson.cpp>), [JohnsonAlgorithm](<modules/Graph/JohnsonAlgorithm.cpp>), [TravellingSalesman](<modules/Graph/TravellingSalesman.cpp>)
+Planned: [AStarAlgorithm](<modules/Graph/AStarAlgorithm.cpp>), [BoruvkaAlgorithm](<modules/Graph/BoruvkaAlgorithm.cpp>), [DinicAlgorithm](<modules/Graph/DinicAlgorithm.cpp>), [EdmondsKarp](<modules/Graph/EdmondsKarp.cpp>), [FordFulkerson](<modules/Graph/FordFulkerson.cpp>), [JohnsonAlgorithm](<modules/Graph/JohnsonAlgorithm.cpp>), [TravellingSalesman](<modules/Graph/TravellingSalesman.cpp>)
 
 ### Greedy
 
@@ -140,6 +150,7 @@ Planned: [A-StarAlgorithm](<modules/Graph/A-StarAlgorithm.cpp>), [BoruvkaAlgorit
 | [FractionalKnapsack](<modules/Greedy/FractionalKnapsack.cpp>) | Best value by ratio | O(n log n) | O(n) |
 | [MaxMinDiff](<modules/Greedy/MaxMinDiff.cpp>) | Largest and smallest pair difference sums | O(n log n) | O(log n) |
 | [OptimalPatternMerge](<modules/Greedy/OptimalPatternMerge.cpp>) | Cheapest merge order | O(n log n) | O(n) |
+| [StableMarriage](<modules/Greedy/StableMarriage.cpp>) | Gale-Shapley matching | O(n^2) | O(n) |
 
 Planned: [HuffmanCoding](<modules/Greedy/HuffmanCoding.cpp>)
 
@@ -154,6 +165,23 @@ Planned: [HuffmanCoding](<modules/Greedy/HuffmanCoding.cpp>)
 | [LongMultiplication](<modules/Numbers/LongMultiplication.cpp>) | Schoolbook multiplication | O(n * m) | O(n + m) |
 | [PrimalityTest](<modules/Numbers/PrimalityTest.cpp>) | 6k ± 1 trial division, sieve | O(sqrt(n)), sieve O(n log log n) | O(1), sieve O(n) |
 | [ReverseNumber](<modules/Numbers/ReverseNumber.cpp>) | Reverse digits with overflow check | O(digits) | O(1) |
+
+Planned: [ShannonEntropy](<modules/Numbers/ShannonEntropy.cpp>)
+
+### Problems
+
+| Module | What it covers | Time | Space |
+|---|---|---|---|
+| [BookAllocation](<modules/Problems/BookAllocation.cpp>) | Binary search on the answer | O(n log(sum)) | O(1) |
+| [DungeonMaster](<modules/Problems/DungeonMaster.cpp>) | Shortest path in a grid with BFS | O(n * m) | O(n * m) |
+
+### Problems/Codechef
+
+| Module | What it covers | Time | Space |
+|---|---|---|---|
+| [CHECKMATE](<modules/Problems/Codechef/CHECKMATE.cpp>) | Two rooks against a king | O(1) per test | O(1) |
+| [MUSICHAIR](<modules/Problems/Codechef/MUSICHAIR.cpp>) | Count divisors | O(sqrt(n)) per test | O(divisors) |
+| [NOV21C](<modules/Problems/Codechef/NOV21C.cpp>) | Compare petrol and diesel prices | O(1) per test | O(1) |
 
 ### Searching
 
@@ -183,42 +211,21 @@ Planned: [RadixSort](<modules/Sorting/RadixSort.cpp>)
 | Module | What it covers | Time | Space |
 |---|---|---|---|
 | [DamerauLevenshteinDistance](<modules/String/DamerauLevenshteinDistance.cpp>) | Edit distance with transpositions | O(n * m) | O(n * m) |
-| [LevenshteinDistance](<modules/String/LevenshteinDistance.cpp>) | Edit distance | O(n * m) | O(n * m) |
-| [HammingDistance](<modules/String/HammingDistance.cpp>) | Differing positions | O(n) | O(1) |
-| [RabinKarp](<modules/String/RabinKarp.cpp>) | Rolling hash search | O(n + m) average | O(n) |
 | [DuplicateString](<modules/String/DuplicateString.cpp>) | Hash strings, then sort to group duplicates | O(total characters + n log n) | O(n) |
 | [EncodingDecoding](<modules/String/EncodingDecoding.cpp>) | URL shortener in base 62 | O(L) per call, L = URL length | O(total characters) |
+| [HammingDistance](<modules/String/HammingDistance.cpp>) | Differing positions | O(n) | O(1) |
+| [LevenshteinDistance](<modules/String/LevenshteinDistance.cpp>) | Edit distance | O(n * m) | O(n * m) |
+| [RabinKarp](<modules/String/RabinKarp.cpp>) | Rolling hash search | O(n + m) average | O(n) |
 
 Planned: [KMP](<modules/String/KMP.cpp>), [StringCompression](<modules/String/StringCompression.cpp>)
 
-### Misc
+### Systems
 
 | Module | What it covers | Time | Space |
 |---|---|---|---|
-| [Disruptor](<modules/Misc/Disruptor.cpp>) | Lock-free many-producer, many-consumer ring buffer | O(1) per item, uncontended | O(capacity) |
-| [LRU-Cache](<modules/Misc/LRU-Cache.cpp>) | Least recently used cache | O(1) | O(capacity) |
-| [StableMarriage](<modules/Misc/StableMarriage.cpp>) | Gale-Shapley matching | O(n^2) | O(n) |
-| [RSA-Encryption](<modules/Misc/RSA-Encryption.cpp>) | RSA key generation from small primes | - | - |
-| [RSA-MessageEncryption](<modules/Misc/RSA-MessageEncryption.cpp>) | RSA on text with string arithmetic | - | - |
-| [Endianness](<modules/Misc/Endianness.cpp>) | Print the byte order of an integer | - | - |
-| [MemoryAddress](<modules/Misc/MemoryAddress.cpp>) | How vectors, maps and moves use memory | - | - |
-
-Planned: [LFU-Cache](<modules/Misc/LFU-Cache.cpp>), [ShannonEntropy](<modules/Misc/ShannonEntropy.cpp>)
-
-### Problems
-
-| Module | What it covers | Time | Space |
-|---|---|---|---|
-| [BookAllocation](<modules/Problems/BookAllocation.cpp>) | Binary search on the answer | O(n log(sum)) | O(1) |
-| [DungeonMaster](<modules/Problems/DungeonMaster.cpp>) | Shortest path in a grid with BFS | O(n * m) | O(n * m) |
-
-### Codechef
-
-| Module | What it covers | Time | Space |
-|---|---|---|---|
-| [CHECKMATE](<modules/Codechef/CHECKMATE.cpp>) | Two rooks against a king | O(1) per test | O(1) |
-| [MUSICHAIR](<modules/Codechef/MUSICHAIR.cpp>) | Count divisors | O(sqrt(n)) per test | O(divisors) |
-| [NOV21C](<modules/Codechef/NOV21C.cpp>) | Compare petrol and diesel prices | O(1) per test | O(1) |
+| [Disruptor](<modules/Systems/Disruptor.cpp>) | Lock-free many-producer, many-consumer ring buffer | O(1) per item, uncontended | O(capacity) |
+| [Endianness](<modules/Systems/Endianness.cpp>) | Print the byte order of an integer | - | - |
+| [MemoryAddress](<modules/Systems/MemoryAddress.cpp>) | How vectors, maps and moves use memory | - | - |
 
 ## Reference
 

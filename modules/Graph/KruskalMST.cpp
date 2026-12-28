@@ -1,4 +1,4 @@
-#include "../Data Structure/DisjointSet.hpp"
+#include "../DataStructures/DisjointSet.hpp"
 #include "utils/check.hpp"
 #include "utils/graph.hpp"
 #include "utils/logger.hpp"
