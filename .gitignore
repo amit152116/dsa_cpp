@@ -31,6 +31,7 @@ _deps/
 # Generated files
 *.log
 .build.config
+.build.json
 *.cmake
 !CMakeLists.txt
 
