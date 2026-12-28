@@ -12,7 +12,18 @@ You need CMake, a C++20 compiler with OpenMP, `fmt` and TBB. On Ubuntu:
 sudo apt install cmake g++ libfmt-dev libtbb-dev
 ```
 
-The target name is the file name without its extension:
+`./r` finds a program by name, builds it and runs it:
+
+```bash
+./r mergesort    # upper or lower case, part of a name is enough
+./r              # choose from a list
+./r -t mergesort # run its self-check, or all of them without a name
+./r -w mergesort # run again after every change
+./r -f mergesort # optimized build, for timing
+./r -s mergesort # with sanitizers, to find memory bugs
+```
+
+To use CMake directly, the target name is the file name without its extension:
 
 ```bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug

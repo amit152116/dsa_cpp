@@ -18,8 +18,8 @@ clang-format -i path/to/File.cpp
 
 - Target name is the source file name without extension.
 - `-DENABLE_WARNINGS=ON` adds `-Wall -Wextra -Wpedantic`, plus `-Werror` in Debug.
+- `./r <name>` builds and runs one module (case-insensitive, part of a name is enough). `-t` self-check, `-w` watch, `-f` Release in `build/release`, `-s` ASan and UBSan in `build/asan`. When input is not a terminal, an ambiguous name is an error.
 - `cbuild` is the user's own wrapper: `cbuild -b Debug -t ParallelSort`. Useful flags: `-s asan|tsan|ubsan`, `--bench`.
-- `make debug target=ParallelSort`, then `make run target=ParallelSort`. The `Makefile` wraps `cbuild` through `~/.dotfiles/scripts/bin/cmake.mk`, so it only works on the user's machine. Extra flags: `cmake="-DX=ON"`, `cxx="-g"`. `make bench` runs `format` first, which rewrites every C++ and CMake file in the repo. The `cross-*` targets fail: `cbuild` has no cross-compilation support.
 - Tests are self-checks: a module's `main` runs its demo, then returns non-zero if its results are wrong. After building, run `ctest --test-dir build` (one module: add `-R MergeSort`). All topics have them except `Bit Manipulation`, `Codechef`, `Design`, `Misc` and `Problems`; stubs have none. `ctest` passes `--check`: a module whose demo waits for input or runs long checks itself first and then returns if it gets that argument (see `ReverseNumber`).
 - To add a self-check: put the algorithm in a function in the same `.cpp`, check it at the end of `main` with `check_equal()` and `return check_result();` from `utils/check.hpp` (sorts use `sorts_correctly()`), preferably against a brute-force version on random inputs. CMake registers every module that includes `utils/check.hpp` as a test, so `CMakeLists.txt` needs no edit. Do not split a module into `.hpp` and `.cpp` for testing: one file per algorithm is intended.
 
