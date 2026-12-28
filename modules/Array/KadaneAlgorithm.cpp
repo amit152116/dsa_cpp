@@ -6,12 +6,12 @@ using namespace std;
 
 auto kadane(vector<int> arr, int n) -> int {
     int sum = 0;
-    int max_sum = 0;
+    int max_sum = INT_MIN;
 
     for (int i = 0; i < n; i++) {
-        sum += arr[i];
+        // Best sum ending at i: extend the previous subarray or start here
         sum = max(arr[i], sum + arr[i]);
-        max_sum = max(max_sum, arr[i]);
+        max_sum = max(max_sum, sum);
     }
     return max_sum;
 }
@@ -42,7 +42,9 @@ void circular_kadane(vector<int> arr, int n) {
         arr[i] = -arr[i];
     };
     int wraping_sum = total_sum + kadane(arr, n);
-    int max_sum = max(wraping_sum, non_wraping_sum);
+    // If every element is negative, wrapping would mean an empty subarray
+    int max_sum = non_wraping_sum < 0 ? non_wraping_sum
+                                      : max(wraping_sum, non_wraping_sum);
     cout << "MAX Circular Sum Subarray " << max_sum << '\n';
 }
 
