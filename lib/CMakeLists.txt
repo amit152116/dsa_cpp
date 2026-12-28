@@ -1,7 +1,7 @@
-file(GLOB_RECURSE LIB_SOURCES CONFIGURE_DEPENDS src/*.cpp)
-add_library(utils STATIC ${LIB_SOURCES})
-target_include_directories(utils PUBLIC include)
-target_link_libraries(utils PUBLIC fmt::fmt)
+# Header-only library
+add_library(utils INTERFACE)
+target_include_directories(utils INTERFACE include)
+target_link_libraries(utils INTERFACE fmt::fmt-header-only)
 
 # Optional alias
 add_library(concepts::utils ALIAS utils)

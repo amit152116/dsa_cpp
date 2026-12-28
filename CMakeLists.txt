@@ -32,7 +32,7 @@ find_package(fmt REQUIRED)
 find_package(TBB REQUIRED)
 find_package(OpenMP REQUIRED)
 
-# Add shared library
+# Add header-only utils library
 add_subdirectory(lib)
 
 # Modules whose main() checks its own results and returns non-zero on failure.
