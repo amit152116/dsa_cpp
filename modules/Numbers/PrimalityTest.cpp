@@ -32,7 +32,7 @@ void sieve_eratosthenes(int n) {
         if (prime[i] == 0) {
             cout << i << " ";
             count++;
-            for (int j = i * i; j < n; j += i) {
+            for (long int j = static_cast<long int>(i) * i; j < n; j += i) {
                 prime[j] = 1;
             }
         }
@@ -54,7 +54,7 @@ auto main() -> int {
     FAST;
     long int n = INTMAX_MAX;
     cout << n << '\n';
-    long int k = (n + 1) % 6 == 0 ? (n + 1) / 6 : (n - 1) / 6;
+    long int k = n / 6 + (n % 6 == 5 ? 1 : 0);
     while (k > 0) {
         if (primality_test_naive(6 * k + 1)) {
             // break;

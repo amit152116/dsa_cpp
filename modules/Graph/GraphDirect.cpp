@@ -213,21 +213,23 @@ void topological_sort(GRAPH graph) {
  * processed.
  *
  * Implementation Notes:
- *   - Uses a vector `degree` to track indegrees.
+ *   - Uses a map `degree` to track indegrees.
  *   - Uses a queue to process nodes with 0 indegree.
  *   - Appends nodes to `sorted` vector for final topological order.
  */
 void kahn_sort(GRAPH graph) {
-    vector<int> degree(graph.size(), 0);
+    // Keyed by node, so sink nodes (no outgoing edges) are counted too
+    map<int, int> degree;
     for (const auto& it : graph) {
+        degree[it.first];
         for (auto ele : it.second) {
             degree[ele]++;
         }
     }
 
     queue<int> q;
-    for (int i = 0; i < graph.size(); i++) {
-        if (degree[i] == 0) { q.push(i); }
+    for (const auto& it : degree) {
+        if (it.second == 0) { q.push(it.first); }
     }
     vector<int> sorted;
     while (!q.empty()) {

@@ -23,6 +23,7 @@ inline auto get_level_string(LogLevel level) -> std::string {
         case LogLevel::FATAL: return "FATAL";
         case LogLevel::PRINT: return "PRINT";
     }
+    return "UNKNOWN";
 }
 
 // Convert log level to console color

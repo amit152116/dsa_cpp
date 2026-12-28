@@ -64,7 +64,7 @@ void mutator(int* p_a, int* p_b) {
 void sorting(int* p_start, int* (*p_iterator)(int**), int size) {
     for (int i = 0; i < size; i++) {
         int* current = p_start;
-        for (int j = 0; j < size; j++) {
+        for (int j = 0; j < size - 1; j++) {
             int* next = p_iterator(reinterpret_cast<int**>(current));
             if (next == nullptr) { break; }
             if (my_comparator(current, next)) { mutator(current, next); }
@@ -121,8 +121,8 @@ auto main() -> int {
     // Print sorted array
     cout << "\nSorted Array:" << '\n';
     for (int i = 0; i < 8; i++) {
-        array_start = iterator_array(reinterpret_cast<int**>(array_start));
         cout << *array_start << '\n';
+        array_start = iterator_array(reinterpret_cast<int**>(array_start));
     }
 
     // Print sorted linked list

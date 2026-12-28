@@ -9,7 +9,7 @@ constexpr int kMax = INT32_MAX;
 constexpr std::string_view kFilename = "random_numbers.txt";
 
 inline auto generate_random_nums(int n, int seed = 0, int max = kMax,
-                                 int /*min*/ = 0) -> std::vector<int> {
+                                 int min = 0) -> std::vector<int> {
     std::vector<int> arr(n);
     {
         Benchmark bench("Generate Random Numbers");
@@ -18,7 +18,7 @@ inline auto generate_random_nums(int n, int seed = 0, int max = kMax,
         // Otherwise, use the provided seed for reproducibility
         std::mt19937 generator(seed == 0 ? std::random_device{}() : seed);
 
-        std::uniform_int_distribution<int> distribution(0, max);
+        std::uniform_int_distribution<int> distribution(min, max);
 
         for (int i = 0; i < n; ++i) {
             arr[i] = distribution(generator);

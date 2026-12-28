@@ -40,7 +40,7 @@ class Twitter {
     auto get_tweets(int user_id, int size = 10) -> vector<Tweet*> {
         vector<Tweet*> arr;
         auto following = users_[user_id];
-        for (int i = tweets_.size(); i >= 0; i--) {
+        for (int i = static_cast<int>(tweets_.size()) - 1; i >= 0; i--) {
             auto user = tweets_[i].first;
             auto* tweet = tweets_[i].second;
             if (user == user_id || following.find(user) != following.end()) {

@@ -59,6 +59,7 @@ auto max_sum2(vector<int> arr, int n, vector<int>& dp) -> int {
 auto max_sum_tab(vector<int> arr, int n) -> int {
     my::g_count = 0;
     vector<int> dp = vector(n, 0);
+    if (n == 1) { return arr[0]; }
     dp[0] = arr[0];
     dp[1] = arr[1];
 
@@ -78,7 +79,7 @@ auto max_sum_tab2(vector<int> arr, int n) -> int {
     dp[0] = arr[0];
 
     for (int i = 1; i < n; i++) {
-        int incl = dp[i - 2] + arr[i];
+        int incl = (i >= 2 ? dp[i - 2] : 0) + arr[i];
         int excl = dp[i - 1];
 
         dp[i] = max(incl, excl);
