@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.10)
+cmake_minimum_required(VERSION 3.16)
 project(
   DSA_CODE
   VERSION 1.0
@@ -9,6 +9,8 @@ add_compile_definitions(_GLIBCXX_PARALLEL)
 # Set C++20 as standard
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+# For clangd: also gives new files the right flags in the editor
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 
 # Options
@@ -34,96 +36,27 @@ find_package(OpenMP REQUIRED)
 # Add header-only utils library
 add_subdirectory(lib)
 
-# Modules whose main() checks its own results and returns non-zero on failure.
-# Run them with ctest.
+# --- Modules ---
+# Every .cpp file in modules/ becomes its own executable. New files are found
+# automatically. A module that includes utils/check.hpp checks its own results,
+# so it also becomes a test: run them with ctest.
 enable_testing()
-set(SELF_CHECKED_MODULES
-    # Array
-    KadaneAlgorithm
-    SpiralMatrix
-    # Backtracking
-    N-Queen
-    Sudoku
-    # Data Structure
-    BST
-    BinaryTree
-    HashMap
-    HashTable
-    Heap
-    LinkedList
-    MerkleTree
-    MinQueue
-    MinStack
-    Queue
-    Stack
-    Trie
-    # Dynamic Programming
-    CoinChange
-    CoinChangeCombination
-    HouseRobbery
-    MaxSumNonAdjacent
-    MinSquares
-    RatMaze
-    # Graph
-    BellmanFord
-    DijkstraAlgorithm
-    FloydWarshall
-    GraphDirect
-    GraphUndirected
-    KosarajuAlgorithm
-    KruskalMST
-    PrimsMST
-    TarjanAlgorithm
-    # Greedy
-    ActivitySelection
-    FractionalKnapsack
-    MaxMinDiff
-    OptimalPatternMerge
-    # Numbers
-    BinaryExponentiation
-    CatalanNumbers
-    KaratsubaMultiplication
-    LongDivision
-    LongMultiplication
-    PrimalityTest
-    ReverseNumber
-    # Searching
-    BinarySearch
-    InfinityBinarySearch
-    # Sorting
-    BubbleSort
-    CountingSort
-    GenericIteratorSort
-    InsertionBinarySort
-    InsertionSort
-    MergeSort
-    ParallelSort
-    QuickSort
-    SelectionSort
-    # String
-    DamerauLevenshteinDistance
-    DuplicateString
-    EncodingDecoding
-    HammingDistance
-    LevenshteinDistance
-    RabinKarp)
-
-# --- Build each module file as its own executable ---
 file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/modules/*.cpp)
 
 foreach(source ${SOURCES})
-  get_filename_component(EXECUTABLE ${source} NAME_WE)
-  add_executable(${EXECUTABLE} ${source})
-  target_link_libraries(
-    ${EXECUTABLE}
-    PRIVATE utils
-    PUBLIC OpenMP::OpenMP_CXX TBB::tbb)
-endforeach()
+  get_filename_component(module ${source} NAME_WE)
+  add_executable(${module} ${source})
+  target_link_libraries(${module} PRIVATE utils OpenMP::OpenMP_CXX TBB::tbb)
 
-foreach(module ${SELF_CHECKED_MODULES})
-  add_test(NAME ${module} COMMAND ${module} --check)
-  # One OpenMP thread: _GLIBCXX_PARALLEL would start a full thread team even for
-  # tiny arrays. TIMEOUT catches endless loops.
-  set_tests_properties(${module} PROPERTIES ENVIRONMENT "OMP_NUM_THREADS=1"
-                                            TIMEOUT 60)
+  file(STRINGS ${source} has_self_check REGEX "^#include [\"<]utils/check\\.hpp")
+  if(has_self_check)
+    add_test(NAME ${module} COMMAND ${module} --check)
+    # One OpenMP thread: _GLIBCXX_PARALLEL would start a full thread team even
+    # for tiny arrays. TIMEOUT catches endless loops.
+    set_tests_properties(${module} PROPERTIES ENVIRONMENT "OMP_NUM_THREADS=1"
+                                              TIMEOUT 60)
+  else()
+    # Run CMake again when this file changes, in case it gets a self-check
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${source})
+  endif()
 endforeach()

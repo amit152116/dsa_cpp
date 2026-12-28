@@ -35,6 +35,8 @@ ctest --test-dir build
 
 Create `modules/<Topic>/<Name>.cpp` with its own `main`. CMake picks it up without any edits. The file name must be unique across all topics because it becomes the target name.
 
+If the program includes `utils/check.hpp`, `ctest` runs it too.
+
 `lib/` holds shared helpers for logging, benchmarking and random input. Format code with `clang-format`.
 
 ## Modules
