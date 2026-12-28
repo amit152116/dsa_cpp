@@ -1,4 +1,5 @@
 #include <bits/stdc++.h>
+#include <algorithm>
 #include <fmt/format.h>
 #include <fmt/ranges.h>
 
@@ -55,11 +56,9 @@ int damerau_levenshtein(const std::string& a, const std::string& b,
     int cost = (a[i] == b[j]) ? 0 : 1;
 
     // Standard Levenshtein ops
-    int res = std::min({
-        damerau_levenshtein(a, b, i + 1, j + 1) + cost,  // substitution
-        damerau_levenshtein(a, b, i, j + 1) + 1,         // insertion
-        damerau_levenshtein(a, b, i + 1, j) + 1          // deletion
-    });
+    int res = std::min(damerau_levenshtein(a, b, i + 1, j + 1) + cost,
+                       std::min(damerau_levenshtein(a, b, i, j + 1) + 1,
+                                damerau_levenshtein(a, b, i + 1, j) + 1));
 
     // Transposition check
     if (i + 1 < a.size() && j + 1 < b.size() && a[i] == b[j + 1] &&

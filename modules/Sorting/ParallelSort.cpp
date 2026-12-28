@@ -70,7 +70,7 @@ auto main() -> int {
         std::cout << "No. of threads : " << nThreads << '\n';
         std::cout << "Threshold : " << threshold << '\n';
 
-        std::vector<int> thresholds = {524288};
+        std::vector<int> thresholds = {262144, 65536, 131072, 524288, 1048576};
 
         for (int threshold : thresholds) {
             std::vector<int> buffer = masterArr;
@@ -78,7 +78,7 @@ auto main() -> int {
 
             print("Threshold : ", threshold);
             Benchmark bench("Parallel Sort");
-            parallelMergeSort(arr, buffer, 0, masterArr.size() - 1, threshold);
+            parallelMergeSort(arr, buffer, 0, arr.size() - 1, threshold);
             threadDuration = bench.elapsed();
         }
         {

@@ -1,4 +1,5 @@
 #include <bits/stdc++.h>
+#include <algorithm>
 #include <fmt/format.h>
 #include <fmt/ranges.h>
 
@@ -60,11 +61,9 @@ int levenshtein(const std::string& a, const std::string& b, size_t i = 0,
         return dp[i][j] = levenshtein(a, b, i + 1, j + 1);
     }
 
-    return dp[i][j] = 1 + std::min({
-                              levenshtein(a, b, i + 1, j + 1),  // substitution
-                              levenshtein(a, b, i, j + 1),      // insertion
-                              levenshtein(a, b, i + 1, j)       // deletion
-                          });
+    return dp[i][j] = 1 + std::min(levenshtein(a, b, i + 1, j + 1),
+                               std::min(levenshtein(a, b, i, j + 1),
+                                        levenshtein(a, b, i + 1, j)));
 }
 
 int levenshtein_iter(const std::string& a, const std::string& b) {
@@ -80,9 +79,8 @@ int levenshtein_iter(const std::string& a, const std::string& b) {
             if (a[i - 1] == b[j - 1])
                 dp[i][j] = dp[i - 1][j - 1];
             else
-                dp[i][j] = 1 + std::min({dp[i - 1][j - 1],  // substitution
-                                         dp[i][j - 1],      // insertion
-                                         dp[i - 1][j]});    // deletion
+dp[i][j] = 1 + std::min(dp[i - 1][j - 1],
+                                        std::min(dp[i][j - 1], dp[i - 1][j]));
         }
     }
     return dp[m][n];
