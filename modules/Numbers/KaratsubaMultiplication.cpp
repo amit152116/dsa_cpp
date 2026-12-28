@@ -1,9 +1,6 @@
 #include "utils/logger.hpp"
 
 #include <bits/stdc++.h>
-#define FAST                          \
-    ios_base::sync_with_stdio(false); \
-    cin.tie(NULL)
 using namespace std;
 
 /*
@@ -84,7 +81,6 @@ auto karatsuba(string num1, string num2) -> string {
 }
 
 auto main() -> int {
-    FAST;
     string a = "123456789";
     string b = "987654321";
     print(karatsuba(a, b));

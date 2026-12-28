@@ -1,9 +1,6 @@
 #include "utils/logger.hpp"
 
 #include <bits/stdc++.h>
-#define FAST                          \
-    ios_base::sync_with_stdio(false); \
-    cin.tie(NULL)
 using namespace std;
 
 auto long_multiplication(string a, string b) -> string {
@@ -32,9 +29,7 @@ auto long_multiplication(string a, string b) -> string {
 }
 
 auto main() -> int {
-    FAST;
-    string a;
-    cin >> a;
+    auto a = input<string>("Number: ");
     string b = a;
     int count = 0;
     int len = a.size();

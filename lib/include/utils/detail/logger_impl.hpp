@@ -9,11 +9,13 @@
 #include <unistd.h>
 
 #include <atomic>
+#include <charconv>
 #include <chrono>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <ctime>
+#include <string>
 #include <string_view>
 #include <type_traits>
 
@@ -149,6 +151,96 @@ void log(LogLevel level, const Args&... args) {
     // Earlier normal output should appear before the error
     if (to_stderr) { std::fflush(stdout); }
     write_to(to_stderr ? stderr : stdout, out);
+}
+
+// ------------------------------ Reading --------------------------------------
+
+inline auto is_space(int ch) -> bool {
+    return ch == ' ' || (ch >= '\t' && ch <= '\r');
+}
+
+// Reads the next word. Also consumes the one space or newline after it, so that
+// a following input_line() starts on the next line. Returns false at the end of
+// the input.
+inline auto read_word(std::string& word, bool& line_ended) -> bool {
+    word.clear();
+    int ch = getc_unlocked(stdin);
+    while (is_space(ch)) {
+        ch = getc_unlocked(stdin);
+    }
+    while (ch != EOF && !is_space(ch)) {
+        word.push_back(static_cast<char>(ch));
+        ch = getc_unlocked(stdin);
+    }
+    if (ch == '\r') { ch = getc_unlocked(stdin); }  // Windows line ending
+    line_ended = ch == '\n' || ch == EOF;
+    return !word.empty();
+}
+
+inline auto read_line(std::string& line) -> bool {
+    line.clear();
+    int ch = getc_unlocked(stdin);
+    if (ch == EOF) { return false; }
+    while (ch != EOF && ch != '\n') {
+        line.push_back(static_cast<char>(ch));
+        ch = getc_unlocked(stdin);
+    }
+    if (!line.empty() && line.back() == '\r') { line.pop_back(); }
+    return true;
+}
+
+// Returns false if the word is not a complete, valid T
+template <typename T>
+auto parse(const std::string& word, T& value) -> bool {
+    if constexpr (std::is_same_v<T, std::string>) {
+        value = word;
+        return true;
+    } else if constexpr (std::is_same_v<T, char>) {
+        value = word[0];
+        return word.size() == 1;
+    } else if constexpr (std::is_same_v<T, bool>) {
+        value = word == "1" || word == "true";
+        return value || word == "0" || word == "false";
+    } else {
+        static_assert(std::is_arithmetic_v<T>,
+                      "input() reads numbers, char, bool and std::string");
+        const char* p_begin = word.data();
+        const char* p_end = p_begin + word.size();
+        if (word.size() > 1 && word[0] == '+' && word[1] != '-') { p_begin++; }
+        T parsed{};
+        auto [p_stop, status] = std::from_chars(p_begin, p_end, parsed);
+        if (status != std::errc() || p_stop != p_end) { return false; }
+        value = parsed;
+        return true;
+    }
+}
+
+[[noreturn]] inline void stop_input(std::string_view reason) {
+    log(LogLevel::FATAL, reason);
+    std::exit(1);
+}
+
+// Shows the prompt and reads one value. Returns false at the end of the input.
+// On a terminal, asks again after a wrong value; otherwise stops the program.
+template <typename T>
+auto read_value(std::string_view prompt, T& value) -> bool {
+    static const bool interactive = isatty(STDIN_FILENO) != 0;
+    std::string word;
+    while (true) {
+        if (!prompt.empty()) {
+            std::fwrite(prompt.data(), 1, prompt.size(), stdout);
+        }
+        if (interactive || !prompt.empty()) { std::fflush(stdout); }
+
+        bool line_ended = false;
+        if (!read_word(word, line_ended)) { return false; }
+        if (parse(word, value)) { return true; }
+        if (!interactive) { stop_input("Invalid input: " + word); }
+
+        log(LogLevel::ERROR, "Invalid input, try again:", word);
+        std::string rest;
+        if (!line_ended) { read_line(rest); }
+    }
 }
 
 }  // namespace logger_detail

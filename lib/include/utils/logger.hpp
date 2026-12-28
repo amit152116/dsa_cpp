@@ -2,14 +2,23 @@
 
 #include "utils/detail/logger_impl.hpp"
 
+#include <string>
+#include <string_view>
+#include <vector>
+
 // -----------------------------------------------------------------------------
-// Printing and logging
+// Printing, input and logging
 // -----------------------------------------------------------------------------
 // Usage:
 //     print("Sorted:", arr);           // Sorted: [1, 2, 3]
 //     print(fmt::join(arr, " "));      // 1 2 3
 //     put(i, ' ');                     // no separator, no newline
 //     printfmt("{:>5.2f}|\n", 3.14159);  // format string, no newline
+//
+//     int n = input<int>("Size: ");    // asks again if it is not a number
+//     input_to(x, y);                  // fills variables, false at the end
+//     auto arr = input_vector<int>(n);
+//     string name = input_line("Name: ");
 //
 //     info("size", 42);                // [INFO ] [12:30:05.123] size 42
 //     set_level(LogLevel::WARN);       // hide debug() and info()
@@ -25,13 +34,17 @@
 // lines from different threads never mix. A terminal shows every line at once;
 // files and pipes are written in blocks. Call flush() to write immediately.
 // warn(), error() and fatal() go to stderr.
+//
+// Input reads numbers, char, bool and std::string. On a terminal a wrong value
+// is asked for again; from a file or pipe it stops the program with an error.
 // -----------------------------------------------------------------------------
 
 // ------------------------------- Printing ------------------------------------
 
 // Prints the arguments separated by spaces, then a newline
+// (Args&& and not const Args&, or fmt::print would compete for fmt::join)
 template <typename... Args>
-void print(const Args&... args) {
+void print(Args&&... args) {
     logger_detail::Buffer out;
     logger_detail::append_joined(out, args...);
     out.push_back('\n');
@@ -56,6 +69,48 @@ void printfmt(fmt::format_string<Args...> format, Args&&... args) {
 
 // Writes everything printed so far
 inline void flush() { std::fflush(stdout); }
+
+// -------------------------------- Input --------------------------------------
+
+// Reads one value, with an optional prompt: int n = input<int>("Size: ");
+// Stops the program if the input ends.
+template <typename T>
+auto input(std::string_view prompt = "") -> T {
+    T value{};
+    if (!logger_detail::read_value(prompt, value)) {
+        logger_detail::stop_input("Unexpected end of input");
+    }
+    return value;
+}
+
+// Fills several variables: input_to(x, y). Returns false at the end of the
+// input, so it also works as a loop condition: while (input_to(x)) { ... }
+template <typename... Args>
+auto input_to(Args&... values) -> bool {
+    return (logger_detail::read_value("", values) && ...);
+}
+
+// Reads n values
+template <typename T>
+auto input_vector(size_t n, std::string_view prompt = "") -> std::vector<T> {
+    std::vector<T> values;
+    values.reserve(n);
+    for (size_t i = 0; i < n; i++) {
+        values.push_back(input<T>(i == 0 ? prompt : ""));
+    }
+    return values;
+}
+
+// Reads a whole line, including its spaces
+inline auto input_line(std::string_view prompt = "") -> std::string {
+    put(prompt);
+    flush();
+    std::string line;
+    if (!logger_detail::read_line(line)) {
+        logger_detail::stop_input("Unexpected end of input");
+    }
+    return line;
+}
 
 // -------------------------------- Logging ------------------------------------
 

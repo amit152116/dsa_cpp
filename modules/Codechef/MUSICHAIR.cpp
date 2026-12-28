@@ -5,13 +5,9 @@ using namespace std;
 
 auto main() -> int {
     // your code goes here
-    ios_base::sync_with_stdio(false);
-    cin.tie(nullptr);
-    int t = 0;
-    cin >> t;
+    int t = input<int>();
     while (t--) {
-        int n = 0;
-        cin >> n;
+        int n = input<int>();
         n--;
         unordered_set<int> st;
 

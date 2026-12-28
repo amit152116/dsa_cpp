@@ -1,13 +1,9 @@
 #include "utils/logger.hpp"
 
 #include <bits/stdc++.h>
-#define FAST                          \
-    ios_base::sync_with_stdio(false); \
-    cin.tie(NULL)
 using namespace std;
 
 auto main() -> int {
-    FAST;
     string number = "3132313231";
     long int divisor = 31;
     string ans;

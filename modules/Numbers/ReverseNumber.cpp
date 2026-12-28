@@ -1,13 +1,11 @@
 #include "utils/logger.hpp"
 
 #include <climits>
-#include <iostream>
 
 using namespace std;
 
 auto main() -> int {
-    int n = 0;
-    cin >> n;
+    int n = input<int>("Number: ");
     int rev = 0;
     while (n > 0) {
         int remainder = n % 10;

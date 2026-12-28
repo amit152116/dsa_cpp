@@ -5,17 +5,14 @@ using namespace std;
 
 auto main() -> int {
     // your code goes here
-    ios_base::sync_with_stdio(false);
-    cin.tie(nullptr);
-    int t = 0;
-    cin >> t;
+    int t = input<int>();
     while (t--) {
         pair<int, int> king;
         pair<int, int> a;
         pair<int, int> b;
-        cin >> king.first >> king.second;
-        cin >> a.first >> a.second;
-        cin >> b.first >> b.second;
+        input_to(king.first, king.second);
+        input_to(a.first, a.second);
+        input_to(b.first, b.second);
         string ans = "No";
         if (king.first == 8 || king.first == 1 || king.second == 8 ||
             king.second == 1) {

@@ -1,9 +1,6 @@
 #include "utils/logger.hpp"
 
 #include <bits/stdc++.h>
-#define FAST                          \
-    ios_base::sync_with_stdio(false); \
-    cin.tie(NULL)
 using namespace std;
 
 auto primality_test_naive(long int n) -> bool {
@@ -53,7 +50,6 @@ auto is_palindrome(int n) -> bool {
 }
 
 auto main() -> int {
-    FAST;
     long int n = INTMAX_MAX;
     print(n);
     long int k = n / 6 + (n % 6 == 5 ? 1 : 0);

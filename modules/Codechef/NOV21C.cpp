@@ -5,17 +5,14 @@ using namespace std;
 
 auto main() -> int {
     // your code goes here
-    ios_base::sync_with_stdio(false);
-    cin.tie(nullptr);
-    int t = 0;
-    cin >> t;
+    int t = input<int>();
     while (t--) {
         int x = 0;
         int y = 0;
         int a = 0;
         int b = 0;
         int k = 0;
-        cin >> x >> y >> a >> b >> k;
+        input_to(x, y, a, b, k);
         if (x == y && a == b) {
             print("SAME PRICE");
             continue;
