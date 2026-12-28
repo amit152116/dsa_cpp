@@ -1,5 +1,5 @@
 #include <bits/stdc++.h>
-#define fast                          \
+#define FAST                          \
     ios_base::sync_with_stdio(false); \
     cin.tie(NULL)
 using namespace std;
@@ -10,91 +10,85 @@ using namespace std;
  *            Arr[(2*i)+2]	Returns the right child node
  */
 class MinHeap {
-   private:
-    vector<int> arr;
-    int         size;
+  private:
 
-    int parent(int i) {
-        return (i - 1) / 2;
-    }
+    vector<int> arr_;
+    int size_{0};
 
-    int left(int i) {
-        return (2 * i) + 1;
-    }
+    static auto parent(int i) -> int { return (i - 1) / 2; }
 
-    int right(int i) {
-        return (2 * i) + 2;
-    }
+    static auto left(int i) -> int { return (2 * i) + 1; }
+
+    static auto right(int i) -> int { return (2 * i) + 2; }
 
     void print() {
-        for (auto it : arr) {
+        for (auto it : arr_) {
             cout << it << ',';
         }
-        cout << endl;
+        cout << '\n';
     }
 
-   public:
-    MinHeap() {
-        size = 0;
-    }
+  public:
 
-    int top() {
-        cout << arr[0] << endl;
-        return arr[0];
+    MinHeap() = default;
+
+    auto top() -> int {
+        cout << arr_[0] << '\n';
+        return arr_[0];
     }
 
     void pop() {
-        if (size == 0)
-            return;
-        swap(arr[0], arr[size - 1]);
-        arr.pop_back();
-        size--;
+        if (size_ == 0) { return; }
+        swap(arr_[0], arr_[size_ - 1]);
+        arr_.pop_back();
+        size_--;
         int idx = 0;
 
-        while (idx < size) {
-            int left   = this->left(idx);
-            int right  = this->right(idx);
-            int minIdx = idx;
-            if (left < size && arr[minIdx] > arr[left])
-                minIdx = left;
-            if (right < size && arr[minIdx] > arr[right])
-                minIdx = right;
-            if (minIdx != idx) {
-                swap(arr[minIdx], arr[idx]);
-                idx = minIdx;
-            } else
+        while (idx < size_) {
+            int left = MinHeap::left(idx);
+            int right = MinHeap::right(idx);
+            int min_idx = idx;
+            if (left < size_ && arr_[min_idx] > arr_[left]) { min_idx = left; }
+            if (right < size_ && arr_[min_idx] > arr_[right]) {
+                min_idx = right;
+            }
+            if (min_idx != idx) {
+                swap(arr_[min_idx], arr_[idx]);
+                idx = min_idx;
+            } else {
                 break;
+            }
         }
 
         print();
     }
 
     void push(int x) {
-        arr.push_back(x);
-        size++;
-        int idx = size - 1;
+        arr_.push_back(x);
+        size_++;
+        int idx = size_ - 1;
         while (idx > 0) {
-            int parent = this->parent(idx);
-            if (arr[parent] > arr[idx]) {
-                swap(arr[parent], arr[idx]);
+            int parent = MinHeap::parent(idx);
+            if (arr_[parent] > arr_[idx]) {
+                swap(arr_[parent], arr_[idx]);
                 idx = parent;
-            } else
+            } else {
                 break;
+            }
         }
         print();
     }
 
-    auto minHeapify(vector<int> heap) -> vector<int> {
-        for (int i = size - 1; i >= 0; i--) {
-            int parent = this->parent(i);
-            if (heap[i] < heap[parent])
-                swap(heap[i], heap[parent]);
+    auto min_heapify(vector<int> heap) const -> vector<int> {
+        for (int i = size_ - 1; i >= 0; i--) {
+            int parent = MinHeap::parent(i);
+            if (heap[i] < heap[parent]) { swap(heap[i], heap[parent]); }
         }
         return heap;
     }
 };
 
-int main() {
+auto main() -> int {
     MinHeap heap;
     heap.push(25);
     heap.push(24);

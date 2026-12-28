@@ -1,48 +1,70 @@
-# Use 4-space indentation
-IndentWidth: 4
-TabWidth: 4
-# Inherit from a common base (optional, like LLVM, Google, etc.)
+---
+# Base style
 BasedOnStyle: Google
-SeparateDefinitionBlocks: Always
-# Optional extras
-AllowShortFunctionsOnASingleLine: Empty
-# BasedOnStyle: LLVM
+# Indentation
+IndentWidth: 4
+---
+Language: Cpp
+Standard: c++17
+# Line length
+ColumnLimit: 80
+TabWidth: 4
 UseTab: Never
-# Braces & spacing
-# BreakBeforeBraces: Allman # Puts braces on a new line (common in ROS)
-# AllowShortFunctionsOnASingleLine: None
-AllowShortIfStatementsOnASingleLine: false
-# Alignment & wrapping
-AlignConsecutiveAssignments: true
-AlignConsecutiveDeclarations: true
+# Braces
+AllowShortBlocksOnASingleLine: Always
+AllowShortCaseLabelsOnASingleLine: true
+AllowShortEnumsOnASingleLine: true
+AllowShortFunctionsOnASingleLine: All
+AllowShortIfStatementsOnASingleLine: AllIfsAndElse
+AllowShortLambdasOnASingleLine: All
+AllowShortLoopsOnASingleLine: false
+# Alignment
+AlignOperands: AlignAfterOperator
 AlignAfterOpenBracket: Align
-AlignOperands: true
-# ColumnLimit: 100
+AlignArrayOfStructures: Left
+AlignConsecutiveMacros: Consecutive
+AlignConsecutiveShortCaseStatements:
+  Enabled: true
+  AlignCaseColons: true
+AlignConsecutiveAssignments: None
+AlignConsecutiveDeclarations: None
 
-# Namespace & includes
-NamespaceIndentation: All
-SortIncludes: true
+MacroBlockBegin: "^[A-Z_]+_BEGIN$"
+MacroBlockEnd: "^[A-Z_]+_END$"
+# IndentCaseLabels: true
+# Constructor initializers
+ConstructorInitializerIndentWidth: 4
+# Includes
+SortIncludes: CaseSensitive
 IncludeBlocks: Regroup
 IncludeCategories:
-  - Regex: '^<.*\.h>'
+  - Regex: '^".*\.hpp"'
     Priority: 1
     SortPriority: 0
-    CaseSensitive: false
-  - Regex: '^<.*\.hpp>'
+  - Regex: '^<.*\.h>'
     Priority: 2
     SortPriority: 0
-    CaseSensitive: false
-  - Regex: '^".*"$'
+  - Regex: '^<.*\.hpp>'
     Priority: 3
     SortPriority: 0
-    CaseSensitive: false
-  - Regex: '.*'
+  - Regex: ".*"
     Priority: 4
     SortPriority: 0
-    CaseSensitive: false
-# Constructor initializer indentation
-ConstructorInitializerIndentWidth: 4
-# Extra options
-ReflowComments: true
-SpacesInAngles: false
+# Namespace formatting
+NamespaceIndentation: Inner
+# Function calls
 SpaceBeforeParens: ControlStatements
+# comments
+SpacesBeforeTrailingComments: 2
+ReflowComments: true
+# Extras
+AccessModifierOffset: -2
+SpacesInAngles: Never
+SeparateDefinitionBlocks: Always # Adds empty lines between function definitions
+PointerAlignment: Left
+AlwaysBreakTemplateDeclarations: Yes
+EmptyLineAfterAccessModifier: Always
+KeepEmptyLinesAtTheStartOfBlocks: false
+# C++20 / Modernization
+DerivePointerAlignment: false
+...

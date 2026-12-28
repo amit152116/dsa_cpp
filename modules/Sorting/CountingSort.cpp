@@ -1,10 +1,10 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-int main() {
-    srand(time(0));
+auto main() -> int {
+    srand(time(nullptr));
     vector<int> arr(50);
-    int         n = arr.size();
+    int n = arr.size();
     // Generating the Random numbers in range(0,9)
     for (int i = 0; i < n; i++) {
         arr[i] = rand() % 10;

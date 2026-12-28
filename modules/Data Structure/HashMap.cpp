@@ -17,45 +17,44 @@ using namespace std;
 // Where 	α = Avg. no of element in each slot = no of elements/capacity
 template <typename T, typename V>
 struct Node {
-    T     key;
-    V     val;
+    T key;
+    V val;
     Node* next;
 
-    Node(T key, V val) {
+    Node(T key, V val) : next(nullptr) {
         this->key = key;
         this->val = val;
-        next      = nullptr;
     }
 };
 
 template <typename T, typename V>
 class HashMap {
-   private:
-    vector<Node<T, V>*> arr;
-    int                 capacity;
+  private:
 
-   public:
-    HashMap(int capacity) {
-        this->capacity = capacity;
-        arr.resize(capacity);
-        for (auto& node : arr) {
+    vector<Node<T, V>*> arr_;
+    int capacity_{};
+
+  public:
+
+    explicit HashMap(int capacity) {
+        this->capacity_ = capacity;
+        arr_.resize(capacity);
+        for (auto& node : arr_) {
             node = new Node(T(), V());
         }
-        return;
     }
 
-    V get(T key) {
-        auto node = arr[hashCode(key)];
+    auto get(T key) -> V {
+        auto node = arr_[hash_code(key)];
         while (node && node->key != key) {
             node = node->next;
         }
-        if (!node)
-            return V();
+        if (!node) { return V(); }
         return node->val;
     }
 
     void put(T key, V val) {
-        auto node = arr[hashCode(key)];
+        auto node = arr_[hash_code(key)];
         while (node->next) {
             if (node->key == key) {
                 node->val = val;
@@ -67,46 +66,43 @@ class HashMap {
     }
 
     void remove(T key) {
-        auto node = arr[hashCode(key)];
+        auto node = arr_[hash_code(key)];
         while (node->next) {
             if (node->next->key == key) {
-                auto delElement = node->next;
-                node->next      = node->next->next;
-                delete delElement;
+                auto del_element = node->next;
+                node->next = node->next->next;
+                delete del_element;
                 return;
             }
             node = node->next;
         }
-        return;
     }
 
-    int hashCode(int val) {
-        return val % capacity;
-    }
+    auto hash_code(int val) -> int { return val % capacity_; }
 
-    int hashCode(string str) {
+    auto hash_code(const string& str) -> int {
         static const int prime = 53;
 
         long long hash_val = 0;
-        long long power    = 1;
+        long long power = 1;
         for (auto ch : str) {
-            int val  = ch - 'a' + 1;
-            hash_val = (hash_val + val * power) % capacity;
-            power    = (power * prime) % capacity;
+            int val = ch - 'a' + 1;
+            hash_val = (hash_val + val * power) % capacity_;
+            power = (power * prime) % capacity_;
         }
-        cout << hash_val << endl;
+        cout << hash_val << '\n';
         return hash_val;
     }
 };
 
-int main() {
+auto main() -> int {
     HashMap<int, string> mp(1000);
     mp.put(1, "1");
     mp.put(1001, "1001");
-    cout << mp.get(1) << endl;
+    cout << mp.get(1) << '\n';
     mp.put(1, "amit");
-    cout << mp.get(1) << endl;
-    cout << mp.get(1001) << endl;
+    cout << mp.get(1) << '\n';
+    cout << mp.get(1001) << '\n';
     mp.remove(1);
     mp.remove(1001);
     cout << mp.get(1);

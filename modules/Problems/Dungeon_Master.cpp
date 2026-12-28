@@ -1,5 +1,5 @@
 #include <bits/stdc++.h>
-#define fast                          \
+#define FAST                          \
     ios_base::sync_with_stdio(false); \
     cin.tie(NULL)
 using namespace std;
@@ -12,14 +12,19 @@ cannot move diagonally and the maze is surrounded by solid rock on all sides.
 
 
 */
-int main() {
+auto main() -> int {
     // In grid, path whose value is 1 is possible path.
     vector<vector<int>> grid = {
-        {1, 0, 1, 1, 1, 1, 0, 1, 1, 1}, {1, 0, 1, 0, 1, 1, 1, 0, 1, 1},
-        {1, 1, 1, 0, 1, 1, 0, 1, 0, 1}, {0, 0, 0, 0, 1, 0, 0, 0, 0, 1},
-        {1, 1, 1, 0, 1, 1, 1, 0, 1, 0}, {1, 0, 1, 1, 1, 1, 0, 1, 0, 0},
-        {1, 0, 0, 0, 0, 0, 0, 0, 0, 1}, {1, 0, 1, 1, 1, 1, 0, 1, 1, 1},
-        {1, 1, 0, 0, 0, 0, 1, 0, 0, 1}};
+        {1, 0, 1, 1, 1, 1, 0, 1, 1, 1},
+        {1, 0, 1, 0, 1, 1, 1, 0, 1, 1},
+        {1, 1, 1, 0, 1, 1, 0, 1, 0, 1},
+        {0, 0, 0, 0, 1, 0, 0, 0, 0, 1},
+        {1, 1, 1, 0, 1, 1, 1, 0, 1, 0},
+        {1, 0, 1, 1, 1, 1, 0, 1, 0, 0},
+        {1, 0, 0, 0, 0, 0, 0, 0, 0, 1},
+        {1, 0, 1, 1, 1, 1, 0, 1, 1, 1},
+        {1, 1, 0, 0, 0, 0, 1, 0, 0, 1}
+    };
     int n = grid.size();
     int m = grid[0].size();
     // Direction vector for north, west, south and east
@@ -27,16 +32,18 @@ int main() {
     vector<int> dc = {0, 0, 1, -1};
 
     // Source and Destination
-    int sx = 0, sy = 0;
-    int dx = 8, dy = 1;
+    int sx = 0;
+    int sy = 0;
+    int dx = 8;
+    int dy = 1;
 
     vector<vector<bool>> visit(n, vector<bool>(m));
 
     vector<vector<pair<int, int>>> parent(n, vector<pair<int, int>>(m));
-    int                            level = 0;
-    bool                           reach = false;
-    queue<pair<int, int>>          st;
-    st.push({sx, sy});
+    int level = 0;
+    bool reach = false;
+    queue<pair<int, int>> st;
+    st.emplace(sx, sy);
     visit[sx][sy] = true;
 
     while (!st.empty()) {
@@ -55,51 +62,46 @@ int main() {
                 int nextx = curx + dr[i];
                 int nexty = cury + dc[i];
 
-                if (nextx < 0 || nexty < 0)
-                    continue;
-                if (nextx >= n || nexty >= m)
-                    continue;
+                if (nextx < 0 || nexty < 0) { continue; }
+                if (nextx >= n || nexty >= m) { continue; }
 
-                if (grid[nextx][nexty] == 0)
-                    continue;
-                if (visit[nextx][nexty])
-                    continue;
+                if (grid[nextx][nexty] == 0) { continue; }
+                if (visit[nextx][nexty]) { continue; }
 
                 parent[nextx][nexty] = {curx, cury};
 
-                st.push({nextx, nexty});
+                st.emplace(nextx, nexty);
                 visit[nextx][nexty] = true;
             }
         }
-        if (reach)
-            break;
+        if (reach) { break; }
         level++;
     }
-    if (reach == true) {
-        cout << "Steps :" << level << endl;
+    if (reach) {
+        cout << "Steps :" << level << '\n';
         vector<pair<int, int>> st;
-        st.push_back({dx, dy});
+        st.emplace_back(dx, dy);
 
         while (true) {
             auto node = parent[dx][dy];
-            dx        = node.first;
-            dy        = node.second;
-            st.push_back({dx, dy});
-            if (dx == sx && dy == sy)
-                break;
+            dx = node.first;
+            dy = node.second;
+            st.emplace_back(dx, dy);
+            if (dx == sx && dy == sy) { break; }
         }
         sort(st.begin(), st.end());
-        int row = 0, col = 0;
+        int row = 0;
+        int col = 0;
         for (auto i : st) {
             int x = i.first;
             int y = i.second;
             if (row != x) {
-                cout << endl;
+                cout << '\n';
                 row = x;
                 col = 0;
             }
             int diff = y - col;
-            col      = y;
+            col = y;
             while (diff > 0) {
                 cout << "\t";
                 diff--;
@@ -108,7 +110,7 @@ int main() {
         }
 
     } else {
-        cout << "Not possible" << endl;
+        cout << "Not possible" << '\n';
     }
 
     // for(auto i: parent){

@@ -23,37 +23,35 @@
  *   - Sliding window minimum problems.
  */
 class MinQueue {
-   private:
-    std::deque<int> queue;  // Monotonic increasing deque
+  private:
 
-   public:
+    std::deque<int> queue_;  // Monotonic increasing deque
+
+  public:
+
     // Insert an element while maintaining monotonic property
     void push(int val) {
-        while (!queue.empty() && queue.back() > val) {
-            queue.pop_back();
+        while (!queue_.empty() && queue_.back() > val) {
+            queue_.pop_back();
         }
-        queue.emplace_back(val);
+        queue_.emplace_back(val);
     }
 
     // Remove element 'val' from the queue front (if it matches)
     auto pop(int val) -> int {
         int remove = -1;
-        if (!queue.empty() && queue.front() == val) {
+        if (!queue_.empty() && queue_.front() == val) {
             remove = val;
-            queue.pop_front();
+            queue_.pop_front();
         }
         return remove;
     }
 
     // Get the current minimum element (front of deque)
-    int front() {
-        return queue.front();
-    }
+    auto front() -> int { return queue_.front(); }
 
     // Alias for front() — minimum is always at the front
-    int min() {
-        return queue.front();
-    }
+    auto min() -> int { return queue_.front(); }
 };
 
 /*
@@ -78,35 +76,35 @@ class MinQueue {
  *     know the element value to pop — we pop by index.
  */
 class MinQueue2 {
-   private:
-    std::deque<std::pair<int, int>> queue;        // {value, index}
-    int                             added   = 0;  // Count of inserted elements
-    int                             removed = 0;  // Count of removed elements
+  private:
 
-   public:
+    std::deque<std::pair<int, int>> queue_;  // {value, index}
+    int added_ = 0;                          // Count of inserted elements
+    int removed_ = 0;                        // Count of removed elements
+
+  public:
+
     // Insert an element with its "added" index
     void push(int val) {
-        while (!queue.empty() && queue.back().first > val) {
-            queue.pop_back();
+        while (!queue_.empty() && queue_.back().first > val) {
+            queue_.pop_back();
         }
-        queue.emplace_back(val, added++);
+        queue_.emplace_back(val, added_++);
     }
 
     // Remove expired elements (those whose index == removed)
-    int pop() {
+    auto pop() -> int {
         int val = -1;
-        while (!queue.empty() && queue.front().second == removed) {
-            val = queue.front().first;
-            queue.pop_front();
+        while (!queue_.empty() && queue_.front().second == removed_) {
+            val = queue_.front().first;
+            queue_.pop_front();
         }
-        removed++;
+        removed_++;
         return val;
     }
 
     // Return current minimum element
-    int minium() {
-        return queue.front().first;
-    }
+    auto minium() -> int { return queue_.front().first; }
 };
 
 /*
@@ -128,11 +126,13 @@ class MinQueue2 {
  * minimum in O(1) time by comparing the top of both stacks.
  */
 class MinQueue3 {
-   private:
-    // Each stack element = {value, minimum_up_to_this_point}
-    std::stack<std::pair<int, int>> push_stack, pop_stack;
+  private:
 
-   public:
+    // Each stack element = {value, minimum_up_to_this_point}
+    std::stack<std::pair<int, int>> push_stack_, pop_stack_;
+
+  public:
+
     /*
      * push(val)
      * ----------
@@ -142,9 +142,9 @@ class MinQueue3 {
      *   - the current min in push_stack (if it exists).
      */
     void push(int val) {
-        int minVal =
-            push_stack.empty() ? val : std::min(val, push_stack.top().second);
-        push_stack.emplace(val, minVal);
+        int min_val =
+            push_stack_.empty() ? val : std::min(val, push_stack_.top().second);
+        push_stack_.emplace(val, min_val);
     }
 
     /*
@@ -157,23 +157,23 @@ class MinQueue3 {
      *   - This reversal ensures the oldest element (queue front) is on top of
      * pop_stack.
      */
-    int pop() {
-        if (pop_stack.empty()) {
-            while (!push_stack.empty()) {
-                int element = push_stack.top().first;
-                push_stack.pop();
+    auto pop() -> int {
+        if (pop_stack_.empty()) {
+            while (!push_stack_.empty()) {
+                int element = push_stack_.top().first;
+                push_stack_.pop();
 
-                int minVal = pop_stack.empty()
-                                 ? element
-                                 : std::min(element, pop_stack.top().second);
+                int min_val = pop_stack_.empty()
+                                ? element
+                                : std::min(element, pop_stack_.top().second);
 
-                pop_stack.emplace(element, minVal);
+                pop_stack_.emplace(element, min_val);
             }
         }
 
-        int popVal = pop_stack.top().first;
-        pop_stack.pop();
-        return popVal;
+        int pop_val = pop_stack_.top().first;
+        pop_stack_.pop();
+        return pop_val;
     }
 
     /*
@@ -187,14 +187,12 @@ class MinQueue3 {
      *        push_stack.top().second  and  pop_stack.top().second
      */
     auto minimum() -> int {
-        if (push_stack.empty() || pop_stack.empty()) {
-            return push_stack.empty() ? pop_stack.top().second
-                                      : push_stack.top().second;
+        if (push_stack_.empty() || pop_stack_.empty()) {
+            return push_stack_.empty() ? pop_stack_.top().second
+                                       : push_stack_.top().second;
         }
-        return std::min(push_stack.top().second, pop_stack.top().second);
+        return std::min(push_stack_.top().second, pop_stack_.top().second);
     }
 };
 
-int main(int argc, char* argv[]) {
-    return 0;
-}
+auto main(int /*argc*/, char* /*argv*/[]) -> int { return 0; }

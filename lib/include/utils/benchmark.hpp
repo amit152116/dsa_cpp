@@ -15,22 +15,24 @@
 //     } // prints "[Benchmark] Prims MST: 12.34 ms"
 // -----------------------------------------------------------------------------
 class Benchmark {
-   public:
+  public:
+
     Benchmark(const Benchmark&) = default;
-    Benchmark(Benchmark&&)      = delete;
+    Benchmark(Benchmark&&) = delete;
 
     auto operator=(const Benchmark&) -> Benchmark& = default;
-    auto operator=(Benchmark&&) -> Benchmark&      = delete;
+    auto operator=(Benchmark&&) -> Benchmark& = delete;
 
-    explicit Benchmark(std::string label, bool logToFile = false);
+    explicit Benchmark(std::string label, bool log_to_file = false);
 
     ~Benchmark();
 
     [[nodiscard]] auto elapsed() const -> double;
 
-   private:
+  private:
+
     using Clock = std::chrono::high_resolution_clock;
-    std::string                    label_;
+    std::string label_;
     std::chrono::time_point<Clock> start_;
-    bool                           logToFile_;
+    bool log_to_file_;
 };

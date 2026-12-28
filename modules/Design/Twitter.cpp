@@ -1,74 +1,71 @@
 #include <iostream>
 #include <unordered_map>
 #include <unordered_set>
+#include <utility>
 #include <vector>
 using namespace std;
 
 class Twitter {
-   private:
+  private:
+
     struct Tweet {
-        int    tweetId;
+        int tweet_id;
         string msg;
 
-        Tweet(int id, string msg) {
-            this->tweetId = id;
-            this->msg     = msg;
-        }
+        Tweet(int id, string msg) : tweet_id(id), msg(std::move(msg)) {}
 
-        void print() {
-            cout << tweetId << " -> " << msg << endl;
-        }
+        void print() const { cout << tweet_id << " -> " << msg << '\n'; }
     };
 
-    unordered_map<int, unordered_set<int>> users;
-    vector<pair<int, Tweet*>>              tweets;
+    unordered_map<int, unordered_set<int>> users_;
+    vector<pair<int, Tweet*>> tweets_;
 
-   public:
-    Twitter() {}
+  public:
 
-    void postTweet(int userId, int tweetId, string msg) {
-        auto tweet = new Tweet(tweetId, msg);
-        tweets.push_back({userId, tweet});
+    Twitter() = default;
+
+    void post_tweet(int user_id, int tweet_id, string msg) {
+        auto* tweet = new Tweet(tweet_id, std::move(msg));
+        tweets_.emplace_back(user_id, tweet);
     }
 
-    void follow(int userId, int followeeId) {
-        users[userId].insert(followeeId);
+    void follow(int user_id, int followee_id) {
+        users_[user_id].insert(followee_id);
     }
 
-    void unfollow(int userId, int followeeId) {
-        users[userId].erase(followeeId);
+    void unfollow(int user_id, int followee_id) {
+        users_[user_id].erase(followee_id);
     }
 
-    vector<Tweet*> getTweets(int userId, int size = 10) {
+    auto get_tweets(int user_id, int size = 10) -> vector<Tweet*> {
         vector<Tweet*> arr;
-        auto           following = users[userId];
-        for (int i = tweets.size(); i >= 0; i--) {
-            auto user  = tweets[i].first;
-            auto tweet = tweets[i].second;
-            if (user == userId || following.find(user) != following.end()) {
+        auto following = users_[user_id];
+        for (int i = tweets_.size(); i >= 0; i--) {
+            auto user = tweets_[i].first;
+            auto* tweet = tweets_[i].second;
+            if (user == user_id || following.find(user) != following.end()) {
                 arr.push_back(tweet);
                 size--;
-                if (size == 0)
-                    break;
+                if (size == 0) { break; }
             }
         }
         return arr;
     }
 };
 
-int main() {
+auto main() -> int {
     Twitter twitter;
-    twitter.postTweet(1, 1, "hello");
-    auto tweets = twitter.getTweets(1);
-    twitter.postTweet(2, 2, "hello");
-    twitter.postTweet(3, 3, "hello");
-    twitter.postTweet(1, 4, "how are you");
-    twitter.postTweet(2, 5, "i am fine");
-    twitter.postTweet(4, 6, "hello");
+    twitter.post_tweet(1, 1, "hello");
+    auto tweets = twitter.get_tweets(1);
+    twitter.post_tweet(2, 2, "hello");
+    twitter.post_tweet(3, 3, "hello");
+    twitter.post_tweet(1, 4, "how are you");
+    twitter.post_tweet(2, 5, "i am fine");
+    twitter.post_tweet(4, 6, "hello");
 
     twitter.follow(1, 2);
-    tweets = twitter.getTweets(1);
-    for (auto it : tweets) {
+    tweets = twitter.get_tweets(1);
+    for (auto* it : tweets) {
         it->print();
     }
     return 0;

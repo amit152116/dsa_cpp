@@ -1,35 +1,41 @@
 #include <bits/stdc++.h>
-#define fast                          \
+#define FAST                          \
     ios_base::sync_with_stdio(false); \
     cin.tie(NULL)
 using namespace std;
 
-int main() {
-    vector<vector<int>> matrix = {{1, 2, 3, 4}, {5, 6, 7, 8}, {9, 10, 11, 12}};
+auto main() -> int {
+    vector<vector<int>> matrix = {
+        {1, 2,  3,  4 },
+        {5, 6,  7,  8 },
+        {9, 10, 11, 12}
+    };
 
     int n = matrix.size();
     int m = matrix[0].size();
 
-    int rowStart = 0, rowEnd = n - 1;
-    int colStart = 0, colEnd = m - 1;
+    int row_start = 0;
+    int row_end = n - 1;
+    int col_start = 0;
+    int col_end = m - 1;
 
-    while (rowStart <= rowEnd && colStart <= colEnd) {
-        for (int i = colStart; i <= colEnd; i++) {
-            cout << matrix[rowStart][i] << "  ";
+    while (row_start <= row_end && col_start <= col_end) {
+        for (int i = col_start; i <= col_end; i++) {
+            cout << matrix[row_start][i] << "  ";
         }
-        rowStart++;
-        for (int i = rowStart; i <= rowEnd; i++) {
-            cout << matrix[i][colEnd] << "  ";
+        row_start++;
+        for (int i = row_start; i <= row_end; i++) {
+            cout << matrix[i][col_end] << "  ";
         }
-        colEnd--;
-        for (int i = colEnd; i >= colStart; i--) {
-            cout << matrix[rowEnd][i] << "  ";
+        col_end--;
+        for (int i = col_end; i >= col_start; i--) {
+            cout << matrix[row_end][i] << "  ";
         }
-        rowEnd--;
-        for (int i = rowEnd; i >= rowStart; i--) {
-            cout << matrix[i][colStart] << "  ";
+        row_end--;
+        for (int i = row_end; i >= row_start; i--) {
+            cout << matrix[i][col_start] << "  ";
         }
-        colStart++;
+        col_start++;
     }
     return 0;
 }

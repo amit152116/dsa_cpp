@@ -1,12 +1,32 @@
 CompileFlags:
   Add:
-    - -Wextra
+    - -std=c++17
     - -Wall
-    - -isystem /usr/include
-    - -isystem /usr/local/include
+    - -Wextra
+    - -Wshadow
+    - -Wnon-virtual-dtor
+    - -Werror=return-type
+    - -Wpedantic
+    - -Wconversion
+    - -Wsign-conversion
+    - -Wdouble-promotion
+    - -Wnull-dereference
+    - -Wold-style-cast
+    - -Woverloaded-virtual
+  Remove:
+    - -D_GLIBCXX_PARALLEL
   CompilationDatabase: build
+
+Completion:
+  ArgumentLists: Delimiters # Options : None, OpenDelimiter, Delimiters, FullPlaceholders
+Index:
+  Background: Build
+Hover:
+  ShowAKA: true
 Diagnostics:
+  UnusedIncludes: None
   ClangTidy:
+    FastCheckFilter: Loose
     Add:
       - bugprone-*
       - cert-*
@@ -22,21 +42,83 @@ Diagnostics:
       - readability-*
       - clang-analyzer-*
     Remove:
+      - google-runtime-references
+      - readability-identifier-length
+      - readability-implicit-bool-conversion
       - cppcoreguidelines-avoid-magic-numbers
-      - performance-unnecessary-value-param
       - readability-magic-numbers
     CheckOptions:
-      readability-identifier-length.MinimumVariableNameLength: 2
+      modernize-use-auto.MinTypeNameLength: 5
+      modernize-use-trailing-return-type.TransformLambdas: none
+      # modernize-use-auto.RemoveStars: true
+      readability-braces-around-statements.ShortStatementLines: 1
+      readability-function-size.StatementThreshold: 150
+      # Force descriptive names (e.g., 'sysid' instead of 'id', 'agent' instead of 'ag')
+      readability-identifier-length.MinimumVariableNameLength: 3
       readability-identifier-length.MinimumParameterNameLength: 3
+      # Whitelist common robotics/UI short variables:
+      # x, y, z (coordinates), w (quaternions), t (time), id (identifiers)
+      readability-identifier-length.IgnoredVariableNames: "^([ijkxyzwt]|id|ui|cb|it|ex)$"
+      readability-identifier-length.IgnoredParameterNames: "^([ikjxyzwt]|id|ui|cb|ex)$"
+      readability-identifier-length.MinimumLoopCounterNameLength: 1
+      # Force descriptive exception names (e.g., 'error', 'err')
+      readability-identifier-length.MinimumExceptionNameLength: 3
+
       readability-function-cognitive-complexity.Threshold: 25
-      modernize-use-auto.MinTypeNameLength: 6
-    FastCheckFilter: Loose
-  UnusedIncludes: Strict
-  Includes:
-    MissingIncludes : Strict
-Completion:
-  ArgumentLists: Delimiters # Options : None, OpenDelimiter, Delimiters, FullPlaceholders
-Index:
-  Background: Build
-Hover:
-  ShowAKA: true
+      readability-enum-initial-value.AllowExplicitSequentialInitialValues: false
+      # Namespaces: snake_case (e.g., swarm_control)
+      readability-identifier-naming.NamespaceCase: lower_case
+
+      # Classes & Structs: PascalCase (e.g., SwarmController)
+      readability-identifier-naming.ClassCase: CamelCase
+      readability-identifier-naming.StructCase: CamelCase
+
+      # Functions & Methods: snake_case (e.g., register_publishers)
+      readability-identifier-naming.FunctionCase: lower_case
+      readability-identifier-naming.MethodCase: lower_case
+
+      # Variables: snake_case (e.g., sysid)
+      readability-identifier-naming.VariableCase: lower_case
+      readability-identifier-naming.ParameterCase: lower_case
+
+      # Enums and Unions (acting as types)
+      readability-identifier-naming.EnumConstantCase: UPPER_CASE
+      readability-identifier-naming.EnumCase: CamelCase
+      readability-identifier-naming.UnionCase: CamelCase
+
+      # Global variables (Forces the g_ prefix to flag dangerous state)
+      readability-identifier-naming.GlobalVariableCase: lower_case
+      readability-identifier-naming.GlobalVariablePrefix: "g_"
+
+      # Type Aliases and Typedefs: PascalCase (e.g., TelemetryMsg)
+      readability-identifier-naming.TypeAliasCase: CamelCase
+      readability-identifier-naming.TypedefCase: CamelCase
+
+      # Class Member Variables: snake_case_ (e.g., telemetry_pub_)
+      readability-identifier-naming.MemberCase: lower_case
+      readability-identifier-naming.PrivateMemberCase: lower_case
+      readability-identifier-naming.PrivateMemberSuffix: "_"
+      readability-identifier-naming.ProtectedMemberCase: lower_case
+      readability-identifier-naming.ProtectedMemberSuffix: "_"
+
+      # Const: camelBack (e.g., nAgents)
+      readability-identifier-naming.ConstantCase: camelBack
+
+      # Class/struct const members
+      readability-identifier-naming.ConstantMemberCase: camelBack
+
+      # Constexpr: kPascalCase (e.g., kMaxAgents)
+      readability-identifier-naming.GlobalConstantCase: CamelCase
+      readability-identifier-naming.GlobalConstantPrefix: "k"
+      readability-identifier-naming.ConstexprVariableCase: CamelCase
+      readability-identifier-naming.ConstexprVariablePrefix: "k"
+
+      # Pointer
+      readability-identifier-naming.PointerParameterCase: camelBack
+      readability-identifier-naming.PointerParameterPrefix: "p_"
+
+      # Template Parameters: PascalCase (e.g., MessageT)
+      readability-identifier-naming.TemplateParameterCase: CamelCase
+
+      # Macros: UPPER_SNAKE_CASE
+      readability-identifier-naming.MacroDefinitionCase: UPPER_CASE

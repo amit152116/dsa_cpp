@@ -3,8 +3,8 @@
 
 using namespace std;
 
-int main() {
-    int n;
+auto main() -> int {
+    int n = 0;
     cin >> n;
     int rev = 0;
     while (n > 0) {
@@ -17,7 +17,7 @@ int main() {
             cout << "0";
             return 0;
         }
-        n   = n / 10;
+        n = n / 10;
         rev = rev * 10 + remainder;
     }
     cout << rev;

@@ -1,5 +1,4 @@
-#include <math.h>
-
+#include <cmath>
 #include <iostream>
 #include <vector>
 using namespace std;
@@ -9,20 +8,15 @@ void print_bits(int no) {
         cout << no % 2;
         no = no >> 1;
     }
-    cout << endl;
-    return;
+    cout << '\n';
 }
 
-int rightmost_bit(int no) {
-    return log2(no & -no);
-}
+auto rightmost_bit(int no) -> int { return log2(no & -no); }
 
-int leftmost_bit(int no) {
-    return log2(no);
-}
+auto leftmost_bit(int no) -> int { return log2(no); }
 
-int main() {
-    int number  = 608;
+auto main() -> int {
+    int number = 608;
     int number2 = 108;
     print_bits(number);
     print_bits(number2);
@@ -34,6 +28,6 @@ int main() {
     int and_bit = number & number2;
     print_bits(and_bit);
 
-    cout << ans << ' ' << and_bit << endl;
+    cout << ans << ' ' << and_bit << '\n';
     return 0;
 }

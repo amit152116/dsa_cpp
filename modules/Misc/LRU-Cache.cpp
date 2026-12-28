@@ -1,18 +1,17 @@
 #include <bits/stdc++.h>
-#define fast                          \
+#define FAST                          \
     ios_base::sync_with_stdio(false); \
     cin.tie(NULL)
 using namespace std;
 
 class LruCache {
-   public:
-    LruCache() {}
+  public:
 
-    int get(int key) {}
+    LruCache() = default;
+
+    auto get(int key) -> int {}
 
     void put(int key, int value) {}
 };
 
-int main() {
-    fast;
-}
+auto main() -> int { FAST; }

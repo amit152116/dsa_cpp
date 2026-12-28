@@ -40,50 +40,60 @@ using namespace std;
  *   - Final iteration checks for negative cycles.
  *   - Use INT_MAX to represent infinity; set dist[source] = 0.
  */
-void bellmanFord(int n, int source, const vector<vector<int>>& edges) {
+void bellman_ford(int n, int source, const vector<vector<int>>& edges) {
     vector<int> dist(n, INT_MAX);
     dist[source] = 0;
 
     // Relax edges |V|-1 times
     for (int j = 0; j < n - 1; j++) {
         for (auto i : edges) {
-            int w = i[0], u = i[1], v = i[2];
-            if (dist[u] != INT_MAX) {
-                dist[v] = min(dist[v], dist[u] + w);
-            }
+            int w = i[0];
+            int u = i[1];
+            int v = i[2];
+            if (dist[u] != INT_MAX) { dist[v] = min(dist[v], dist[u] + w); }
         }
     }
 
     // Check for negative cycles
     bool cycle = false;
     for (auto i : edges) {
-        int w = i[0], u = i[1], v = i[2];
+        int w = i[0];
+        int u = i[1];
+        int v = i[2];
         if (dist[u] != INT_MAX && dist[u] + w < dist[v]) {
-            cycle   = true;
+            cycle = true;
             dist[v] = INT_MIN;  // Mark as part of negative cycle
         }
     }
 
-    if (cycle)
-        cout << "Negative Cycle present." << endl;
+    if (cycle) { cout << "Negative Cycle present." << '\n'; }
 
     // Print distances
     for (int i = 1; i < n; i++) {
         cout << dist[i] << ' ';
     }
-    cout << endl;
+    cout << '\n';
 }
 
-int main() {
+auto main() -> int {
     // {weight, vertex1, vertex2}
-    vector<vector<int>> edges = {{5, 1, 2}, {6, 2, 3},  {2, 4, 3}, {9, 1, 4},
-                                 {5, 3, 5}, {10, 5, 6}, {7, 6, 7}, {1, 7, 8},
-                                 {1, 8, 5}, {-3, 6, 8}};
+    vector<vector<int>> edges = {
+        {5,  1, 2},
+        {6,  2, 3},
+        {2,  4, 3},
+        {9,  1, 4},
+        {5,  3, 5},
+        {10, 5, 6},
+        {7,  6, 7},
+        {1,  7, 8},
+        {1,  8, 5},
+        {-3, 6, 8}
+    };
 
-    int n      = 9;
+    int n = 9;
     int source = 1;
 
-    bellmanFord(n, source, edges);
+    bellman_ford(n, source, edges);
 
     return 0;
 }

@@ -1,7 +1,7 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-map<int, set<int>> graph, reverse_graph;
+map<int, set<int>> g_graph, g_reverse_graph;
 
 /*
  * Definition:
@@ -44,9 +44,8 @@ map<int, set<int>> graph, reverse_graph;
 // First DFS to compute finishing times
 void dfs(vector<bool>& visit, stack<int>& st, int node) {
     visit[node] = true;
-    for (auto neighbor : graph[node]) {
-        if (!visit[neighbor])
-            dfs(visit, st, neighbor);
+    for (auto neighbor : g_graph[node]) {
+        if (!visit[neighbor]) { dfs(visit, st, neighbor); }
     }
     st.push(node);
 }
@@ -54,34 +53,44 @@ void dfs(vector<bool>& visit, stack<int>& st, int node) {
 // DFS on reversed graph to find SCCs
 void kosaraju(int node, vector<bool>& visit) {
     visit[node] = true;
-    for (auto neighbor : reverse_graph[node]) {
-        if (!visit[neighbor])
-            kosaraju(neighbor, visit);
+    for (auto neighbor : g_reverse_graph[node]) {
+        if (!visit[neighbor]) { kosaraju(neighbor, visit); }
     }
 }
 
-int main() {
-    vector<vector<int>> edges = {{0, 1}, {1, 2}, {2, 0}, {3, 0}, {3, 2},
-                                 {3, 4}, {4, 5}, {5, 0}, {5, 3}, {6, 4},
-                                 {6, 7}, {7, 5}, {7, 6}};
-    int                 n     = 8;
-    int                 count = 0;
+auto main() -> int {
+    vector<vector<int>> edges = {
+        {0, 1},
+        {1, 2},
+        {2, 0},
+        {3, 0},
+        {3, 2},
+        {3, 4},
+        {4, 5},
+        {5, 0},
+        {5, 3},
+        {6, 4},
+        {6, 7},
+        {7, 5},
+        {7, 6}
+    };
+    int n = 8;
+    int count = 0;
 
     // Build graph and reversed graph
     for (auto edge : edges) {
         int u = edge[0];
         int v = edge[1];
-        graph[u].insert(v);
-        reverse_graph[v].insert(u);
+        g_graph[u].insert(v);
+        g_reverse_graph[v].insert(u);
     }
 
     vector<bool> visit(n, false);
-    stack<int>   st;
+    stack<int> st;
 
     // First DFS on original graph
     for (int i = 0; i < n; i++) {
-        if (!visit[i])
-            dfs(visit, st, i);
+        if (!visit[i]) { dfs(visit, st, i); }
     }
 
     // Second DFS on reversed graph
@@ -95,6 +104,6 @@ int main() {
         }
     }
 
-    cout << "No of Strongly Connected Components (SCC) : " << count << endl;
+    cout << "No of Strongly Connected Components (SCC) : " << count << '\n';
     return 0;
 }

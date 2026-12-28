@@ -28,30 +28,30 @@
  *   - return stack.top().second
  */
 class MinStack {
-   private:
-    std::stack<std::pair<int, int>> stack;  // {value, min_so_far}
+  private:
 
-   public:
+    std::stack<std::pair<int, int>> stack_;  // {value, min_so_far}
+
+  public:
+
     // Push a value and maintain running minimum
     void push(int val) {
-        int minVal = stack.empty() ? val : std::min(val, stack.top().second);
-        stack.emplace(val, minVal);
+        int min_val = stack_.empty() ? val : std::min(val, stack_.top().second);
+        stack_.emplace(val, min_val);
     }
 
     // Pop top value and return it
     auto pop() -> int {
-        int val = stack.top().first;
-        stack.pop();
+        int val = stack_.top().first;
+        stack_.pop();
         return val;
     }
 
     // Get current minimum
-    auto min() -> int {
-        return stack.top().second;
-    }
+    auto min() -> int { return stack_.top().second; }
 };
 
-auto main(int argc, char* argv[]) -> int {
+auto main(int /*argc*/, char* /*argv*/[]) -> int {
     std::vector<int> arr = {1, 2, 3, 4, 5};
 
     return 0;

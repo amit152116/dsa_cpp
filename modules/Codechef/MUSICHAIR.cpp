@@ -1,14 +1,14 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-int main() {
+auto main() -> int {
     // your code goes here
     ios_base::sync_with_stdio(false);
-    cin.tie(NULL);
-    int t;
+    cin.tie(nullptr);
+    int t = 0;
     cin >> t;
     while (t--) {
-        int n;
+        int n = 0;
         cin >> n;
         n--;
         unordered_set<int> st;
@@ -20,7 +20,7 @@ int main() {
             }
         }
 
-        cout << st.size() << endl;
+        cout << st.size() << '\n';
     }
     return 0;
 }

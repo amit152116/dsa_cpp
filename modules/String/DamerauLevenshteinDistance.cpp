@@ -1,9 +1,10 @@
 #include <bits/stdc++.h>
-#include <algorithm>
 #include <fmt/format.h>
 #include <fmt/ranges.h>
 
-std::vector<std::vector<int>> dp;
+#include <algorithm>
+
+std::vector<std::vector<int>> g_dp;
 
 /*
  * Damerau–Levenshtein Distance
@@ -43,15 +44,16 @@ std::vector<std::vector<int>> dp;
  * better)
  */
 
-int damerau_levenshtein(const std::string& a, const std::string& b,
-                        size_t i = 0, size_t j = 0) {
-    if (dp[i][j] != -1)
-        return dp[i][j];
+auto damerau_levenshtein(const std::string& a, const std::string& b,
+                         size_t i = 0, size_t j = 0) -> int {
+    if (g_dp[i][j] != -1) { return g_dp[i][j]; }
 
-    if (i == a.size())
+    if (i == a.size()) {
         return b.size() - j;  // insert remaining b
-    if (j == b.size())
+    }
+    if (j == b.size()) {
         return a.size() - i;  // delete remaining a
+    }
 
     int cost = (a[i] == b[j]) ? 0 : 1;
 
@@ -66,44 +68,49 @@ int damerau_levenshtein(const std::string& a, const std::string& b,
         res = std::min(res, 1 + damerau_levenshtein(a, b, i + 2, j + 2));
     }
 
-    return dp[i][j] = res;
+    return g_dp[i][j] = res;
 }
 
 void print_dp(const std::string& a, const std::string& b, int distance) {
-    int m, n;
+    int m = 0;
+    int n = 0;
     m = a.size();
     n = b.size();
 
     // Print top header
     fmt::print("\n    {:>3}", " ");  // top-left empty space
-    for (char c : b) fmt::print("{:>3}", c);
+    for (char c : b) {
+        fmt::print("{:>3}", c);
+    }
     fmt::print("\n");
 
     // Print rows
     for (int i = 0; i <= m; i++) {
-        if (i == 0)
+        if (i == 0) {
             fmt::print("{:>3} ", " ");  // top-left empty corner
-        else
+        } else {
             fmt::print("{:>3} ", a[i - 1]);  // left header
+        }
 
         for (int j = 0; j <= n; j++) {
-            fmt::print("{:>3}", dp[i][j]);
+            fmt::print("{:>3}", g_dp[i][j]);
         }
         fmt::print("\n");
     }
     fmt::print("\nLevenshtein distance: {}\n\n", distance);
 }
 
-int main() {
+auto main() -> int {
     std::string a = "Amit Kumar";
     std::string b = "Akhil Kumar";
 
-    int m, n;
+    int m = 0;
+    int n = 0;
     m = a.size();
     n = b.size();
 
     // Damerau-Levenshtein
-    dp = std::vector<std::vector<int>>(m + 1, std::vector<int>(n + 1, -1));
+    g_dp = std::vector<std::vector<int>>(m + 1, std::vector<int>(n + 1, -1));
     print_dp(a, b, damerau_levenshtein(a, b));
 
     return 0;

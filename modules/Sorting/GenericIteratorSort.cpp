@@ -18,13 +18,10 @@ using namespace std;
 // Node definition for Linked List
 // ---------------------------------------------------------------------------
 struct Node {
-    int   data;
-    Node* next;
+    int data;
+    Node* next{nullptr};
 
-    Node(int data) {
-        this->data = data;
-        this->next = nullptr;
-    }
+    explicit Node(int data) : data(data) {}
 };
 
 // ---------------------------------------------------------------------------
@@ -32,29 +29,27 @@ struct Node {
 // ---------------------------------------------------------------------------
 
 // Iterator for arrays: moves to the next integer in memory.
-int* iteratorArray(int** start) {
-    return (int*)start + 1;
+auto iterator_array(int** p_start) -> int* {
+    return reinterpret_cast<int*>(p_start) + 1;
 }
 
 // Iterator for linked list: moves to the next node's data.
-int* iteratorLinkedList(int** start) {
-    return *(start + 1);
-}
+auto iterator_linked_list(int** p_start) -> int* { return *(p_start + 1); }
 
 // ---------------------------------------------------------------------------
 // Comparator and Mutator
 // ---------------------------------------------------------------------------
 
 // Comparator: returns true if *a > *b (descending order).
-bool myComparator(int* a, int* b) {
-    return *a > *b;
+auto my_comparator(const int* p_a, const int* p_b) -> bool {
+    return *p_a > *p_b;
 }
 
 // Mutator: swaps two values in memory.
-void mutator(int* a, int* b) {
-    int temp = *a;
-    *a       = *b;
-    *b       = temp;
+void mutator(int* p_a, int* p_b) {
+    int temp = *p_a;
+    *p_a = *p_b;
+    *p_b = temp;
 }
 
 // ---------------------------------------------------------------------------
@@ -66,16 +61,13 @@ void mutator(int* a, int* b) {
 //
 // Implements a bubble-sort-like logic using iterators.
 // ---------------------------------------------------------------------------
-void sorting(int* start, int* (*iterator)(int**), int size) {
+void sorting(int* p_start, int* (*p_iterator)(int**), int size) {
     for (int i = 0; i < size; i++) {
-        int* current = start;
+        int* current = p_start;
         for (int j = 0; j < size; j++) {
-            int* next = iterator((int**)current);
-            if (next == nullptr)
-                break;
-            if (myComparator(current, next)) {
-                mutator(current, next);
-            }
+            int* next = p_iterator(reinterpret_cast<int**>(current));
+            if (next == nullptr) { break; }
+            if (my_comparator(current, next)) { mutator(current, next); }
             current = next;
         }
     }
@@ -84,7 +76,7 @@ void sorting(int* start, int* (*iterator)(int**), int size) {
 // ---------------------------------------------------------------------------
 // Main Function
 // ---------------------------------------------------------------------------
-int main() {
+auto main() -> int {
     // Example input array
     int arr[8] = {4, 6, 23, 8, 57, 23, 447, 432};
 
@@ -94,50 +86,50 @@ int main() {
     for (auto it : arr) {
         Node* curr = new Node(it);
         temp->next = curr;
-        temp       = temp->next;
+        temp = temp->next;
     }
 
     // Array and linked list start pointers
-    int* arrayStart = arr;
-    int* nodeStart  = (int*)head->next;
+    int* array_start = arr;
+    int* node_start = reinterpret_cast<int*>(head->next);
 
     // Example: swap first and fifth element in array
     mutator(arr, arr + 4);
 
     // Traverse array using iteratorArray
-    cout << "Array Traversal:" << endl;
+    cout << "Array Traversal:" << '\n';
     for (int i = 0; i < 8; i++) {
-        cout << *arrayStart << endl;
-        arrayStart = iteratorArray((int**)arrayStart);
+        cout << *array_start << '\n';
+        array_start = iterator_array(reinterpret_cast<int**>(array_start));
     }
 
     // Traverse linked list using iteratorLinkedList
-    cout << "\nLinked List Traversal:" << endl;
+    cout << "\nLinked List Traversal:" << '\n';
     for (int i = 0; i < 8; i++) {
-        cout << *nodeStart << endl;
-        nodeStart = iteratorLinkedList((int**)nodeStart);
+        cout << *node_start << '\n';
+        node_start = iterator_linked_list(reinterpret_cast<int**>(node_start));
     }
 
     // Reset start pointers
-    arrayStart = arr;
-    nodeStart  = (int*)head->next;
+    array_start = arr;
+    node_start = reinterpret_cast<int*>(head->next);
 
     // Sort array and linked list
-    sorting(arrayStart, iteratorArray, 8);
-    sorting(nodeStart, iteratorLinkedList, 8);
+    sorting(array_start, iterator_array, 8);
+    sorting(node_start, iterator_linked_list, 8);
 
     // Print sorted array
-    cout << "\nSorted Array:" << endl;
+    cout << "\nSorted Array:" << '\n';
     for (int i = 0; i < 8; i++) {
-        arrayStart = iteratorArray((int**)arrayStart);
-        cout << *arrayStart << endl;
+        array_start = iterator_array(reinterpret_cast<int**>(array_start));
+        cout << *array_start << '\n';
     }
 
     // Print sorted linked list
-    cout << "\nSorted Linked List:" << endl;
+    cout << "\nSorted Linked List:" << '\n';
     for (int i = 0; i < 8; i++) {
-        cout << *nodeStart << endl;
-        nodeStart = iteratorLinkedList((int**)nodeStart);
+        cout << *node_start << '\n';
+        node_start = iterator_linked_list(reinterpret_cast<int**>(node_start));
     }
 
     return 0;

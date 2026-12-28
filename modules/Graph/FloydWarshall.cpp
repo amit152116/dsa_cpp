@@ -1,6 +1,7 @@
 #include <bits/stdc++.h>
 using namespace std;
-#define INF 99999
+
+enum { INF = 99999 };
 
 /*
  * Definition:
@@ -49,13 +50,13 @@ using namespace std;
  *   - Iteratively update distances considering each vertex as an intermediate.
  *   - Detect negative cycles by checking dist[i][i] < 0 after updates.
  */
-void floydWarshall(vector<vector<int>> graph) {
-    int                 V    = graph.size();
+void floyd_warshall(const vector<vector<int>>& graph) {
+    int v = graph.size();
     vector<vector<int>> dist = graph;
 
-    for (int k = 0; k < V; k++) {
-        for (int i = 0; i < V; i++) {
-            for (int j = 0; j < V; j++) {
+    for (int k = 0; k < v; k++) {
+        for (int i = 0; i < v; i++) {
+            for (int j = 0; j < v; j++) {
                 if (dist[i][k] != INF && dist[k][j] != INF) {
                     dist[i][j] = min(dist[i][j], dist[i][k] + dist[k][j]);
                 }
@@ -65,30 +66,33 @@ void floydWarshall(vector<vector<int>> graph) {
 
     // Detect negative cycles
     bool cycle = false;
-    for (int i = 0; i < V; i++) {
+    for (int i = 0; i < v; i++) {
         if (dist[i][i] < 0) {
             cycle = true;
             break;
         }
     }
 
-    if (cycle)
-        cout << "Negative Cycle present." << endl;
+    if (cycle) { cout << "Negative Cycle present." << '\n'; }
 
     // Print distance matrix
-    for (auto row : dist) {
+    for (const auto& row : dist) {
         for (auto val : row) {
             cout << val << ' ';
         }
-        cout << endl;
+        cout << '\n';
     }
 }
 
-int main() {
+auto main() -> int {
     vector<vector<int>> graph = {
-        {0, 5, INF, 10}, {INF, 0, 3, INF}, {INF, INF, 0, 1}, {INF, 2, INF, 0}};
+        {0,   5,   INF, 10 },
+        {INF, 0,   3,   INF},
+        {INF, INF, 0,   1  },
+        {INF, 2,   INF, 0  }
+    };
 
-    floydWarshall(graph);
+    floyd_warshall(graph);
 
     return 0;
 }

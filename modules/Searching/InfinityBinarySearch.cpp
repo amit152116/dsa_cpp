@@ -1,16 +1,15 @@
 #include <bits/stdc++.h>
-#define fast                          \
+#define FAST                          \
     ios_base::sync_with_stdio(false); \
     cin.tie(NULL)
 using namespace std;
 
-int Binary_Search(vector<int> nums, int target, int start, int end) {
+auto binary_search(vector<int> nums, int target, int start, int end) -> int {
     while (start <= end) {
         int mid = start + (end - start) / 2;
 
-        if (nums[mid] == target) {
-            return mid;
-        } else if (target > nums[mid]) {
+        if (nums[mid] == target) { return mid; }
+        if (target > nums[mid]) {
             start = mid + 1;
         } else {
             end = mid - 1;
@@ -19,19 +18,19 @@ int Binary_Search(vector<int> nums, int target, int start, int end) {
     return -1;
 }
 
-int findpos(vector<int> arr, int target) {
-    int lo  = 0;
-    int hi  = 1;
+auto findpos(vector<int> arr, int target) -> int {
+    int lo = 0;
+    int hi = 1;
     int val = arr[0];
     while (val < target) {
-        lo  = hi;
-        hi  = 2 * hi;
+        lo = hi;
+        hi = 2 * hi;
         val = arr[hi];
     }
-    return Binary_Search(arr, target, lo, hi);
+    return binary_search(arr, target, lo, hi);
 }
 
-int main() {
+auto main() -> int {
     vector<int> arr = {
         3,   11,  11,  15,  15,  16,  23,  44,  48,  60,  60,  63,  64,
         71,  76,  81,  84,  85,  85,  87,  87,  90,  100, 103, 109, 110,

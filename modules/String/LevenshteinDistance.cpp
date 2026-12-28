@@ -1,9 +1,10 @@
 #include <bits/stdc++.h>
-#include <algorithm>
 #include <fmt/format.h>
 #include <fmt/ranges.h>
 
-std::vector<std::vector<int>> dp;
+#include <algorithm>
+
+std::vector<std::vector<int>> g_dp;
 
 /*
  * Levenshtein Distance (Recursive + Memoization)
@@ -47,84 +48,95 @@ std::vector<std::vector<int>> dp;
  *   - More general than Hamming (handles insertions/deletions).
  *   - Less powerful than Damerau–Levenshtein (no transpositions).
  */
-int levenshtein(const std::string& a, const std::string& b, size_t i = 0,
-                size_t j = 0) {
-    if (dp[i][j] != -1)
-        return dp[i][j];
+auto levenshtein(const std::string& a, const std::string& b, size_t i = 0,
+                 size_t j = 0) -> int {
+    if (g_dp[i][j] != -1) { return g_dp[i][j]; }
 
-    if (i == a.size())
-        return dp[i][j] = b.size() - j;  // insert remaining b
-    if (j == b.size())
-        return dp[i][j] = a.size() - i;  // delete remaining a
-
-    if (a[i] == b[j]) {
-        return dp[i][j] = levenshtein(a, b, i + 1, j + 1);
+    if (i == a.size()) {
+        return g_dp[i][j] = b.size() - j;  // insert remaining b
+    }
+    if (j == b.size()) {
+        return g_dp[i][j] = a.size() - i;  // delete remaining a
     }
 
-    return dp[i][j] = 1 + std::min(levenshtein(a, b, i + 1, j + 1),
-                               std::min(levenshtein(a, b, i, j + 1),
-                                        levenshtein(a, b, i + 1, j)));
+    if (a[i] == b[j]) { return g_dp[i][j] = levenshtein(a, b, i + 1, j + 1); }
+
+    return g_dp[i][j] = 1 + std::min(levenshtein(a, b, i + 1, j + 1),
+                                     std::min(levenshtein(a, b, i, j + 1),
+                                              levenshtein(a, b, i + 1, j)));
 }
 
-int levenshtein_iter(const std::string& a, const std::string& b) {
-    int m = a.size(), n = b.size();
+auto levenshtein_iter(const std::string& a, const std::string& b) -> int {
+    int m = a.size();
+    int n = b.size();
 
     // Initialize base cases
-    for (int i = 0; i <= m; i++) dp[i][0] = i;
-    for (int j = 0; j <= n; j++) dp[0][j] = j;
+    for (int i = 0; i <= m; i++) {
+        g_dp[i][0] = i;
+    }
+    for (int j = 0; j <= n; j++) {
+        g_dp[0][j] = j;
+    }
 
     // Fill DP table
     for (int i = 1; i <= m; i++) {
         for (int j = 1; j <= n; j++) {
-            if (a[i - 1] == b[j - 1])
-                dp[i][j] = dp[i - 1][j - 1];
-            else
-dp[i][j] = 1 + std::min(dp[i - 1][j - 1],
-                                        std::min(dp[i][j - 1], dp[i - 1][j]));
+            if (a[i - 1] == b[j - 1]) {
+                g_dp[i][j] = g_dp[i - 1][j - 1];
+            } else {
+                g_dp[i][j] =
+                    1 + std::min(g_dp[i - 1][j - 1],
+                                 std::min(g_dp[i][j - 1], g_dp[i - 1][j]));
+            }
         }
     }
-    return dp[m][n];
+    return g_dp[m][n];
 }
 
 void print_dp(const std::string& a, const std::string& b, int distance) {
-    int m, n;
+    int m = 0;
+    int n = 0;
     m = a.size();
     n = b.size();
 
     // Print top header
     fmt::print("\n    {:>3}", " ");  // top-left empty space
-    for (char c : b) fmt::print("{:>3}", c);
+    for (char c : b) {
+        fmt::print("{:>3}", c);
+    }
     fmt::print("\n");
 
     // Print rows
     for (int i = 0; i <= m; i++) {
-        if (i == 0)
+        if (i == 0) {
             fmt::print("{:>3} ", " ");  // top-left empty corner
-        else
+        } else {
             fmt::print("{:>3} ", a[i - 1]);  // left header
+        }
 
         for (int j = 0; j <= n; j++) {
-            fmt::print("{:>3}", dp[i][j]);
+            fmt::print("{:>3}", g_dp[i][j]);
         }
         fmt::print("\n");
     }
     fmt::print("\nLevenshtein distance: {}\n\n", distance);
 }
 
-int main() {
+auto main() -> int {
     std::string a = "Amit Kumar";
     std::string b = "Akhil Kumar";
 
-    int m, n;
+    int m = 0;
+    int n = 0;
     m = a.size();
     n = b.size();
 
     // Recursive
-    dp = std::vector<std::vector<int>>(m + 1, std::vector<int>(n + 1, -1));
+    g_dp = std::vector<std::vector<int>>(m + 1, std::vector<int>(n + 1, -1));
     print_dp(a, b, levenshtein(a, b));
 
     // Iterative
-    dp = std::vector<std::vector<int>>(m + 1, std::vector<int>(n + 1, -1));
+    g_dp = std::vector<std::vector<int>>(m + 1, std::vector<int>(n + 1, -1));
     print_dp(a, b, levenshtein_iter(a, b));
 
     return 0;

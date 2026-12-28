@@ -1,7 +1,7 @@
-#include <bits/stdc++.h>
-
 #include "../Data Structure/DisjointSet.hpp"
-#define fast                          \
+
+#include <bits/stdc++.h>
+#define FAST                          \
     ios_base::sync_with_stdio(false); \
     cin.tie(NULL)
 using namespace std;
@@ -46,16 +46,18 @@ using namespace std;
  *   - Sort edges by weight before processing.
  */
 
-int kruskalMST(vector<vector<int>>& edges, int n) {
-    Disjoint_Set set;
-    int          cost = 0;
+auto kruskal_mst(vector<vector<int>>& edges, int /*n*/) -> int {
+    DisjointSet set;
+    int cost = 0;
 
     // Sort edges by weight
     sort(edges.begin(), edges.end());
 
     // Process edges
     for (auto edge : edges) {
-        int w = edge[0], u = edge[1], v = edge[2];
+        int w = edge[0];
+        int u = edge[1];
+        int v = edge[2];
 
         int x = set.find_set(u);
         int y = set.find_set(v);
@@ -63,25 +65,33 @@ int kruskalMST(vector<vector<int>>& edges, int n) {
         if (x != y) {  // If no cycle
             set.union_sets(u, v);
             cost += w;
-            cout << u << ' ' << v << endl;
+            cout << u << ' ' << v << '\n';
         }
     }
 
     return cost;
 }
 
-int main() {
-    fast;
+auto main() -> int {
+    FAST;
 
     // {weight, vertex1, vertex2}
-    vector<vector<int>> edges = {{5, 1, 2}, {6, 2, 3}, {2, 4, 3},
-                                 {9, 1, 4}, {5, 3, 5}, {10, 5, 6},
-                                 {7, 6, 7}, {1, 7, 8}, {1, 8, 5}};
+    vector<vector<int>> edges = {
+        {5,  1, 2},
+        {6,  2, 3},
+        {2,  4, 3},
+        {9,  1, 4},
+        {5,  3, 5},
+        {10, 5, 6},
+        {7,  6, 7},
+        {1,  7, 8},
+        {1,  8, 5}
+    };
 
-    int n    = 8;  // Number of vertices
-    int cost = kruskalMST(edges, n);
+    int n = 8;  // Number of vertices
+    int cost = kruskal_mst(edges, n);
 
-    cout << "Cost of MST: " << cost << endl;
+    cout << "Cost of MST: " << cost << '\n';
 
     return 0;
 }

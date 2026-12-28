@@ -1,27 +1,27 @@
 #include <bits/stdc++.h>
 using namespace std;
-int swaps = 0;
+int g_swaps = 0;
 
-int partition(vector<int> &arr, int start, int end) {
-    int i     = start - 1;
+auto partition(vector<int>& arr, int start, int end) -> int {
+    int i = start - 1;
     int pivot = arr[end];
     for (int j = start; j < end; j++) {
         if (arr[j] < pivot) {
             i++;
             swap(arr[i], arr[j]);
-            swaps++;
+            g_swaps++;
         }
     }
     swap(arr[i + 1], arr[end]);
-    swaps++;
+    g_swaps++;
     return i + 1;
 }
 
-void quick_sort(vector<int> &arr, int start, int end) {
+void quick_sort(vector<int>& arr, int start, int end) {
     if (start < end) {
         int random = start + rand() % (end - start + 1);
         swap(arr[end], arr[random]);
-        swaps++;
+        g_swaps++;
         int pivot = partition(arr, start, end);
 
         quick_sort(arr, start, pivot - 1);
@@ -29,7 +29,7 @@ void quick_sort(vector<int> &arr, int start, int end) {
     }
 }
 
-int main() {
+auto main() -> int {
     vector<int> arr = {
         375, 274, 339, 471, 239, 187, 176, 15,  71,  116, 296, 355, 491,
         81,  85,  329, 195, 253, 11,  3,   174, 48,  84,  395, 261, 224,
@@ -40,13 +40,13 @@ int main() {
         409, 208, 493, 100, 424, 421, 329, 103, 76,  87,  291, 178, 317,
         221, 412, 360, 259, 90,  147, 447, 149, 153};
     int end = arr.size() - 1;
-    cout << "Size : " << end + 1 << endl;
+    cout << "Size : " << end + 1 << '\n';
     int start = 0;
     quick_sort(arr, start, end);
     for (auto i : arr) {
         cout << i << ' ';
     }
-    cout << endl << "No.of swaps : " << swaps << endl;
+    cout << '\n' << "No.of swaps : " << g_swaps << '\n';
 
     return 0;
 }

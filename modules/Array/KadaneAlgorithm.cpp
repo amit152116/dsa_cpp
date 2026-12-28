@@ -1,19 +1,19 @@
 #include <bits/stdc++.h>
-#define fast                          \
+#define FAST                          \
     ios_base::sync_with_stdio(false); \
     cin.tie(NULL)
 using namespace std;
 
-int kadane(vector<int> arr, int n) {
-    int sum    = 0;
-    int maxSum = 0;
+auto kadane(vector<int> arr, int n) -> int {
+    int sum = 0;
+    int max_sum = 0;
 
     for (int i = 0; i < n; i++) {
         sum += arr[i];
-        sum    = max(arr[i], sum + arr[i]);
-        maxSum = max(maxSum, arr[i]);
+        sum = max(arr[i], sum + arr[i]);
+        max_sum = max(max_sum, arr[i]);
     }
-    return maxSum;
+    return max_sum;
 }
 
 /*
@@ -35,22 +35,22 @@ int kadane(vector<int> arr, int n) {
    maximum of the two sums.
 */
 void circular_kadane(vector<int> arr, int n) {
-    int nonWrapingSum = kadane(arr, n);
-    int totalSum      = 0;
+    int non_wraping_sum = kadane(arr, n);
+    int total_sum = 0;
     for (int i = 0; i < n; i++) {
-        totalSum += arr[i];
+        total_sum += arr[i];
         arr[i] = -arr[i];
     };
-    int wrapingSum = totalSum + kadane(arr, n);
-    int maxSum     = max(wrapingSum, nonWrapingSum);
-    cout << "MAX Circular Sum Subarray " << maxSum << endl;
+    int wraping_sum = total_sum + kadane(arr, n);
+    int max_sum = max(wraping_sum, non_wraping_sum);
+    cout << "MAX Circular Sum Subarray " << max_sum << '\n';
 }
 
-int main() {
+auto main() -> int {
     vector<int> arr = {-2, 1, -3, 4, -1, 2, 1, -5, 4};
 
     int n = arr.size();
-    cout << "Max Sum Subarray" << kadane(arr, n) << endl << endl;
+    cout << "Max Sum Subarray" << kadane(arr, n) << '\n' << '\n';
 
     circular_kadane(arr, n);
     return 0;

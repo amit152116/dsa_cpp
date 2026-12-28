@@ -1,5 +1,5 @@
 #include <bits/stdc++.h>
-#define fast                          \
+#define FAST                          \
     ios_base::sync_with_stdio(false); \
     cin.tie(NULL)
 using namespace std;
@@ -15,11 +15,11 @@ with   m ≈ 10^18 . When comparing 10^6  strings with each other, the pro
 that at least one collision happens is now reduced to ≈10^-6 .
 */
 
-int main() {
-    string text    = "geeksforgeeks";
+auto main() -> int {
+    string text = "geeksforgeeks";
     string pattern = "geeks";
 
-    long long p   = 31;
+    long long p = 31;
     long long mod = 1e9 + 7;
 
     vector<long long> power(text.size(), 1);
@@ -44,7 +44,7 @@ int main() {
     for (size_t i = 0; i < text.size() - n + 1; i++) {
         long long cur_hash = (hash[i + n] + mod - hash[i]) % mod;
         if (cur_hash == (target_hash * power[i]) % mod) {
-            cout << i << "->" << i + n << endl;
+            cout << i << "->" << i + n << '\n';
         }
     }
 

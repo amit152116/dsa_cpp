@@ -3,13 +3,12 @@
 using namespace std;
 
 class URLShortner {
-   private:
-   public:
-    string encoding(string longUrl) {}
+  private:
+  public:
 
-    string decoding(string shortUrl) {}
+    auto encoding(const string& long_url) -> string {}
+
+    auto decoding(const string& short_url) -> string {}
 };
 
-int main() {
-    return 0;
-}
+auto main() -> int { return 0; }

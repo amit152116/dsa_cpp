@@ -3,75 +3,67 @@
 using namespace std;
 
 struct TrieNode {
-   public:
-    char      data;
-    TrieNode* children[26];
-    bool      isTerminal;
+  public:
 
-    TrieNode(char ch) {
-        this->data       = ch;
-        this->isTerminal = false;
+    char data;
+    TrieNode* children[26]{};
+    bool is_terminal{false};
 
-        for (int i = 0; i < 26; i++) {
-            this->children[i] = NULL;
+    explicit TrieNode(char ch) : data(ch) {
+        for (auto& i : this->children) {
+            i = nullptr;
         }
     }
 };
 
-void dfs(TrieNode* root) {
-    if (!root)
-        return;
+void dfs(TrieNode* p_root) {
+    if (!p_root) { return; }
 
-    printf("%c %d\n", root->data, root->isTerminal);
+    printf("%c %d\n", p_root->data, p_root->is_terminal);
 
-    for (int i = 0; i < 26; i++) {
-        dfs(root->children[i]);
+    for (auto& i : p_root->children) {
+        dfs(i);
     }
 }
 
 void insert(TrieNode*& root, string word) {
-    if (word.length() == 0) {
-        root->isTerminal = true;
+    if (word.empty()) {
+        root->is_terminal = true;
         return;
     }
 
-    int       idx = word[0] - 'a';
-    TrieNode* child;
+    int idx = word[0] - 'a';
+    TrieNode* child = nullptr;
     if (root->children[idx] != nullptr) {
         child = root->children[idx];
     } else {
-        child               = new TrieNode(word[0]);
+        child = new TrieNode(word[0]);
         root->children[idx] = child;
     }
     insert(child, word.substr(1));
 }
 
-bool search(TrieNode* root, string word) {
-    if (word.length() == 0)
-        return root->isTerminal;
-    if (!root)
-        return false;
+auto search(TrieNode* p_root, string word) -> bool {
+    if (word.empty()) { return p_root->is_terminal; }
+    if (!p_root) { return false; }
     int idx = word[0] - 'a';
 
-    return search(root->children[idx], word.substr(1));
+    return search(p_root->children[idx], word.substr(1));
 }
 
 void delete_word(TrieNode*& root, string word) {
-    if (word.length() == 0) {
-        root->isTerminal = false;
+    if (word.empty()) {
+        root->is_terminal = false;
         return;
     }
-    if (!root)
-        return;
+    if (!root) { return; }
 
     int idx = word[0] - 'a';
     delete_word(root->children[idx], word.substr(1));
-
-    return;
 }
 
-int main() {
-    TrieNode* root = new TrieNode('\0');
+auto main() -> int {
+    auto* root = new TrieNode('\0');
 
     insert(root, "amit");
     insert(root, "kumar");

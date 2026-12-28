@@ -1,15 +1,15 @@
 #pragma once
 
 #include "benchmark.hpp"
-#include "bits/stdc++.h"
 
+#include "bits/stdc++.h"
 #include <cstdint>
 
-constexpr int              MAX      = INT32_MAX;
-constexpr std::string_view FILENAME = "random_numbers.txt";
+constexpr int kMax = INT32_MAX;
+constexpr std::string_view kFilename = "random_numbers.txt";
 
-inline auto generateRandomNums(int n, int seed = 0, int max = MAX, int min = 0)
-    -> std::vector<int> {
+inline auto generate_random_nums(int n, int seed = 0, int max = kMax,
+                                 int /*min*/ = 0) -> std::vector<int> {
     std::vector<int> arr(n);
     {
         Benchmark bench("Generate Random Numbers");
@@ -28,8 +28,9 @@ inline auto generateRandomNums(int n, int seed = 0, int max = MAX, int min = 0)
     return arr;
 }
 
-inline void writeNumbersToFile(const std::vector<int>& numbers,
-                               const std::string_view& filename = FILENAME) {
+inline void write_numbers_to_file(
+    const std::vector<int>& numbers,
+    const std::string_view& filename = kFilename) {
     std::ofstream out((std::string(filename)));
 
     if (out.is_open()) {
@@ -38,15 +39,15 @@ inline void writeNumbersToFile(const std::vector<int>& numbers,
         }
         out.close();
     } else {
-        std::cerr << "Unable to open file for writing." << std::endl;
+        std::cerr << "Unable to open file for writing." << '\n';
     }
 }
 
-inline auto readNumbersFromFile(const std::string_view& filename = FILENAME)
+inline auto read_numbers_from_file(const std::string_view& filename = kFilename)
     -> std::vector<int> {
-    std::ifstream    in((std::string(filename)));
+    std::ifstream in((std::string(filename)));
     std::vector<int> numbers;
-    int              number;
+    int number = 0;
 
     if (in.is_open()) {
         while (in >> number) {
@@ -54,7 +55,7 @@ inline auto readNumbersFromFile(const std::string_view& filename = FILENAME)
         }
         in.close();
     } else {
-        std::cerr << "Unable to open file for reading." << std::endl;
+        std::cerr << "Unable to open file for reading." << '\n';
     }
 
     return numbers;

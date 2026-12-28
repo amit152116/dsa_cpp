@@ -41,18 +41,16 @@
  *   - Much faster but less flexible than Levenshtein.
  *   - Not usable when strings are of different lengths.
  */
-int hamming(const std::string& a, const std::string& b) {
-    if (a.size() != b.size())
+auto hamming(const std::string& a, const std::string& b) -> int {
+    if (a.size() != b.size()) {
         throw std::invalid_argument("Strings must be equal length");
+    }
 
     int dist = 0;
     for (size_t i = 0; i < a.size(); ++i) {
-        if (a[i] != b[i])
-            ++dist;
+        if (a[i] != b[i]) { ++dist; }
     }
     return dist;
 }
 
-int main(int argc, char* argv[]) {
-    return 0;
-}
+auto main(int /*argc*/, char* /*argv*/[]) -> int { return 0; }

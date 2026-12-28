@@ -11,10 +11,10 @@ using namespace std;
  *               Auxiliary Space: O(1)
  */
 
-int main() {
-    int  n     = 1000;
-    auto arr   = generateRandomNums(n, 42, 1000);
-    int  count = 0;
+auto main() -> int {
+    int n = 1000;
+    auto arr = generate_random_nums(n, 42, 1000);
+    int count = 0;
 
     for (int i = 0; i < n - 1; i++) {
         for (int j = 0; j < n - i - 1; j++) {
@@ -24,11 +24,9 @@ int main() {
             }
         }
     }
-    cout << "No of swaps required : " << count << endl;
+    cout << "No of swaps required : " << count << '\n';
     for (int i = 0; i < n; i++) {
-        if (i % 5 == 0) {
-            cout << endl;
-        }
+        if (i % 5 == 0) { cout << '\n'; }
         cout << arr[i] << "\t";
     }
 }

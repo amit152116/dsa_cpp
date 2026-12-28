@@ -1,15 +1,15 @@
-#include <bits/stdc++.h>
-
 #include "utils/randomNumbers.hpp"
+
+#include <bits/stdc++.h>
 using namespace std;
 
-int main() {
-    int  n     = 1000;
-    auto arr   = generateRandomNums(n, 42, 1000);
-    int  count = 0;
+auto main() -> int {
+    int n = 1000;
+    auto arr = generate_random_nums(n, 42, 1000);
+    int count = 0;
 
     for (int i = 1; i < n; i++) {
-        int j   = i - 1;
+        int j = i - 1;
         int key = arr[i];
         while (j >= 0 && arr[j] > key) {
             arr[j + 1] = arr[j];
@@ -21,5 +21,5 @@ int main() {
     for (auto i : arr) {
         cout << i << ' ';
     }
-    cout << "\nNo of swap required : " << count << endl;
+    cout << "\nNo of swap required : " << count << '\n';
 }

@@ -6,112 +6,96 @@ using namespace std;
  * ---------------------------
  */
 struct Node {
-    int   val;
-    Node* next;
+    int val;
+    Node* next{nullptr};
 
-    Node(int val) {
-        this->val = val;
-        next      = nullptr;
-    }
+    explicit Node(int val) : val(val) {}
 };
 
-class queue {
-   private:
-    Node* front;
-    Node* back;
+class Queue {
+  private:
 
-   public:
-    queue() {
-        front = NULL;
-        back  = NULL;
-    }
+    Node* front_{nullptr};
+    Node* back_{nullptr};
+
+  public:
+
+    Queue() = default;
 
     void push(int val) {
         Node* temp = new Node(val);
-        if (front) {
-            back->next = temp;
-            back       = temp;
+        if (front_) {
+            back_->next = temp;
+            back_ = temp;
         } else {
-            front = temp;
-            back  = temp;
+            front_ = temp;
+            back_ = temp;
         }
     }
 
     void pop() {
-        if (front) {
-            Node* toDelete = front;
-            front          = front->next;
-            delete toDelete;
+        if (front_) {
+            Node* to_delete = front_;
+            front_ = front_->next;
+            delete to_delete;
         } else {
-            back = NULL;
+            back_ = nullptr;
             cout << "Queue is empty";
         }
     }
 
-    bool empty() {
-        if (!front) {
-            return true;
-        } else {
-            return false;
-        }
-    }
+    auto empty() -> bool { return front_ == nullptr; }
 
-    int front_element() {
-        return front->val;
-    }
+    auto front_element() -> int { return front_->val; }
 
     void print() {
-        Node* temp = front;
+        Node* temp = front_;
         while (temp) {
             cout << temp->val << " -> ";
             temp = temp->next;
         }
-        cout << endl;
+        cout << '\n';
     }
 
-    int back_element() {
-        return back->val;
-    }
+    auto back_element() -> int { return back_->val; }
 };
 
 /*
  *    -----------------------------    Implementing Queue using Stack
  * ---------------------------
  */
-class queueStack {
-   private:
-    stack<int> st1;
-    stack<int> st2;
+class QueueStack {
+  private:
 
-   public:
-    queueStack() = default;
+    stack<int> st1_;
+    stack<int> st2_;
 
-    void push(int val) {
-        st1.push(val);
-    }
+  public:
+
+    QueueStack() = default;
+
+    void push(int val) { st1_.push(val); }
 
     void pop() {
-        if (st1.empty() && st2.empty()) {
+        if (st1_.empty() && st2_.empty()) {
             cout << "Queue is empty" << '\n';
             return;
         }
         peek();
-        st2.top();
+        st2_.top();
     }
 
     auto peek() -> int {
-        if (st2.empty()) {
-            while (!st1.empty()) {
-                st2.push(st1.top());
-                st1.pop();
+        if (st2_.empty()) {
+            while (!st1_.empty()) {
+                st2_.push(st1_.top());
+                st1_.pop();
             }
         }
-        return st2.top();
+        return st2_.top();
     }
 
-    auto empty() -> bool {
-        return st1.empty() && st2.empty();
-    }
+    auto empty() -> bool { return st1_.empty() && st2_.empty(); }
 };
 
 auto main() -> int {
@@ -119,7 +103,7 @@ auto main() -> int {
     q.push(5);
     q.push(4);
     q.push(9);
-    cout << q.top() << endl;
+    cout << q.top() << '\n';
     q.pop();
     cout << q.top();
 

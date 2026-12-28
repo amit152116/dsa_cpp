@@ -1,47 +1,43 @@
 #include <bits/stdc++.h>
-#define fast                          \
+#define FAST                          \
     ios_base::sync_with_stdio(false); \
     cin.tie(NULL)
 using namespace std;
 
-class RSA_KEY {
-   private:
-    int  Public_key, Private_key;
-    int  phi;
-    int  N;
+class RsaKey {
+  private:
+
+    int public_key_, private_key_;
+    int phi_{};
+    int n_{};
     void prime_sieve(int n);
 
-   public:
-    RSA_KEY(int n) {
+  public:
+
+    explicit RsaKey(int n) {
         prime_sieve(n);
         vector<int> e;
         vector<int> d;
-        vector<int> gcd(phi, 0);
-        for (int i = 2; i < phi; i++) {
+        vector<int> gcd(phi_, 0);
+        for (int i = 2; i < phi_; i++) {
             if (gcd[i] == 0) {
-                int divisor1 = __gcd(i, N);
-                int divisor2 = __gcd(i, phi);
-                if (divisor2 != 1 || divisor1 != 1) {
-                    gcd[i] = 1;
-                }
-                for (int j = i * i; j < phi; j += i) {
+                int divisor1 = __gcd(i, n_);
+                int divisor2 = __gcd(i, phi_);
+                if (divisor2 != 1 || divisor1 != 1) { gcd[i] = 1; }
+                for (int j = i * i; j < phi_; j += i) {
                     gcd[j] = 1;
                 }
             }
         }
-        for (int i = 2; i < phi; i++) {
-            if (gcd[i] == 0) {
-                e.push_back(i);
-            }
+        for (int i = 2; i < phi_; i++) {
+            if (gcd[i] == 0) { e.push_back(i); }
         }
         int size = e.size();
         for (int i = 0; i < size; i++) {
             int x = e[i];
             while (true) {
-                int mod = (x * e[i]) % phi;
-                if (mod == 1 && x != e[i] && x != N) {
-                    break;
-                }
+                int mod = (x * e[i]) % phi_;
+                if (mod == 1 && x != e[i] && x != n_) { break; }
                 x += 2;
             }
             d.push_back(x);
@@ -50,33 +46,25 @@ class RSA_KEY {
         for (int i = 0; i < size; i++) {
             int de = d[i] + e[i];
             if (de < sum) {
-                sum         = de;
-                Public_key  = e[i];
-                Private_key = d[i];
+                sum = de;
+                public_key_ = e[i];
+                private_key_ = d[i];
             }
         }
     }
 
-    ~RSA_KEY() {}
+    ~RsaKey() = default;
 
-    int get_N() {
-        return N;
-    }
+    [[nodiscard]] auto get_n() const -> int { return n_; }
 
-    int get_phi() {
-        return phi;
-    }
+    [[nodiscard]] auto get_phi() const -> int { return phi_; }
 
-    int get_Public_Key() {
-        return Public_key;
-    }
+    [[nodiscard]] auto get_public_key() const -> int { return public_key_; }
 
-    int get_Private_key() {
-        return Private_key;
-    }
+    [[nodiscard]] auto get_private_key() const -> int { return private_key_; }
 };
 
-void RSA_KEY::prime_sieve(int n) {
+void RsaKey::prime_sieve(int n) {
     vector<int> arr(n, 0);
     for (int i = 2; i < n; i++) {
         if (arr[i] == 0) {
@@ -86,31 +74,29 @@ void RSA_KEY::prime_sieve(int n) {
         }
     }
     vector<int> primes;
-    int         j = 0;
+    int j = 0;
     for (int i = n - 1; i > 1; i--) {
         if (arr[i] == 0) {
             primes.push_back(i);
             j++;
         }
-        if (j == 2) {
-            break;
-        }
+        if (j == 2) { break; }
     }
-    N   = primes[0] * primes[1];
-    phi = (primes[0] - 1) * (primes[1] - 1);
+    n_ = primes[0] * primes[1];
+    phi_ = (primes[0] - 1) * (primes[1] - 1);
 }
 
-int main() {
-    fast;
-    RSA_KEY key(6);
-    cout << key.get_N() << endl;
-    cout << key.get_Private_key() << endl;
-    cout << key.get_Public_Key() << endl;
+auto main() -> int {
+    FAST;
+    RsaKey key(6);
+    cout << key.get_n() << '\n';
+    cout << key.get_private_key() << '\n';
+    cout << key.get_public_key() << '\n';
 
-    int text   = 2;
-    int cipher = pow(text, key.get_Public_Key());
-    cipher     = cipher % key.get_N();
-    cout << cipher << endl;
+    int text = 2;
+    int cipher = pow(text, key.get_public_key());
+    cipher = cipher % key.get_n();
+    cout << cipher << '\n';
 
     return 0;
 }

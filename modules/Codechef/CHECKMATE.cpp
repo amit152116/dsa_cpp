@@ -1,14 +1,16 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-int main() {
+auto main() -> int {
     // your code goes here
     ios_base::sync_with_stdio(false);
-    cin.tie(0);
-    int t;
+    cin.tie(nullptr);
+    int t = 0;
     cin >> t;
     while (t--) {
-        pair<int, int> king, a, b;
+        pair<int, int> king;
+        pair<int, int> a;
+        pair<int, int> b;
         cin >> king.first >> king.second;
         cin >> a.first >> a.second;
         cin >> b.first >> b.second;
@@ -48,7 +50,7 @@ int main() {
                 }
             }
         }
-        cout << ans << endl;
+        cout << ans << '\n';
     }
     return 0;
 }

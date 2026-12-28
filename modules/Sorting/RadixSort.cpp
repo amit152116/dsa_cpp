@@ -1,7 +1,7 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-int main() {
+auto main() -> int {
     vector<int> arr = {
         375, 274, 339, 471, 239, 187, 176, 15,  71,  116, 296, 355, 491,
         81,  85,  329, 195, 253, 11,  3,   174, 48,  84,  395, 261, 224,

@@ -7,87 +7,86 @@
 #include <vector>
 
 namespace {
-    void mapMemory() {
-        // Create a local variable on the stack
-        std::map<int, std::string> myMap;
+void map_memory() {
+    // Create a local variable on the stack
+    std::map<int, std::string> my_map;
 
-        // Insert an element (allocated internally)
-        myMap[1] = "Hello, heap!";
+    // Insert an element (allocated internally)
+    my_map[1] = "Hello, heap!";
 
-        // Show the address of the container itself
-        print("Address of myMap (container object): ",
-              static_cast<void*>(&myMap));
-        print("Size of myMap (container object): ", sizeof(myMap));
-        print("End Address of myMap (container object): ",
-              static_cast<void*>(&myMap + 1));
+    // Show the address of the container itself
+    print("Address of myMap (container object): ", static_cast<void*>(&my_map));
+    print("Size of myMap (container object): ", sizeof(my_map));
+    print("End Address of myMap (container object): ",
+          static_cast<void*>(&my_map + 1));
 
-        // Get an iterator to the first element
-        auto it = myMap.begin();
+    // Get an iterator to the first element
+    auto it = my_map.begin();
 
-        // Show address of key and value stored in the heap
-        print("Address of key inside node:   ",
-              static_cast<const void*>(&it->first));
-        print("End Address of key inside node:   ",
-              static_cast<const void*>(&it->first + 1));
-        print("Address of value inside node: ",
-              static_cast<const void*>(&it->second));
-        print("End Address of value inside node:   ",
-              static_cast<const void*>(&it->second + 1));
-        print("=====================================");
+    // Show address of key and value stored in the heap
+    print("Address of key inside node:   ",
+          static_cast<const void*>(&it->first));
+    print("End Address of key inside node:   ",
+          static_cast<const void*>(&it->first + 1));
+    print("Address of value inside node: ",
+          static_cast<const void*>(&it->second));
+    print("End Address of value inside node:   ",
+          static_cast<const void*>(&it->second + 1));
+    print("=====================================");
+}
+
+void vector_memory() {
+    std::vector<int> arr(2);
+    print("Address of arr (container object): ", static_cast<void*>(&arr));
+    print("sizeof(arr): ", sizeof(arr));
+    print("container size: ", arr.size());
+    print("capacity: ", arr.capacity());
+
+    print("Address of first element: ", static_cast<void*>(arr.data()));
+
+    for (int i = 0; i < arr.size(); i++) {
+        print("Address of [", i,
+              "] element in arr: ", static_cast<void*>(&arr[i]));
+    }
+    arr.push_back(3);
+    arr.push_back(4);
+    print("container size: ", arr.size());
+    print("capacity: ", arr.capacity());
+    for (int i = 0; i < arr.size(); i++) {
+        print("Address of [", i,
+              "] element in arr: ", static_cast<void*>(&arr[i]));
+    }
+    arr.push_back(5);
+    print("container size: ", arr.size());
+    print("capacity: ", arr.capacity());
+    for (int i = 0; i < arr.size(); i++) {
+        print("Address of [", i,
+              "] element in arr: ", static_cast<void*>(&arr[i]));
+    }
+    arr.resize(8);
+    print("container size: ", arr.size());
+    print("capacity: ", arr.capacity());
+    for (int i = 0; i < arr.size(); i++) {
+        print("Address of [", i,
+              "] element in arr: ", static_cast<void*>(&arr[i]));
     }
 
-    void vectorMemory() {
-        std::vector<int> arr(2);
-        print("Address of arr (container object): ", static_cast<void*>(&arr));
-        print("sizeof(arr): ", sizeof(arr));
-        print("container size: ", arr.size());
-        print("capacity: ", arr.capacity());
+    print("=====================================");
+}
 
-        print("Address of first element: ", static_cast<void*>(arr.data()));
+void move_memory() {
+    std::string a = "This is a very long string that exceeds SSO limit...";
+    print(a);
+    print("Address of a (container object): ", static_cast<void*>(&a));
+    print("Address of first element in a: ", static_cast<void*>(a.data()));
 
-        for (int i = 0; i < arr.size(); i++) {
-            print("Address of [", i,
-                  "] element in arr: ", static_cast<void*>(&arr[i]));
-        }
-        arr.push_back(3);
-        arr.push_back(4);
-        print("container size: ", arr.size());
-        print("capacity: ", arr.capacity());
-        for (int i = 0; i < arr.size(); i++) {
-            print("Address of [", i,
-                  "] element in arr: ", static_cast<void*>(&arr[i]));
-        }
-        arr.push_back(5);
-        print("container size: ", arr.size());
-        print("capacity: ", arr.capacity());
-        for (int i = 0; i < arr.size(); i++) {
-            print("Address of [", i,
-                  "] element in arr: ", static_cast<void*>(&arr[i]));
-        }
-        arr.resize(8);
-        print("container size: ", arr.size());
-        print("capacity: ", arr.capacity());
-        for (int i = 0; i < arr.size(); i++) {
-            print("Address of [", i,
-                  "] element in arr: ", static_cast<void*>(&arr[i]));
-        }
-
-        print("=====================================");
-    }
-
-    void moveMemory() {
-        std::string a = "This is a very long string that exceeds SSO limit...";
-        print(a);
-        print("Address of a (container object): ", static_cast<void*>(&a));
-        print("Address of first element in a: ", static_cast<void*>(&a[0]));
-
-        std::string b = std::move(a);
-        print(a, b);
-        print("Address of b (container object): ", static_cast<void*>(&b));
-        print("Address of a (container object): ", static_cast<void*>(&a));
-        print("Address of first element in a: ", static_cast<void*>(&a[0]));
-        print("Address of first element in b: ", static_cast<void*>(&b[0]));
-    }
+    std::string b = std::move(a);
+    print(a, b);
+    print("Address of b (container object): ", static_cast<void*>(&b));
+    print("Address of a (container object): ", static_cast<void*>(&a));
+    print("Address of first element in a: ", static_cast<void*>(a.data()));
+    print("Address of first element in b: ", static_cast<void*>(b.data()));
+}
 }  // namespace
 
 auto main(int /*argc*/, char* /*argv*/[]) -> int {
@@ -105,9 +104,9 @@ auto main(int /*argc*/, char* /*argv*/[]) -> int {
     print("sizeof(ptr): ", sizeof(p));
     print("=====================================");
 
-    mapMemory();
-    vectorMemory();
-    moveMemory();
+    map_memory();
+    vector_memory();
+    move_memory();
 
     return 0;
 }

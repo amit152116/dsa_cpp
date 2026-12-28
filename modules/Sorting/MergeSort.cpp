@@ -13,12 +13,12 @@ sorted halves.
 *           Time Complexity : O(n.Logn)
 *           Auxiliary Space: O(n)
 */
-int swaps = 0;
+int g_swaps = 0;
 
 void merge(vector<int>& arr, int start, int mid, int end) {
     vector<int> brr;
-    int         i = start;
-    int         j = mid + 1;
+    int i = start;
+    int j = mid + 1;
     while (i <= mid && j <= end) {
         if (arr[i] <= arr[j]) {
             brr.push_back(arr[i]);
@@ -27,7 +27,7 @@ void merge(vector<int>& arr, int start, int mid, int end) {
             brr.push_back(arr[j]);
             j++;
         }
-        swaps++;
+        g_swaps++;
     }
     while (i <= mid) {
         brr.push_back(arr[i]);
@@ -40,31 +40,29 @@ void merge(vector<int>& arr, int start, int mid, int end) {
     for (int k = start; k <= end; k++) {
         arr[k] = brr[k - start];
     }
-    return;
 }
 
-void merge_Sort(vector<int>& arr, int start, int end) {
+void merge_sort(vector<int>& arr, int start, int end) {
     if (start < end) {
         int mid = start + (end - start) / 2;
-        merge_Sort(arr, start, mid);
-        merge_Sort(arr, mid + 1, end);
+        merge_sort(arr, start, mid);
+        merge_sort(arr, mid + 1, end);
         merge(arr, start, mid, end);
     }
-    return;
 }
 
-int main() {
-    int  n   = 1000;
-    auto arr = generateRandomNums(n, 42, 1000);
-    cout << "Size : " << n << endl;
+auto main() -> int {
+    int n = 1000;
+    auto arr = generate_random_nums(n, 42, 1000);
+    cout << "Size : " << n << '\n';
     int start = 0;
-    int end   = n - 1;
-    merge_Sort(arr, start, end);
+    int end = n - 1;
+    merge_sort(arr, start, end);
 
     for (int i = 0; i < n; i++) {
         cout << arr[i] << " ";
     }
-    cout << endl << "No. of swaps : " << swaps;
+    cout << '\n' << "No. of swaps : " << g_swaps;
     return 0;
 }
 

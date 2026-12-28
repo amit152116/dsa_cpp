@@ -5,82 +5,76 @@ using namespace std;
 
 template <typename T>
 struct Node {
-    T     val;
+    T val;
     Node* next;
 
-    Node(T val) {
-        this->val = val;
-        next      = nullptr;
-    }
+    explicit Node(T val) : next(nullptr) { this->val = val; }
 };
 
 template <typename T>
 class HashTable {
-   private:
-    vector<Node<T>*> arr;
-    int              capacity;
+  private:
 
-   public:
-    HashTable(int capacity) {
-        this->capacity = capacity;
-        arr.resize(capacity);
-        for (auto& node : arr) {
+    vector<Node<T>*> arr_;
+    int capacity_{};
+
+  public:
+
+    explicit HashTable(int capacity) {
+        this->capacity_ = capacity;
+        arr_.resize(capacity);
+        for (auto& node : arr_) {
             node = new Node(T());
         }
     }
 
     void push(T val) {
-        auto node = arr[hashCode(val)];
+        auto node = arr_[hash_code(val)];
         while (node->next) {
-            if (node->val == val)
-                return;
+            if (node->val == val) { return; }
             node = node->next;
         }
         node->next = new Node(val);
     }
 
     void pop(T val) {
-        auto node = arr[hashCode(val)];
+        auto node = arr_[hashCode(val)];
         while (node->next->val != val) {
             node = node->next;
         }
-        auto delElement = node->next;
-        node->next      = node->next->next;
-        delete delElement;
-        return;
+        auto del_element = node->next;
+        node->next = node->next->next;
+        delete del_element;
     }
 
-    bool contain(T val) {
-        auto node = arr[hashCode(val)];
+    auto contain(T val) -> bool {
+        auto node = arr_[hashCode(val)];
 
         while (node) {
-            if (node->val == val)
-                return true;
+            if (node->val == val) { return true; }
             node = node->next;
         }
         return false;
     }
 
-    int hashCode(int val) {
-        return val % capacity;
-    }
+    auto hash_code(int val) -> int { return val % capacity_; }
 
-    int hashCode(string str) {
+    auto hash_code(const string& str) -> int {
         static const int prime = 53;
 
         long long hash_val = 0;
-        long long power    = 1;
+        long long power = 1;
         for (auto ch : str) {
-            int val  = ch - 'a' + 1;
-            hash_val = (hash_val + val * power) % capacity;
-            power    = (power * prime) % capacity;
+            int val = ch - 'a' + 1;
+            hash_val = (hash_val + val * power) % capacity_;
+            power = (power * prime) % capacity_;
         }
-        cout << hash_val << endl;
+        cout << hash_val << '\n';
         return hash_val;
     }
 };
 
-int main() {
+auto main() -> int {
     HashTable<string> set(1000);
 
     set.push("amit");
