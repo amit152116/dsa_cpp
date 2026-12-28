@@ -6,7 +6,7 @@ project(
 
 add_compile_definitions(_GLIBCXX_PARALLEL)
 
-# Set C++17 as standard
+# Set C++20 as standard
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)

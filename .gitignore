@@ -41,3 +41,12 @@ coverage_report/
 # Documentation
 docs/html/
 docs/latex/
+
+# Profiling output
+perf.data*
+gmon.out
+*.gcda
+*.gcno
+
+# Generated input data
+random_numbers.txt

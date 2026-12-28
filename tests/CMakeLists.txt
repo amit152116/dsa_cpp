@@ -22,10 +22,7 @@ endif()
 add_executable(unit_tests ${TEST_SOURCES})
 
 # Link against your core library and gtest
-target_link_libraries(unit_tests PRIVATE ${PROJECT_NAME}_lib GTest::gtest_main)
-
-# Include directories
-target_include_directories(unit_tests PRIVATE ${PROJECT_SOURCE_DIR}/include)
+target_link_libraries(unit_tests PRIVATE utils GTest::gtest_main)
 
 # In tests/CMakeLists.txt, replace gtest_discover_tests with:
 include(GoogleTest)

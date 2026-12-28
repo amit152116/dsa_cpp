@@ -6,10 +6,10 @@ compiler ?=
 BUILD_SCRIPT := cbuild
 
 # Include master makefile
-include $(HOME)/.dotfiles/scripts/cmake.mk
+include $(HOME)/.dotfiles/scripts/bin/cmake.mk
 
 # Run the program
 .PHONY: run
 run:
 	@echo "▶ Running $(target)..."
-	./build/bin/$(target); \
+	./build/bin/$(target)

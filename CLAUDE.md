@@ -1,0 +1,34 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+Personal C++20 repo for learning and implementing algorithms and data structures, and for experimenting with any programming topic. Stubs and one-off demos are normal here.
+
+## Commands
+
+Requires `fmt`, `TBB` and `OpenMP` installed on the system.
+
+```bash
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug    # configure (Release for timing)
+cmake --build build --target ParallelSort       # build one module
+./build/bin/ParallelSort                        # run it
+cmake --build build -j8                         # build everything
+clang-format -i path/to/File.cpp
+```
+
+- Target name is the source file name without extension.
+- `-DENABLE_WARNINGS=ON` adds `-Wall -Wextra -Wpedantic`, plus `-Werror` in Debug.
+- `cbuild` is the user's own wrapper: `cbuild -b Debug -t ParallelSort`. Useful flags: `-s asan|tsan|ubsan`, `--bench`.
+- `make debug target=ParallelSort`, then `make run target=ParallelSort`. The `Makefile` wraps `cbuild` through `~/.dotfiles/scripts/bin/cmake.mk`, so it only works on the user's machine. Extra flags: `cmake="-DX=ON"`, `cxx="-g"`. `make bench` runs `format` first, which rewrites every C++ and CMake file in the repo. The `cross-*` targets fail: `cbuild` has no cross-compilation support.
+- There are no tests yet; verify a module by running its executable. To add GoogleTest tests, put `.cpp` files in `tests/`, configure with `-DBUILD_TESTS=ON`, build target `unit_tests`, then run `ctest --test-dir build` (one test: add `-R <name>`).
+
+## Architecture
+
+- `modules/<Topic>/*.cpp`: every `.cpp` is globbed into its own executable, so each needs its own `main`, and adding a file needs no CMake edit. File names must be unique across all topics, because they become target names. Use PascalCase.
+- Code shared between modules goes in a header (e.g. `modules/Data Structure/DisjointSet.hpp`), never a second `.cpp`.
+- Some topic directories contain spaces (`Data Structure`, `Dynamic Programming`, `Bit Manupulation`): quote paths.
+- `lib/`: static library `utils`, linked into every module.
+  - `utils/logger.hpp`: `print`, `debug`, `info`, `warn`, `error`, `fatal`. Global variadic functions that join arguments with spaces; they do not take format strings.
+  - `utils/benchmark.hpp`: RAII `Benchmark` timer that reports on destruction; `elapsed()` reads it early.
+  - `utils/randomNumbers.hpp`: random input generation, and reading/writing `random_numbers.txt` in the current directory.
+- `_GLIBCXX_PARALLEL` is defined globally, so `std::sort` and other standard algorithms may run in parallel. Account for this when benchmarking against them.
