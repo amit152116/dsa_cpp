@@ -1,3 +1,5 @@
+#include "utils/tree.hpp"
+
 #include <bits/stdc++.h>
 #define FAST                          \
     ios_base::sync_with_stdio(false); \
@@ -14,13 +16,6 @@ struct Node {
     explicit Node(int key) : val(key), right(nullptr) {}
 };
 
-void delete_tree(Node* p_root) {
-    if (p_root == nullptr) { return; }
-    delete_tree(p_root->left);
-    delete_tree(p_root->right);
-    delete p_root;
-}
-
 auto insert_in_bst(Node* p_root, int val) -> Node* {
     if (p_root == nullptr) { return new Node(val); }
     if (val < p_root->val) {
@@ -29,24 +24,6 @@ auto insert_in_bst(Node* p_root, int val) -> Node* {
         p_root->right = insert_in_bst(p_root->right, val);
     }
     return p_root;
-}
-
-void display(Node* p_root, const string& prefix = "", bool is_left = true) {
-    if (p_root == nullptr) {
-        cout << "Empty tree";
-        return;
-    }
-
-    if (p_root->right) {
-        display(p_root->right, prefix + (is_left ? "│   " : "    "), false);
-    }
-
-    cout << prefix + (is_left ? "└── " : "┌── ") + to_string(p_root->val) +
-                "\n";
-
-    if (p_root->left) {
-        display(p_root->left, prefix + (is_left ? "    " : "│   "), true);
-    }
 }
 
 // -----------------------------    Search in BST ----------------------------
