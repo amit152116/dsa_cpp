@@ -1,28 +1,57 @@
+#include "utils/check.hpp"
 #include "utils/logger.hpp"
 
 #include <bits/stdc++.h>
 using namespace std;
 
-auto main() -> int {
-    vector<int> arr = {1, 5, 6, 2, 9, 8};
-    priority_queue<int, vector<int>, greater<>> st;
-
-    for (auto i : arr) {
-        st.push(i);
-    }
-
+// Merging two files costs the sum of their sizes. Returns the lowest cost to
+// merge all files into one: always merge the two smallest.
+auto optimal_merge_cost(const vector<int>& sizes) -> int {
+    priority_queue<int, vector<int>, greater<>> st(sizes.begin(), sizes.end());
     int sum = 0;
-    int time = 0;
-    while (st.size() != 1) {
+    while (st.size() > 1) {
         int first = st.top();
         st.pop();
         int second = st.top();
         st.pop();
-        time = first + second;
-        sum += time;
-        st.push(time);
+        sum += first + second;
+        st.push(first + second);
     }
-    print(sum);
-    print(time);
-    return 0;
+    return sum;
+}
+
+// Tries every pair of files in every step
+auto brute_force(const vector<int>& sizes) -> int {
+    if (sizes.size() < 2) { return 0; }
+    int best = INT_MAX;
+    for (size_t i = 0; i < sizes.size(); i++) {
+        for (size_t j = 0; j < i; j++) {
+            auto rest = sizes;
+            rest.erase(rest.begin() + i);
+            rest[j] += sizes[i];
+            best = min(best, rest[j] + brute_force(rest));
+        }
+    }
+    return best;
+}
+
+void self_check() {
+    mt19937 generator(42);
+    for (int i = 0; i < 300; i++) {
+        vector<int> sizes(generator() % 6);
+        for (auto& size : sizes) {
+            size = 1 + generator() % 20;
+        }
+        check_equal(optimal_merge_cost(sizes), brute_force(sizes),
+                    fmt::format("merge {}", sizes));
+    }
+}
+
+auto main() -> int {
+    vector<int> arr = {1, 5, 6, 2, 9, 8};
+    print(optimal_merge_cost(arr));
+    print(accumulate(arr.begin(), arr.end(), 0));  // size of the merged file
+
+    self_check();
+    return check_result();
 }

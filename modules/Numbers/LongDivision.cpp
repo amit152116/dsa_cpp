@@ -1,26 +1,47 @@
+#include "utils/check.hpp"
 #include "utils/logger.hpp"
 
 #include <bits/stdc++.h>
 using namespace std;
 
-auto main() -> int {
-    string number = "3132313231";
-    long int divisor = 31;
+// Divides a decimal string by a positive number of up to 17 digits.
+// Returns {quotient, remainder}.
+auto long_division(const string& number,
+                   long int divisor) -> pair<string, long int> {
     string ans;
-
-    long int idx = 0;
-    long int temp = number[idx] - '0';
-    while (temp < divisor) {
-        temp = temp * 10 + (number[++idx] - '0');
-    }
-    while (number.size() > idx) {
-        ans += (temp / divisor) + '0';
-        if (number.size() > ++idx) {
-            temp = (temp % divisor) * 10 + number[idx] - '0';
+    long int temp = 0;
+    for (char digit : number) {
+        temp = temp * 10 + (digit - '0');
+        // Skip zeros at the start of the quotient
+        if (temp >= divisor || !ans.empty()) {
+            ans += static_cast<char>('0' + temp / divisor);
         }
+        temp %= divisor;
     }
-    temp = temp % divisor;
-    print(temp);
-    print(ans);
-    return 0;
+    if (ans.empty()) { ans = "0"; }
+    return {ans, temp};
+}
+
+void self_check() {
+    mt19937_64 generator(42);
+    for (int i = 0; i < 5000; i++) {
+        // Shift by a random amount, to get numbers of every length
+        uint64_t number = generator() >> generator() % 64;
+        long int divisor =
+            1 + static_cast<long int>(generator() >> (8 + generator() % 56));
+        auto [quotient, remainder] = long_division(to_string(number), divisor);
+        auto name = fmt::format("{} / {}", number, divisor);
+        check_equal(quotient, to_string(number / divisor), name);
+        check_equal(remainder, static_cast<long int>(number % divisor),
+                    name + " remainder");
+    }
+}
+
+auto main() -> int {
+    auto [quotient, remainder] = long_division("3132313231", 31);
+    print(remainder);
+    print(quotient);
+
+    self_check();
+    return check_result();
 }

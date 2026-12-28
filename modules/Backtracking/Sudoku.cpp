@@ -1,9 +1,11 @@
+#include "utils/check.hpp"
 #include "utils/logger.hpp"
 
 #include <bits/stdc++.h>
 using namespace std;
 
-auto safe(vector<vector<int>> arr, int x, int y, int num, int n) -> bool {
+auto safe(const vector<vector<int>>& arr, int x, int y, int num,
+          int n) -> bool {
     for (int i = 0; i < n; i++) {
         if (arr[x][i] == num) { return false; }
         if (arr[i][y] == num) { return false; }
@@ -45,6 +47,59 @@ auto solve_sudoku(vector<vector<int>>& arr, int n) -> bool {
     return false;
 }
 
+// True if every row, column and 3x3 box contains 1 to 9
+auto is_solved(const vector<vector<int>>& arr) -> bool {
+    const set<int> digits = {1, 2, 3, 4, 5, 6, 7, 8, 9};
+    for (int i = 0; i < 9; i++) {
+        set<int> row;
+        set<int> col;
+        set<int> box;
+        for (int j = 0; j < 9; j++) {
+            row.insert(arr[i][j]);
+            col.insert(arr[j][i]);
+            box.insert(arr[i / 3 * 3 + j / 3][i % 3 * 3 + j % 3]);
+        }
+        if (row != digits || col != digits || box != digits) { return false; }
+    }
+    return true;
+}
+
+void self_check() {
+    mt19937 generator(42);
+    for (int i = 0; i < 50; i++) {
+        // Take a solved grid, rename the digits and clear some cells
+        vector<int> names = {1, 2, 3, 4, 5, 6, 7, 8, 9};
+        shuffle(names.begin(), names.end(), generator);
+        vector<vector<int>> puzzle(9, vector<int>(9));
+        for (int row = 0; row < 9; row++) {
+            for (int col = 0; col < 9; col++) {
+                puzzle[row][col] = names[(row * 3 + row / 3 + col) % 9];
+            }
+        }
+        check_equal(is_solved(puzzle), true, "generated grid");
+        for (int j = 0; j < 45; j++) {
+            puzzle[generator() % 9][generator() % 9] = 0;
+        }
+
+        auto solution = puzzle;
+        check_equal(solve_sudoku(solution, 9), true, "has a solution");
+        check_equal(is_solved(solution), true, "solution is valid");
+        for (int row = 0; row < 9; row++) {
+            for (int col = 0; col < 9; col++) {
+                if (puzzle[row][col] == 0) { continue; }
+                check_equal(solution[row][col], puzzle[row][col],
+                            "given digits stay");
+            }
+        }
+    }
+
+    // The first cell needs a 9, but its column already has one
+    vector<vector<int>> impossible(9, vector<int>(9, 0));
+    impossible[0] = {0, 1, 2, 3, 4, 5, 6, 7, 8};
+    impossible[5][0] = 9;
+    check_equal(solve_sudoku(impossible, 9), false, "impossible puzzle");
+}
+
 auto main() -> int {
     // Sudoku Solving Problem
     vector<vector<int>> arr = {
@@ -69,4 +124,7 @@ auto main() -> int {
         }
         print();
     }
+
+    self_check();
+    return check_result();
 }

@@ -41,6 +41,9 @@ set(SELF_CHECKED_MODULES
     # Array
     KadaneAlgorithm
     SpiralMatrix
+    # Backtracking
+    N-Queen
+    Sudoku
     # Data Structure
     BST
     BinaryTree
@@ -71,6 +74,19 @@ set(SELF_CHECKED_MODULES
     KruskalMST
     PrimsMST
     TarjanAlgorithm
+    # Greedy
+    ActivitySelection
+    FractionalKnapsack
+    MaxMinDiff
+    OptimalPatternMerge
+    # Numbers
+    BinaryExponentiation
+    CatalanNumbers
+    KaratsubaMultiplication
+    LongDivision
+    LongMultiplication
+    PrimalityTest
+    ReverseNumber
     # Searching
     BinarySearch
     InfinityBinarySearch

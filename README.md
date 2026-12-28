@@ -24,7 +24,7 @@ Use `-DCMAKE_BUILD_TYPE=Release` for timing. To build everything, run `cmake --b
 
 ## Run the checks
 
-The array, data structure, dynamic programming, graph, searching, sorting and string programs check their own results. Build everything, then run them all:
+Most programs check their own results. Build everything, then run them all:
 
 ```bash
 cmake --build build -j8

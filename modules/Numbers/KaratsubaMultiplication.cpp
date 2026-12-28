@@ -1,3 +1,4 @@
+#include "utils/check.hpp"
 #include "utils/logger.hpp"
 
 #include <bits/stdc++.h>
@@ -80,9 +81,25 @@ auto karatsuba(string num1, string num2) -> string {
     return ans;
 }
 
+void self_check() {
+    mt19937_64 generator(42);
+    for (int i = 0; i < 2000; i++) {
+        // Shift by a random amount, to get numbers of every length
+        uint64_t a = generator() >> (32 + generator() % 32);
+        uint64_t b = generator() >> (32 + generator() % 32);
+        check_equal(karatsuba(to_string(a), to_string(b)), to_string(a * b),
+                    fmt::format("{} * {}", a, b));
+    }
+    // (10^50 - 1)^2 = 10^100 - 2 * 10^50 + 1
+    check_equal(karatsuba(string(50, '9'), string(50, '9')),
+                string(49, '9') + "8" + string(49, '0') + "1", "50 nines");
+}
+
 auto main() -> int {
     string a = "123456789";
     string b = "987654321";
     print(karatsuba(a, b));
-    return 0;
+
+    self_check();
+    return check_result();
 }
