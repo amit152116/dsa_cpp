@@ -12,30 +12,27 @@ class TrieNode {
         uint64_t mod = 1e9 + 9;
         uint64_t power = 1;
         uint64_t hash = 0;
-        uint64_t number = val;
 
-        while (number) {
-            auto unit = number % 2;
-            number = number / 2;
-            hash = (hash + power * unit) % mod;
+        auto add_digit = [&](uint64_t digit) {
+            hash = (hash + power * digit) % mod;
             power = (power * prime) % mod;
-        }
+        };
+        // Starts with a marker that is not a digit. Without it, a node with
+        // only a left child would have the same hash as one with only a right
+        // child.
+        auto add_child = [&](const TrieNode* p_child) {
+            add_digit(p_child ? 11 : 12);
+            if (!p_child) { return; }
+            for (uint64_t n = p_child->curr_hash; n > 0; n /= 10) {
+                add_digit(n % 10);
+            }
+        };
 
-        if (left) { number = left->curr_hash; }
-        while (number) {
-            auto unit = number % 10;
-            number = number / 10;
-            hash = (hash + power * unit) % mod;
-            power = (power * prime) % mod;
+        for (uint64_t n = val; n > 0; n /= 2) {
+            add_digit(n % 2);
         }
-
-        if (right) { number = right->curr_hash; }
-        while (number) {
-            auto unit = number % 10;
-            number = number / 10;
-            hash = (hash + power * unit) % mod;
-            power = (power * prime) % mod;
-        }
+        add_child(left);
+        add_child(right);
         return hash;
     }
 
@@ -84,6 +81,16 @@ auto root_hash(const vector<int>& leaves) -> uint64_t {
 void self_check() {
     mt19937 generator(42);
     for (int i = 0; i < 1000; i++) {
+        int val = generator() % 1000;
+        int child = generator() % 1000;
+        TrieNode only_left(val, new TrieNode(child), nullptr);
+        TrieNode only_right(val, nullptr, new TrieNode(child));
+        TrieNode leaf(val);
+        check_equal(only_left.curr_hash != only_right.curr_hash, true,
+                    fmt::format("left or right child: {}, {}", val, child));
+        check_equal(only_left.curr_hash != leaf.curr_hash, true,
+                    fmt::format("child or no child: {}, {}", val, child));
+
         vector<int> leaves(8);
         for (auto& leaf : leaves) {
             leaf = 1 + generator() % 1000000;
