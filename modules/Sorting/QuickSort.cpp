@@ -1,3 +1,5 @@
+#include "utils/randomNumbers.hpp"
+
 #include <bits/stdc++.h>
 using namespace std;
 int g_swaps = 0;
@@ -48,5 +50,8 @@ auto main() -> int {
     }
     cout << '\n' << "No.of swaps : " << g_swaps << '\n';
 
-    return 0;
+    auto sort_all = [](vector<int>& nums) {
+        quick_sort(nums, 0, static_cast<int>(nums.size()) - 1);
+    };
+    return sorts_correctly(sort_all) ? 0 : 1;
 }

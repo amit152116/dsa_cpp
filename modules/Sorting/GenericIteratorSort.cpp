@@ -11,6 +11,8 @@
 //  - Generic sorting function that works with different iterators.
 // ============================================================================
 
+#include "utils/randomNumbers.hpp"
+
 #include <bits/stdc++.h>
 using namespace std;
 
@@ -70,6 +72,24 @@ void sorting(int* p_start, int* (*p_iterator)(int**), int size) {
             if (my_comparator(current, next)) { mutator(current, next); }
             current = next;
         }
+    }
+}
+
+// Helpers for the self-check: sort a whole vector with each iterator
+void sort_as_array(vector<int>& nums) {
+    sorting(nums.data(), iterator_array, static_cast<int>(nums.size()));
+}
+
+void sort_as_linked_list(vector<int>& nums) {
+    if (nums.empty()) { return; }
+    vector<Node> nodes(nums.begin(), nums.end());
+    for (size_t i = 0; i + 1 < nodes.size(); i++) {
+        nodes[i].next = &nodes[i + 1];
+    }
+    sorting(reinterpret_cast<int*>(nodes.data()), iterator_linked_list,
+            static_cast<int>(nodes.size()));
+    for (size_t i = 0; i < nodes.size(); i++) {
+        nums[i] = nodes[i].data;
     }
 }
 
@@ -137,5 +157,8 @@ auto main() -> int {
         delete head;
         head = next;
     }
-    return 0;
+
+    bool correct =
+        sorts_correctly(sort_as_array) && sorts_correctly(sort_as_linked_list);
+    return correct ? 0 : 1;
 }

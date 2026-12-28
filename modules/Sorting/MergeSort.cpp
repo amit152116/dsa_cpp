@@ -63,7 +63,11 @@ auto main() -> int {
         cout << arr[i] << " ";
     }
     cout << '\n' << "No. of swaps : " << g_swaps;
-    return 0;
+
+    auto sort_all = [](vector<int>& nums) {
+        merge_sort(nums, 0, static_cast<int>(nums.size()) - 1);
+    };
+    return sorts_correctly(sort_all) ? 0 : 1;
 }
 
 /*

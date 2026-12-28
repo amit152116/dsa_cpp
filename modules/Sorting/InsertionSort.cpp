@@ -3,11 +3,10 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-auto main() -> int {
-    int n = 1000;
-    auto arr = generate_random_nums(n, 42, 1000);
+// Returns the number of shifts
+auto insertion_sort(vector<int>& arr) -> int {
+    int n = arr.size();
     int count = 0;
-
     for (int i = 1; i < n; i++) {
         int j = i - 1;
         int key = arr[i];
@@ -18,8 +17,16 @@ auto main() -> int {
         }
         arr[j + 1] = key;
     }
+    return count;
+}
+
+auto main() -> int {
+    int n = 1000;
+    auto arr = generate_random_nums(n, 42, 1000);
+    int count = insertion_sort(arr);
     for (auto i : arr) {
         cout << i << ' ';
     }
     cout << "\nNo of swap required : " << count << '\n';
+    return sorts_correctly(insertion_sort) ? 0 : 1;
 }

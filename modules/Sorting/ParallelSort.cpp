@@ -59,7 +59,23 @@ void parallel_merge_sort(std::vector<int>& src, std::vector<int>& dest,
     merge(src, dest, start, mid, end);
 }
 
-auto main() -> int {
+// Sorts with small thresholds, so that short arrays also use several threads
+auto self_check() -> bool {
+    auto sort_with = [](int threshold) {
+        return [threshold](std::vector<int>& nums) {
+            std::vector<int> src = nums;
+            parallel_merge_sort(src, nums, 0, static_cast<int>(nums.size()) - 1,
+                                threshold);
+        };
+    };
+    return sorts_correctly(sort_with(1000)) && sorts_correctly(sort_with(25));
+}
+
+auto main(int argc, char* argv[]) -> int {
+    if (!self_check()) { return 1; }
+    // ctest passes --check, to skip the benchmark on 20 million numbers
+    if (argc > 1 && std::string(argv[1]) == "--check") { return 0; }
+
     auto master_arr = generate_random_nums(20000000, 1243);
 
     std::vector<int> result;

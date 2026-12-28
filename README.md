@@ -22,6 +22,15 @@ cmake --build build --target MergeSort
 
 Use `-DCMAKE_BUILD_TYPE=Release` for timing. To build everything, run `cmake --build build -j8`.
 
+## Run the checks
+
+The sorting programs check their own results against `std::sort`. Build everything, then run them all:
+
+```bash
+cmake --build build -j8
+ctest --test-dir build
+```
+
 ## Add a module
 
 Create `modules/<Topic>/<Name>.cpp` with its own `main`. CMake picks it up without any edits. The file name must be unique across all topics because it becomes the target name.

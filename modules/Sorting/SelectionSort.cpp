@@ -12,11 +12,9 @@ finding the minimum element from unsorted part and putting it at the beginning.
 *               Auxiliary Space: O(1)
 ?               It can be useful when memory write is a costly operation
 */
-auto main() -> int {
-    int n = 1000;
-    auto arr = generate_random_nums(n, 42, 1000);
-    cout << n << '\n';
-
+// Returns the number of swaps
+auto selection_sort(vector<int>& arr) -> int {
+    int n = arr.size();
     int count = 0;
     for (int i = 0; i < n - 1; i++) {
         int min_idx = i;
@@ -28,9 +26,18 @@ auto main() -> int {
             count++;
         }
     }
+    return count;
+}
 
+auto main() -> int {
+    int n = 1000;
+    auto arr = generate_random_nums(n, 42, 1000);
+    cout << n << '\n';
+
+    int count = selection_sort(arr);
     cout << "No of swaps required : " << count << '\n';
     for (int i = 0; i < n; i++) {
         cout << arr[i] << ",";
     }
+    return sorts_correctly(selection_sort) ? 0 : 1;
 }

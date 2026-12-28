@@ -20,7 +20,9 @@ clang-format -i path/to/File.cpp
 - `-DENABLE_WARNINGS=ON` adds `-Wall -Wextra -Wpedantic`, plus `-Werror` in Debug.
 - `cbuild` is the user's own wrapper: `cbuild -b Debug -t ParallelSort`. Useful flags: `-s asan|tsan|ubsan`, `--bench`.
 - `make debug target=ParallelSort`, then `make run target=ParallelSort`. The `Makefile` wraps `cbuild` through `~/.dotfiles/scripts/bin/cmake.mk`, so it only works on the user's machine. Extra flags: `cmake="-DX=ON"`, `cxx="-g"`. `make bench` runs `format` first, which rewrites every C++ and CMake file in the repo. The `cross-*` targets fail: `cbuild` has no cross-compilation support.
-- There are no tests yet; verify a module by running its executable. To add GoogleTest tests, put `.cpp` files in `tests/`, configure with `-DBUILD_TESTS=ON`, build target `unit_tests`, then run `ctest --test-dir build` (one test: add `-R <name>`).
+- Tests are self-checks: a module's `main` runs its demo, then returns non-zero if its results are wrong. After building, run `ctest --test-dir build` (one module: add `-R MergeSort`). Only `Sorting` has them so far, except the `RadixSort` stub.
+- To add a self-check: put the algorithm in a function in the same `.cpp`, check it at the end of `main` (sorts use `sorts_correctly()` from `utils/randomNumbers.hpp`), and add the module to `SELF_CHECKED_MODULES` in `CMakeLists.txt`. Do not split a module into `.hpp` and `.cpp` for testing: one file per algorithm is intended.
+- `tests/` is unused GoogleTest scaffolding (`-DBUILD_TESTS=ON`).
 
 ## Architecture
 

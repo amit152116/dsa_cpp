@@ -35,6 +35,20 @@ find_package(OpenMP REQUIRED)
 # Add shared library
 add_subdirectory(lib)
 
+# Modules whose main() checks its own results and returns non-zero on failure.
+# Run them with ctest.
+enable_testing()
+set(SELF_CHECKED_MODULES
+    BubbleSort
+    CountingSort
+    GenericIteratorSort
+    InsertionBinarySort
+    InsertionSort
+    MergeSort
+    ParallelSort
+    QuickSort
+    SelectionSort)
+
 # --- Build each module file as its own executable ---
 file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/modules/*.cpp)
 
@@ -47,8 +61,15 @@ foreach(source ${SOURCES})
     PUBLIC OpenMP::OpenMP_CXX TBB::tbb)
 endforeach()
 
-# Tests
+foreach(module ${SELF_CHECKED_MODULES})
+  add_test(NAME ${module} COMMAND ${module} --check)
+  # One OpenMP thread: _GLIBCXX_PARALLEL would start a full thread team even for
+  # tiny arrays. TIMEOUT catches endless loops.
+  set_tests_properties(${module} PROPERTIES ENVIRONMENT "OMP_NUM_THREADS=1"
+                                            TIMEOUT 60)
+endforeach()
+
+# GoogleTest suite
 if(BUILD_TESTS)
-  enable_testing()
   add_subdirectory(tests)
 endif()
