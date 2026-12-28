@@ -1,4 +1,5 @@
 #include "utils/benchmark.hpp"
+#include "utils/check.hpp"
 #include "utils/logger.hpp"
 #include "utils/randomNumbers.hpp"
 

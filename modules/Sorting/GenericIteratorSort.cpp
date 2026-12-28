@@ -11,7 +11,7 @@
 //  - Generic sorting function that works with different iterators.
 // ============================================================================
 
-#include "utils/randomNumbers.hpp"
+#include "utils/check.hpp"
 
 #include <bits/stdc++.h>
 using namespace std;

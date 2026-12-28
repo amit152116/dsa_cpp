@@ -39,6 +39,13 @@ add_subdirectory(lib)
 # Run them with ctest.
 enable_testing()
 set(SELF_CHECKED_MODULES
+    # Array
+    KadaneAlgorithm
+    SpiralMatrix
+    # Searching
+    BinarySearch
+    InfinityBinarySearch
+    # Sorting
     BubbleSort
     CountingSort
     GenericIteratorSort
@@ -47,7 +54,14 @@ set(SELF_CHECKED_MODULES
     MergeSort
     ParallelSort
     QuickSort
-    SelectionSort)
+    SelectionSort
+    # String
+    DamerauLevenshteinDistance
+    DuplicateString
+    EncodingDecoding
+    HammingDistance
+    LevenshteinDistance
+    RabinKarp)
 
 # --- Build each module file as its own executable ---
 file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/modules/*.cpp)

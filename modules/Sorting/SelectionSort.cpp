@@ -1,3 +1,4 @@
+#include "utils/check.hpp"
 #include "utils/randomNumbers.hpp"
 
 #include <bits/stdc++.h>

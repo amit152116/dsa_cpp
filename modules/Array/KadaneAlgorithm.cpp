@@ -1,3 +1,5 @@
+#include "utils/check.hpp"
+
 #include <bits/stdc++.h>
 #define FAST                          \
     ios_base::sync_with_stdio(false); \
@@ -34,7 +36,7 @@ auto kadane(vector<int> arr, int n) -> int {
    arrays. Finally, we compare the sum obtained in both cases and return the
    maximum of the two sums.
 */
-void circular_kadane(vector<int> arr, int n) {
+auto circular_kadane(vector<int> arr, int n) -> int {
     int non_wraping_sum = kadane(arr, n);
     int total_sum = 0;
     for (int i = 0; i < n; i++) {
@@ -45,7 +47,39 @@ void circular_kadane(vector<int> arr, int n) {
     // If every element is negative, wrapping would mean an empty subarray
     int max_sum = non_wraping_sum < 0 ? non_wraping_sum
                                       : max(wraping_sum, non_wraping_sum);
-    cout << "MAX Circular Sum Subarray " << max_sum << '\n';
+    return max_sum;
+}
+
+// Tries every subarray, wrapping around the end if circular is true
+auto brute_force(const vector<int>& arr, bool circular) -> int {
+    int n = arr.size();
+    int best = INT_MIN;
+    for (int start = 0; start < n; start++) {
+        int sum = 0;
+        int max_length = circular ? n : n - start;
+        for (int length = 0; length < max_length; length++) {
+            sum += arr[(start + length) % n];
+            best = max(best, sum);
+        }
+    }
+    return best;
+}
+
+void self_check() {
+    mt19937 generator(42);
+    for (int i = 0; i < 1000; i++) {
+        int n = 1 + generator() % 10;
+        // Every third array has only negative numbers
+        int offset = i % 3 == 0 ? 21 : 10;
+        vector<int> arr(n);
+        for (auto& num : arr) {
+            num = static_cast<int>(generator() % 21) - offset;
+        }
+        check_equal(kadane(arr, n), brute_force(arr, false),
+                    fmt::format("max sum of {}", arr));
+        check_equal(circular_kadane(arr, n), brute_force(arr, true),
+                    fmt::format("max circular sum of {}", arr));
+    }
 }
 
 auto main() -> int {
@@ -54,6 +88,8 @@ auto main() -> int {
     int n = arr.size();
     cout << "Max Sum Subarray" << kadane(arr, n) << '\n' << '\n';
 
-    circular_kadane(arr, n);
-    return 0;
+    cout << "MAX Circular Sum Subarray " << circular_kadane(arr, n) << '\n';
+
+    self_check();
+    return check_result();
 }

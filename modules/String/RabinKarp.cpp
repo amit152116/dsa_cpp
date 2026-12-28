@@ -1,3 +1,5 @@
+#include "utils/check.hpp"
+
 #include <bits/stdc++.h>
 #define FAST                          \
     ios_base::sync_with_stdio(false); \
@@ -15,9 +17,10 @@ with   m ≈ 10^18 . When comparing 10^6  strings with each other, the pro
 that at least one collision happens is now reduced to ≈10^-6 .
 */
 
-auto main() -> int {
-    string text = "geeksforgeeks";
-    string pattern = "geeks";
+// Returns the start index of every match
+auto rabin_karp(const string& text, const string& pattern) -> vector<size_t> {
+    vector<size_t> matches;
+    if (pattern.size() > text.size()) { return matches; }
 
     long long p = 31;
     long long mod = 1e9 + 7;
@@ -44,9 +47,42 @@ auto main() -> int {
     for (size_t i = 0; i < text.size() - n + 1; i++) {
         long long cur_hash = (hash[i + n] + mod - hash[i]) % mod;
         if (cur_hash == (target_hash * power[i]) % mod) {
-            cout << i << "->" << i + n << '\n';
+            matches.push_back(i);
         }
     }
 
-    return 0;
+    return matches;
+}
+
+void self_check() {
+    mt19937 generator(42);
+    auto random_string = [&generator](int length) {
+        string str;
+        for (int i = 0; i < length; i++) {
+            str += static_cast<char>('a' + generator() % 2);
+        }
+        return str;
+    };
+    for (int i = 0; i < 1000; i++) {
+        string text = random_string(generator() % 30);
+        string pattern = random_string(1 + generator() % 5);
+        vector<size_t> expected;
+        for (size_t pos = text.find(pattern); pos != string::npos;
+             pos = text.find(pattern, pos + 1)) {
+            expected.push_back(pos);
+        }
+        check_equal(rabin_karp(text, pattern), expected,
+                    fmt::format("{} in {}", pattern, text));
+    }
+}
+
+auto main() -> int {
+    string text = "geeksforgeeks";
+    string pattern = "geeks";
+    for (size_t i : rabin_karp(text, pattern)) {
+        cout << i << "->" << i + pattern.size() << '\n';
+    }
+
+    self_check();
+    return check_result();
 }

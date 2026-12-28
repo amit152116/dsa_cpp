@@ -1,3 +1,5 @@
+#include "utils/check.hpp"
+
 #include <bits/stdc++.h>
 
 /*
@@ -53,4 +55,23 @@ auto hamming(const std::string& a, const std::string& b) -> int {
     return dist;
 }
 
-auto main(int /*argc*/, char* /*argv*/[]) -> int { return 0; }
+void self_check() {
+    check_equal(hamming("", ""), 0, "empty strings");
+    check_equal(hamming("abc", "abc"), 0, "equal strings");
+    check_equal(hamming("abc", "xyz"), 3, "all different");
+    check_equal(hamming("karolin", "kathrin"), 3, "karolin, kathrin");
+
+    bool thrown = false;
+    try {
+        hamming("a", "ab");
+    } catch (const std::invalid_argument&) { thrown = true; }
+    check_equal(thrown, true, "different lengths throw");
+}
+
+auto main() -> int {
+    fmt::print("Hamming distance of karolin and kathrin: {}\n",
+               hamming("karolin", "kathrin"));
+
+    self_check();
+    return check_result();
+}

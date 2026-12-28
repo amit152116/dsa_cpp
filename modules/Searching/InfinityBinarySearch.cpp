@@ -1,3 +1,5 @@
+#include "utils/check.hpp"
+
 #include <bits/stdc++.h>
 #define FAST                          \
     ios_base::sync_with_stdio(false); \
@@ -19,15 +21,33 @@ auto binary_search(vector<int> nums, int target, int start, int end) -> int {
 }
 
 auto findpos(vector<int> arr, int target) -> int {
+    // A real array ends, so never look past its last element
+    int last = static_cast<int>(arr.size()) - 1;
     int lo = 0;
-    int hi = 1;
-    int val = arr[0];
-    while (val < target) {
+    int hi = min(1, last);
+    while (hi < last && arr[hi] < target) {
         lo = hi;
-        hi = 2 * hi;
-        val = arr[hi];
+        hi = min(2 * hi, last);
     }
     return binary_search(arr, target, lo, hi);
+}
+
+void self_check() {
+    mt19937 generator(42);
+    for (int size = 1; size <= 50; size++) {
+        vector<int> arr(size);
+        for (auto& num : arr) {
+            num = generator() % 60;
+        }
+        sort(arr.begin(), arr.end());
+        for (int target = -1; target <= 60; target++) {
+            int idx = findpos(arr, target);
+            bool found = idx >= 0 && idx < size && arr[idx] == target;
+            bool exists = count(arr.begin(), arr.end(), target) > 0;
+            check_equal(found, exists,
+                        fmt::format("search {} in {}", target, arr));
+        }
+    }
 }
 
 auto main() -> int {
@@ -41,6 +61,8 @@ auto main() -> int {
         400, 407, 409, 409, 412, 412, 421, 422, 424, 434, 438, 447, 466,
         471, 473, 476, 482, 489, 491, 492, 493, 494};
     int target = 197;
-    cout << findpos(arr, target);
-    return 0;
+    cout << findpos(arr, target) << '\n';
+
+    self_check();
+    return check_result();
 }

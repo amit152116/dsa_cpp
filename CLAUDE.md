@@ -20,8 +20,8 @@ clang-format -i path/to/File.cpp
 - `-DENABLE_WARNINGS=ON` adds `-Wall -Wextra -Wpedantic`, plus `-Werror` in Debug.
 - `cbuild` is the user's own wrapper: `cbuild -b Debug -t ParallelSort`. Useful flags: `-s asan|tsan|ubsan`, `--bench`.
 - `make debug target=ParallelSort`, then `make run target=ParallelSort`. The `Makefile` wraps `cbuild` through `~/.dotfiles/scripts/bin/cmake.mk`, so it only works on the user's machine. Extra flags: `cmake="-DX=ON"`, `cxx="-g"`. `make bench` runs `format` first, which rewrites every C++ and CMake file in the repo. The `cross-*` targets fail: `cbuild` has no cross-compilation support.
-- Tests are self-checks: a module's `main` runs its demo, then returns non-zero if its results are wrong. After building, run `ctest --test-dir build` (one module: add `-R MergeSort`). Only `Sorting` has them so far, except the `RadixSort` stub.
-- To add a self-check: put the algorithm in a function in the same `.cpp`, check it at the end of `main` (sorts use `sorts_correctly()` from `utils/randomNumbers.hpp`), and add the module to `SELF_CHECKED_MODULES` in `CMakeLists.txt`. Do not split a module into `.hpp` and `.cpp` for testing: one file per algorithm is intended.
+- Tests are self-checks: a module's `main` runs its demo, then returns non-zero if its results are wrong. After building, run `ctest --test-dir build` (one module: add `-R MergeSort`). `Array`, `Searching`, `Sorting` and `String` have them, except stubs.
+- To add a self-check: put the algorithm in a function in the same `.cpp`, check it at the end of `main` with `check_equal()` and `return check_result();` from `utils/check.hpp` (sorts use `sorts_correctly()`), preferably against a brute-force version on random inputs, and add the module to `SELF_CHECKED_MODULES` in `CMakeLists.txt`. Do not split a module into `.hpp` and `.cpp` for testing: one file per algorithm is intended.
 - `tests/` is unused GoogleTest scaffolding (`-DBUILD_TESTS=ON`).
 
 ## Architecture
@@ -32,5 +32,7 @@ clang-format -i path/to/File.cpp
 - `lib/`: header-only library `utils` (CMake `INTERFACE` target), linked into every module. Mark non-template functions in its headers `inline`.
   - `utils/logger.hpp`: `print`, `debug`, `info`, `warn`, `error`, `fatal`. Global variadic functions that join arguments with spaces; they do not take format strings.
   - `utils/benchmark.hpp`: RAII `Benchmark` timer that reports on destruction; `elapsed()` reads it early.
+  - `utils/check.hpp`: self-checks, `check_equal(actual, expected, name)`, `check_result()`, `sorts_correctly()`.
+  - `utils/tree.hpp`: `display()` and `delete_tree()` for any node with `val`, `left` and `right`.
   - `utils/randomNumbers.hpp`: random input generation, and reading/writing `random_numbers.txt` in the current directory.
 - `_GLIBCXX_PARALLEL` is defined globally, so `std::sort` and other standard algorithms may run in parallel. Account for this when benchmarking against them.

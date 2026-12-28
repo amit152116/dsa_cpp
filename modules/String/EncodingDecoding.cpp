@@ -1,3 +1,5 @@
+#include "utils/check.hpp"
+
 #include <bits/stdc++.h>
 
 using namespace std;
@@ -48,10 +50,28 @@ class URLShortner {
     }
 };
 
+void self_check() {
+    URLShortner shortner;
+    set<string> short_urls;
+    for (int i = 0; i < 5000; i++) {
+        string long_url = "https://example.com/" + to_string(i);
+        string short_url = shortner.encoding(long_url);
+        short_urls.insert(short_url);
+        check_equal(shortner.decoding(short_url), long_url, "round trip");
+        check_equal(shortner.encoding(long_url), short_url,
+                    "same URL gives the same code");
+    }
+    check_equal(short_urls.size(), 5000U, "codes are unique");
+    check_equal(shortner.decoding("http://tiny.url/ZZZZ"), "", "unknown code");
+    check_equal(shortner.decoding("abc"), "", "not a short URL");
+}
+
 auto main() -> int {
     URLShortner shortner;
     string short_url = shortner.encoding("https://example.com/some/long/path");
     cout << short_url << '\n';
     cout << shortner.decoding(short_url) << '\n';
-    return 0;
+
+    self_check();
+    return check_result();
 }

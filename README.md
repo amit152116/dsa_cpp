@@ -24,7 +24,7 @@ Use `-DCMAKE_BUILD_TYPE=Release` for timing. To build everything, run `cmake --b
 
 ## Run the checks
 
-The sorting programs check their own results against `std::sort`. Build everything, then run them all:
+The array, searching, sorting and string programs check their own results. Build everything, then run them all:
 
 ```bash
 cmake --build build -j8

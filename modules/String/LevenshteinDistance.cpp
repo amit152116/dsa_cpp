@@ -1,3 +1,5 @@
+#include "utils/check.hpp"
+
 #include <bits/stdc++.h>
 #include <fmt/format.h>
 #include <fmt/ranges.h>
@@ -122,6 +124,38 @@ void print_dp(const std::string& a, const std::string& b, int distance) {
     fmt::print("\nLevenshtein distance: {}\n\n", distance);
 }
 
+void self_check() {
+    auto reset = [](const std::string& a, const std::string& b) {
+        g_dp.assign(a.size() + 1, std::vector<int>(b.size() + 1, -1));
+    };
+
+    struct Case {
+        std::string a, b;
+        int distance;
+    };
+
+    const std::vector<Case> cases = {
+        {"",        "",        0},
+        {"",        "abc",     3},
+        {"abc",     "",        3},
+        {"abc",     "abc",     0},
+        {"kitten",  "sitting", 3},
+        {"flaw",    "lawn",    2},
+        {"ab",      "ba",      2},
+        {"sitting", "kitten",  3},
+        {"xabcd",   "abcd",    1},
+        {"abxcd",   "abcd",    1}
+    };
+    for (const auto& it : cases) {
+        auto name = fmt::format("'{}' to '{}'", it.a, it.b);
+        reset(it.a, it.b);
+        check_equal(levenshtein(it.a, it.b), it.distance, name + " recursive");
+        reset(it.a, it.b);
+        check_equal(levenshtein_iter(it.a, it.b), it.distance,
+                    name + " iterative");
+    }
+}
+
 auto main() -> int {
     std::string a = "Amit Kumar";
     std::string b = "Akhil Kumar";
@@ -139,5 +173,6 @@ auto main() -> int {
     g_dp = std::vector<std::vector<int>>(m + 1, std::vector<int>(n + 1, -1));
     print_dp(a, b, levenshtein_iter(a, b));
 
-    return 0;
+    self_check();
+    return check_result();
 }

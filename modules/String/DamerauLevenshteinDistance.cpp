@@ -1,3 +1,5 @@
+#include "utils/check.hpp"
+
 #include <bits/stdc++.h>
 #include <fmt/format.h>
 #include <fmt/ranges.h>
@@ -28,8 +30,12 @@ std::vector<std::vector<int>> g_dp;
  *   Space: O(n * m) (can be optimized to O(min(n,m)))
  *
  * Example:
- *   damerau_levenshtein("ca", "abc") = 2
- *   ("ca" → "ac" [transpose] → "abc" [insert 'b'])
+ *   damerau_levenshtein("hte", "the") = 1  (transpose 'h' and 't')
+ *
+ * Note:
+ *   This is the restricted version (optimal string alignment): swapped
+ *   characters cannot be edited again. So "ca" → "abc" is 3 here, while the
+ *   unrestricted distance is 2 ("ca" → "ac" → "abc").
  *
  * Use Cases:
  *   - Spell check & autocorrect ("hte" → "the")
@@ -100,6 +106,30 @@ void print_dp(const std::string& a, const std::string& b, int distance) {
     fmt::print("\nLevenshtein distance: {}\n\n", distance);
 }
 
+void self_check() {
+    struct Case {
+        std::string a, b;
+        int distance;
+    };
+
+    const std::vector<Case> cases = {
+        {"",       "",        0},
+        {"",       "abc",     3},
+        {"abc",    "",        3},
+        {"abc",    "abc",     0},
+        {"kitten", "sitting", 3},
+        {"ab",     "ba",      1},
+        {"hte",    "the",     1},
+        {"abcd",   "badc",    2},
+        {"ca",     "abc",     3}
+    };
+    for (const auto& it : cases) {
+        g_dp.assign(it.a.size() + 1, std::vector<int>(it.b.size() + 1, -1));
+        check_equal(damerau_levenshtein(it.a, it.b), it.distance,
+                    fmt::format("'{}' to '{}'", it.a, it.b));
+    }
+}
+
 auto main() -> int {
     std::string a = "Amit Kumar";
     std::string b = "Akhil Kumar";
@@ -113,5 +143,6 @@ auto main() -> int {
     g_dp = std::vector<std::vector<int>>(m + 1, std::vector<int>(n + 1, -1));
     print_dp(a, b, damerau_levenshtein(a, b));
 
-    return 0;
+    self_check();
+    return check_result();
 }
