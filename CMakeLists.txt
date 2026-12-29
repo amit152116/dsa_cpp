@@ -39,9 +39,11 @@ add_subdirectory(lib)
 # --- Modules ---
 # Every .cpp file in modules/ becomes its own executable. New files are found
 # automatically. A module that includes utils/check.hpp checks its own results,
-# so it also becomes a test: run them with ctest.
+# so it also becomes a test: run them with ctest. The files in tests/ test the
+# library in lib/ and work the same way.
 enable_testing()
-file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/modules/*.cpp)
+file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/modules/*.cpp
+     ${PROJECT_SOURCE_DIR}/tests/*.cpp)
 
 foreach(source ${SOURCES})
   get_filename_component(module ${source} NAME_WE)

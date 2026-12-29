@@ -26,6 +26,7 @@ clang-format -i path/to/File.cpp
 ## Architecture
 
 - `modules/<Topic>/*.cpp`: every `.cpp` is globbed into its own executable, so each needs its own `main`, and adding a file needs no CMake edit. File names must be unique across all topics, because they become target names. Use PascalCase.
+- `tests/*.cpp`: tests of the library in `lib/`, for example `TraceTest.cpp` for `utils/trace.hpp`. A module contains only its algorithm, its self-check and its demo; never put library tests there. Each test is its own executable and `ctest` test, and has no demo. Run one with `./r -t TraceTest`.
 - Code shared between modules goes in a header (e.g. `modules/DataStructures/DisjointSet.hpp`), never a second `.cpp`.
 - `lib/`: header-only library `utils` (CMake `INTERFACE` target), linked into every module. Mark non-template functions in its headers `inline`.
   - `utils/logger.hpp`: all modules use it for output instead of `cout`. In a class that has its own `print` or `put` member, call `::print` or `::put`. `print(...)` joins with spaces and adds a newline, `put(...)` adds nothing, `printfmt("{:>5}", x)` takes a format string, `flush()`. `debug`, `info`, `warn`, `error`, `fatal` add level and time; `warn` and above go to stderr. Read input with it too, not with `cin`: `input<int>("Size: ")`, `input_to(x, y)`, `input_vector<int>(n)`, `input_line()`. Never call `sync_with_stdio(false)`: it breaks the order when mixed with `cin` or `cout`. Only the public functions are in this file; internals are in `utils/detail/logger_impl.hpp`, which modules must not include.

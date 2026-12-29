@@ -132,7 +132,7 @@ build_target() {
 }
 
 build_and_run() {
-    if $check && [[ -n $name ]] && ! find "$root/modules" -name "$name.cpp" \
+    if $check && [[ -n $name ]] && ! find "$root/modules" "$root/tests" -name "$name.cpp" \
         -exec grep -qE '^#include ["<]utils/check\.hpp' {} \; -print | grep -q .; then
         echo "r: $name has no self-check: it does not include utils/check.hpp" >&2
         return 1
@@ -225,7 +225,10 @@ if $create; then
     exit
 fi
 
-mapfile -t programs < <(find "$root/modules" -name '*.cpp' -printf '%f\n' | sed 's/\.cpp$//' | sort)
+# The library tests are only offered with -t
+folders=("$root/modules")
+$check && folders+=("$root/tests")
+mapfile -t programs < <(find "${folders[@]}" -name '*.cpp' -printf '%f\n' | sed 's/\.cpp$//' | sort)
 
 name=
 if (($#)); then
@@ -261,7 +264,7 @@ while true; do
     [[ -t 1 ]] && clear
     build_and_run "$@"
     echo "--- exit code $?, waiting for changes (Ctrl-C stops)" >&2
-    until [[ -n $(find "$root/modules" "$root/lib" -type f -newer "$stamp" -print -quit) ]]; do
+    until [[ -n $(find "$root/modules" "$root/lib" "$root/tests" -type f -newer "$stamp" -print -quit) ]]; do
         sleep 0.3
     done
 done
