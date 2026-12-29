@@ -6,7 +6,6 @@
 #include "utils/benchmark.hpp"
 #include "utils/check.hpp"
 #include "utils/logger.hpp"
-#include "utils/randomNumbers.hpp"
 
 #include "bits/stdc++.h"
 #include <cmath>
@@ -78,50 +77,43 @@ void self_check() {
     sorts_correctly(sort_with(25));
 }
 
-// Sorts with several thresholds. Returns the time of the last one.
-auto benchmark_parallel(const std::vector<int>& numbers) -> double {
-    auto n_threads = std::thread::hardware_concurrency();  // e.g., 8
-    print("No. of threads :", n_threads);
-    print("Threshold :", numbers.size() / n_threads);  // size per thread
-
-    double duration = 0;
-    for (int threshold : {262144, 65536, 131072, 524288, 1048576}) {
-        std::vector<int> buffer = numbers;
-        std::vector<int> arr = numbers;
-
-        print("Threshold : ", threshold);
-        Benchmark bench("Parallel Sort");
-        parallel_merge_sort(arr, buffer, 0, arr.size() - 1, threshold);
-        duration = bench.elapsed();
-    }
-    return duration;
-}
-
-void benchmark_std_sort(std::vector<int> arr) {
-    Benchmark bench("std::Sort with Parallelism");
-    std::sort(std::execution::par, arr.begin(), arr.end());
-}
-
-auto benchmark_single_thread(std::vector<int> arr) -> double {
-    std::vector<int> buffer = arr;
-    Benchmark bench("Sort");
-    merge_sort(arr, buffer, 0, arr.size() - 1);
-    return bench.elapsed();
-}
-
 void demo() {
-    auto numbers = generate_random_nums(20000000, 1243);
-    double thread_duration = benchmark_parallel(numbers);
-    benchmark_std_sort(numbers);
-    double duration = benchmark_single_thread(numbers);
+    using Numbers = std::vector<int>;
 
-    auto percent = (duration - thread_duration) * 100.0 / thread_duration;
-    printfmt("Parallel mergeSort is {:.2f}% faster than mergeSort\n", percent);
+    // This race is about threads, so they are not limited. merge_sort needs up
+    // to a second in a Debug build.
+    Race<Numbers, Numbers> race({.max_run = 2, .threads = 0});
 
-    for (int i = 0; i < 100; i++) {
-        printfmt("{}, ", numbers[i]);
+    // Every sort gets the numbers and a buffer, which is not timed
+    auto with_buffer = [](const Numbers& nums) {
+        return std::pair(nums, nums);
+    };
+    race.add("merge_sort", with_buffer, [](auto& arrays, const auto& nums) {
+        auto& [src, dest] = arrays;
+        merge_sort(src, dest, 0, static_cast<int>(nums.size()) - 1);
+        return std::move(dest);
+    });
+    // Smaller parts than the threshold are sorted by one thread
+    for (int threshold : {16384, 65536, 262144, 1048576}) {
+        race.add(fmt::format("threshold {}", threshold), with_buffer,
+                 [threshold](auto& arrays, const auto& nums) {
+                     auto& [src, dest] = arrays;
+                     parallel_merge_sort(src, dest, 0,
+                                         static_cast<int>(nums.size()) - 1,
+                                         threshold);
+                     return std::move(dest);
+                 });
     }
-    print();
+    race.add("std::sort(par)", with_buffer, [](auto& arrays, const auto&) {
+        std::sort(std::execution::par, arrays.first.begin(),
+                  arrays.first.end());
+        return std::move(arrays.first);
+    });
+
+    print("No. of threads:", std::thread::hardware_concurrency());
+    print(race.over_inputs(1'000'000, {
+                                          {"random", random_numbers}
+    }));
 }
 
 auto main(int argc, char* argv[]) -> int {

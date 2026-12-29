@@ -66,28 +66,47 @@ endforeach()
 # Uses of the library that must not compile, each with its own message. Such a
 # test only runs the compiler. VALID must compile.
 if(NOT MSVC)
-  # The same include folders as the test program, also those of fmt
-  set(folders $<TARGET_PROPERTY:MemoryMapTest,INCLUDE_DIRECTORIES>)
-
-  function(add_compile_test case message)
+  # file.cpp is in tests/compile_errors/. The test uses the include folders of
+  # the target, also those of fmt.
+  function(add_compile_test target file case message)
+    set(folders $<TARGET_PROPERTY:${target},INCLUDE_DIRECTORIES>)
     add_test(
-      NAME MemoryMapTest.${case}
+      NAME ${target}.${case}
       COMMAND
         ${CMAKE_CXX_COMPILER} -std=c++20 -fsyntax-only
         "$<$<BOOL:${folders}>:-I$<JOIN:${folders},;-I>>" -D${case}
-        ${PROJECT_SOURCE_DIR}/tests/compile_errors/MemoryMap.cpp
+        ${PROJECT_SOURCE_DIR}/tests/compile_errors/${file}
       COMMAND_EXPAND_LISTS)
     # English messages
-    set_tests_properties(MemoryMapTest.${case} PROPERTIES ENVIRONMENT LC_ALL=C)
+    set_tests_properties(${target}.${case} PROPERTIES ENVIRONMENT LC_ALL=C)
     if(message)
-      set_tests_properties(MemoryMapTest.${case}
-                           PROPERTIES PASS_REGULAR_EXPRESSION "${message}")
+      set_tests_properties(${target}.${case} PROPERTIES PASS_REGULAR_EXPRESSION
+                                                        "${message}")
     endif()
   endfunction()
 
-  add_compile_test(VALID "")
-  add_compile_test(TOO_MANY_FIELDS "FIELDS takes 1 to 16 fields")
-  add_compile_test(NO_FIELDS "FIELDS takes 1 to 16 fields")
-  add_compile_test(BIT_FIELD "bit-?field")
-  add_compile_test(PRIVATE_MEMBER "is (a )?private")
+  add_compile_test(MemoryMapTest MemoryMap.cpp VALID "")
+  add_compile_test(MemoryMapTest MemoryMap.cpp TOO_MANY_FIELDS
+                   "FIELDS takes 1 to 16 fields")
+  add_compile_test(MemoryMapTest MemoryMap.cpp NO_FIELDS
+                   "FIELDS takes 1 to 16 fields")
+  add_compile_test(MemoryMapTest MemoryMap.cpp BIT_FIELD "bit-?field")
+  add_compile_test(MemoryMapTest MemoryMap.cpp PRIVATE_MEMBER
+                   "is (a )?private")
+
+  add_compile_test(BenchmarkTest Benchmark.cpp VALID "")
+  add_compile_test(BenchmarkTest Benchmark.cpp BUILD_WITHOUT_RESULT
+                   "Race: with a build function, write Race<Input, Result>")
+  add_compile_test(BenchmarkTest Benchmark.cpp WRONG_FUNCTION
+                   "Race: the function must take a const Input&")
+  add_compile_test(BenchmarkTest Benchmark.cpp BY_VALUE
+                   "Race: the function must take an Input& and change it")
+  add_compile_test(BenchmarkTest Benchmark.cpp OTHER_RESULT
+                   "Race: the function must return a Result")
+  add_compile_test(BenchmarkTest Benchmark.cpp CUT_RESULT
+                   "Race: the function must return a Result")
+  add_compile_test(BenchmarkTest Benchmark.cpp NO_RESULT
+                   "Race: the function must return a Result")
+  add_compile_test(BenchmarkTest Benchmark.cpp WITHOUT_INPUT
+                   "Race: the function must take what was built")
 endif()
