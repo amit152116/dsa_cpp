@@ -16,15 +16,15 @@
 #include "utils/check.hpp"
 #include "utils/logger.hpp"
 #include "utils/randomNumbers.hpp"
+#include "utils/trace.hpp"
 
 #include <vector>
 
 using namespace std;
 
-int g_swaps = 0;
-
-void merge(vector<int>& arr, int start, int mid, int end) {
-    vector<int> brr;
+template <typename T>
+void merge(vector<T>& arr, int start, int mid, int end) {
+    vector<T> brr;
     int i = start;
     int j = mid + 1;
     while (i <= mid && j <= end) {
@@ -35,7 +35,6 @@ void merge(vector<int>& arr, int start, int mid, int end) {
             brr.push_back(arr[j]);
             j++;
         }
-        g_swaps++;
     }
     while (i <= mid) {
         brr.push_back(arr[i]);
@@ -50,7 +49,8 @@ void merge(vector<int>& arr, int start, int mid, int end) {
     }
 }
 
-void merge_sort(vector<int>& arr, int start, int end) {
+template <typename T>
+void merge_sort(vector<T>& arr, int start, int end) {
     if (start < end) {
         int mid = start + (end - start) / 2;
         merge_sort(arr, start, mid);
@@ -60,24 +60,20 @@ void merge_sort(vector<int>& arr, int start, int end) {
 }
 
 void self_check() {
-    auto sort_all = [](vector<int>& nums) {
+    auto sort_all = [](auto& nums) {
         merge_sort(nums, 0, static_cast<int>(nums.size()) - 1);
     };
     sorts_correctly(sort_all);
+    traces_correctly(sort_all);
 }
 
 void demo() {
-    int n = 1000;
-    auto arr = generate_random_nums(n, 42, 1000);
-    print("Size :", n);
-    int start = 0;
-    int end = n - 1;
-    merge_sort(arr, start, end);
-
-    for (int i = 0; i < n; i++) {
-        put(arr[i], ' ');
-    }
-    print("\nNo. of swaps :", g_swaps);
+    int n = 20;
+    auto input = generate_random_nums(n, 42, Range{.max = 25});
+    print("Size of the array  :", n);
+    replay(input, [](auto& arr) {
+        merge_sort(arr, 0, static_cast<int>(arr.size()) - 1);
+    });
 }
 
 auto main(int argc, char* argv[]) -> int {
