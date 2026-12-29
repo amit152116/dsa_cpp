@@ -144,7 +144,9 @@ class Grid {
 
     [[nodiscard]] auto goal() const -> Position { return goal_; }
 
-    auto is_wall(Position cell) const -> bool { return symbol(cell) == '#'; }
+    [[nodiscard]] auto is_wall(Position cell) const -> bool {
+        return symbol(cell) == '#';
+    }
 
     // Cost of entering the cell
     [[nodiscard]] auto cost(Position cell) const -> int {
@@ -153,7 +155,7 @@ class Grid {
     }
 
     // The cells up, right, down and left, without walls. Records the visit.
-    auto neighbors(Position cell) const -> std::vector<Position> {
+    [[nodiscard]] auto neighbors(Position cell) const -> std::vector<Position> {
         if (auto* recorder = grid_detail::g_recorder) {
             check_use(*recorder, cell);
             recorder->add_visit(index_of(cell), fmt::format("{}", cell));

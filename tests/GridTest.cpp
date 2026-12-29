@@ -281,10 +281,10 @@ void check_map() {
         auto name = fmt::format("{} is outside", outside);
         for (const auto& [use, function] :
              vector<pair<string, function<void()>>>{
-                 {"is_wall",   [&] { grid.is_wall(outside); }   },
-                 {"cost",      [&] { (void)grid.cost(outside); }},
-                 {"neighbors", [&] { grid.neighbors(outside); } },
-                 {"CellMap",   [&] { cost[outside] = 1; }       }
+                 {"is_wall",   [&] { (void)grid.is_wall(outside); }  },
+                 {"cost",      [&] { (void)grid.cost(outside); }     },
+                 {"neighbors", [&] { (void)grid.neighbors(outside); }},
+                 {"CellMap",   [&] { cost[outside] = 1; }            }
         }) {
             check_equal(error_of(function).first, string("out_of_range"),
                         name + ", " + use);
@@ -509,14 +509,14 @@ void check_step_texts() {
         grid.open({0, 1}, 7);
         grid.open({0, 1}, 4, 1);  // total 5
         grid.open({0, 1}, 3, 3);  // total 6
-        grid.neighbors({0, 1});
+        (void)grid.neighbors({0, 1});
         grid.open({0, 1}, 8);
-        grid.neighbors({0, 1});
+        (void)grid.neighbors({0, 1});
         grid.open({0, 2}, 2);
         grid.open({0, 2});
-        grid.neighbors({0, 2});
+        (void)grid.neighbors({0, 2});
         grid.open({0, 3}, 12, sqrt(18.0));
-        grid.neighbors({0, 3});
+        (void)grid.neighbors({0, 3});
         return Path{};
     });
     check_equal(costs.step_text(1), string("visit (0,1), cost 4 + 1"),
@@ -537,9 +537,9 @@ void check_step_texts() {
 
     auto again = record_search(blocked, [](const Grid& grid) {
         grid.open({0, 1}, 5);
-        grid.neighbors({0, 1});
+        (void)grid.neighbors({0, 1});
         grid.open({0, 1}, 2.5);
-        grid.neighbors({0, 1});
+        (void)grid.neighbors({0, 1});
         return Path{};
     });
     check_equal(again.step_text(1), string("visit (0,1), cost 5"), "first");
@@ -559,28 +559,30 @@ void check_errors() {
     auto visits = [](int n) {
         return [n](const Grid& grid) {
             for (int i = 0; i < n; i++) {
-                grid.neighbors(grid.start());
+                (void)grid.neighbors(grid.start());
             }
         };
     };
     const vector<tuple<string, Body, string>> cases = {
-        {"nothing",            [](const Grid&) {},                               "none"        },
-        {"never opened",       [](const Grid& grid) { grid.neighbors({0, 1}); },
-         "logic_error"                                                                         },
-        {"visit a wall",       [](const Grid& grid) { grid.neighbors({0, 2}); },
-         "logic_error"                                                                         },
+        {"nothing",            [](const Grid&) {},                                     "none"        },
+        {"never opened",       [](const Grid& grid) { (void)grid.neighbors({0, 1}); },
+         "logic_error"                                                                               },
+        {"visit a wall",       [](const Grid& grid) { (void)grid.neighbors({0, 2}); },
+         "logic_error"                                                                               },
         {"open a wall",        [](const Grid& grid) { grid.open({0, 2}); },
-         "logic_error"                                                                         },
+         "logic_error"                                                                               },
         {"open outside",       [](const Grid& grid) { grid.open({2, 0}); },
-         "out_of_range"                                                                        },
-        {"visit outside",      [](const Grid& grid) { grid.neighbors({2, 0}); },
-         "out_of_range"                                                                        },
+         "out_of_range"                                                                              },
+        {"visit outside",
+         [](const Grid& grid) { (void)grid.neighbors({2, 0}); },
+         "out_of_range"                                                                              },
         {"visit another grid",
-         [&](const Grid&) { other.neighbors(other.start()); },                   "logic_error" },
+         [&](const Grid&) { (void)other.neighbors(other.start()); },
+         "logic_error"                                                                               },
         {"open another grid",  [&](const Grid&) { other.open({0, 1}); },
-         "logic_error"                                                                         },
-        {"9,999 visits",       visits(9'999),                                    "none"        },
-        {"10,000 visits",      visits(10'000),                                   "length_error"},
+         "logic_error"                                                                               },
+        {"9,999 visits",       visits(9'999),                                          "none"        },
+        {"10,000 visits",      visits(10'000),                                         "length_error"},
     };
     for (const auto& [name, body, error] : cases) {
         check_equal(error_of([&] {
@@ -608,7 +610,7 @@ void check_errors() {
     auto two_errors = error_of([&] {
         record_search(grid, [](const Grid& grid) {
             try {
-                grid.neighbors({0, 1});
+                (void)grid.neighbors({0, 1});
             } catch (const exception&) {}
             grid.open({0, 2});
             return Path{};
@@ -626,10 +628,10 @@ void check_errors() {
 
     size_t inner_visits = 0;
     auto outer = record_search(grid, [&](const Grid& grid) {
-        grid.neighbors(grid.start());
+        (void)grid.neighbors(grid.start());
         inner_visits = record_search(other, bfs).visited();
         grid.open({0, 1});
-        grid.neighbors({0, 1});
+        (void)grid.neighbors({0, 1});
         return Path{};
     });
     check_equal(inner_visits, 4U, "inner recording");
@@ -637,7 +639,7 @@ void check_errors() {
 
     check_equal(error_of([&] {
                     record_search(grid, [](const Grid& grid) -> Path {
-                        grid.neighbors(grid.start());
+                        (void)grid.neighbors(grid.start());
                         throw runtime_error("fail");
                     });
                 }).first,
@@ -692,8 +694,8 @@ void check_frames() {
     // Waits before the first visit, waits again after a visit, shows costs
     auto again = record_search(Grid({"S4#G"}), [](const Grid& grid) {
         grid.open({0, 1});
-        grid.neighbors({0, 1});
-        grid.neighbors({0, 0});
+        (void)grid.neighbors({0, 1});
+        (void)grid.neighbors({0, 0});
         grid.open({0, 1});
         return Path{};
     });
