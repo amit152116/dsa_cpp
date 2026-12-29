@@ -4,6 +4,7 @@
 
 #include "utils/check.hpp"
 #include "utils/logger.hpp"
+#include "utils/pool.hpp"
 #include "utils/tree.hpp"
 
 #include <bits/stdc++.h>
@@ -93,33 +94,37 @@ auto search(const vector<int>& inorder, int start, int end, int key) -> int {
 }
 
 // idx is the index of the next root in preorder, start with 0
-auto build_tree_pre_order(const vector<int>& preorder,
+auto build_tree_pre_order(Pool<Node>& pool, const vector<int>& preorder,
                           const vector<int>& inorder, int start, int end,
                           int& idx) -> Node* {
     if (start > end) { return nullptr; }
     int curr = preorder[idx];
     idx++;
-    Node* node = new class Node(curr);
+    Node* node = pool.make(curr);
     int pos = search(inorder, start, end, curr);
-    node->left = build_tree_pre_order(preorder, inorder, start, pos - 1, idx);
-    node->right = build_tree_pre_order(preorder, inorder, pos + 1, end, idx);
+    node->left =
+        build_tree_pre_order(pool, preorder, inorder, start, pos - 1, idx);
+    node->right =
+        build_tree_pre_order(pool, preorder, inorder, pos + 1, end, idx);
     return node;
 }
 
 // -----------------------------    Build Tree using Inorder and Postorder
 // ----------------------------
 // idx is the index of the next root in postorder, start with the last one
-auto build_tree_post_order(const vector<int>& postorder,
+auto build_tree_post_order(Pool<Node>& pool, const vector<int>& postorder,
                            const vector<int>& inorder, int start, int end,
                            int& idx) -> Node* {
     if (start > end) { return nullptr; }
     int curr = postorder[idx];
     idx--;
-    Node* node = new Node(curr);
+    Node* node = pool.make(curr);
     int pos = search(inorder, start, end, curr);
 
-    node->right = build_tree_post_order(postorder, inorder, pos + 1, end, idx);
-    node->left = build_tree_post_order(postorder, inorder, start, pos - 1, idx);
+    node->right =
+        build_tree_post_order(pool, postorder, inorder, pos + 1, end, idx);
+    node->left =
+        build_tree_post_order(pool, postorder, inorder, start, pos - 1, idx);
     return node;
 }
 
@@ -356,13 +361,13 @@ auto max_path_sum(Node* p_root, int& max_sum) -> int {
 }
 
 // Random tree with values[start] to values[end - 1] in in-order
-auto random_tree(const vector<int>& values, int start, int end,
-                 mt19937& generator) -> Node* {
+auto random_tree(Pool<Node>& pool, const vector<int>& values, int start,
+                 int end, mt19937& generator) -> Node* {
     if (start >= end) { return nullptr; }
     int root = start + generator() % (end - start);
-    Node* node = new Node(values[root]);
-    node->left = random_tree(values, start, root, generator);
-    node->right = random_tree(values, root + 1, end, generator);
+    Node* node = pool.make(values[root]);
+    node->left = random_tree(pool, values, start, root, generator);
+    node->right = random_tree(pool, values, root + 1, end, generator);
     return node;
 }
 
@@ -412,12 +417,13 @@ auto brute_force_balanced(Node* p_root) -> bool {
 void self_check() {
     mt19937 generator(42);
     for (int i = 0; i < 1000; i++) {
+        Pool<Node> pool;
         int n = 1 + generator() % 10;
         vector<int> inorder(41);  // distinct values, some are negative
         iota(inorder.begin(), inorder.end(), -20);
         shuffle(inorder.begin(), inorder.end(), generator);
         inorder.resize(n);
-        Node* root = random_tree(inorder, 0, n, generator);
+        Node* root = random_tree(pool, inorder, 0, n, generator);
         auto name = fmt::format(" (tree {}, in-order {})", i, inorder);
 
         vector<Place> places;
@@ -483,10 +489,11 @@ void self_check() {
         vector<int> postorder;
         post_order_traversal(root, postorder);
         int idx = 0;
-        Node* from_pre = build_tree_pre_order(preorder, inorder, 0, n - 1, idx);
+        Node* from_pre =
+            build_tree_pre_order(pool, preorder, inorder, 0, n - 1, idx);
         idx = n - 1;
         Node* from_post =
-            build_tree_post_order(postorder, inorder, 0, n - 1, idx);
+            build_tree_post_order(pool, postorder, inorder, 0, n - 1, idx);
         for (Node* copy : {from_pre, from_post}) {
             actual.clear();
             pre_order_traversal(copy, actual);
@@ -494,7 +501,6 @@ void self_check() {
             actual.clear();
             in_order_traversal(copy, actual);
             check_equal(actual, inorder, "in-order of rebuilt tree" + name);
-            delete_tree(copy);
         }
 
         // Every pair of nodes
@@ -532,7 +538,6 @@ void self_check() {
         check_equal(actual, preorder, "flatten_tree" + name);
         sum_replacement(flat);
         check_equal(flat->val, sum, "sum_replacement" + name);
-        delete_tree(flat);
     }
 }
 
@@ -562,13 +567,14 @@ void print_views(Node* root) {
 }
 
 void demo() {
-    Node* root = new Node(1);
-    root->left = new Node(2);
-    root->right = new Node(3);
-    root->left->left = new Node(4);
-    root->left->right = new Node(5);
-    root->right->left = new Node(6);
-    root->right->right = new Node(7);
+    Pool<Node> pool;
+    Node* root = pool.make(1);
+    root->left = pool.make(2);
+    root->right = pool.make(3);
+    root->left->left = pool.make(4);
+    root->left->right = pool.make(5);
+    root->right->left = pool.make(6);
+    root->right->right = pool.make(7);
 
     vector<int> preorder;
     pre_order_traversal(root, preorder);
@@ -587,8 +593,8 @@ void demo() {
     print();
 
     int idx = 0;
-    Node* tree =
-        build_tree_pre_order(preorder, inorder, 0, inorder.size() - 1, idx);
+    Node* tree = build_tree_pre_order(pool, preorder, inorder, 0,
+                                      inorder.size() - 1, idx);
     print_measures(tree);
     display(root);
     sum_replacement(root);
@@ -599,9 +605,6 @@ void demo() {
     print(dist_nodes(root, 11, 6));
 
     print_views(root);
-
-    delete_tree(root);
-    delete_tree(tree);
 }
 
 auto main(int argc, char* argv[]) -> int {

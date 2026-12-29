@@ -4,6 +4,7 @@
 
 #include "utils/check.hpp"
 #include "utils/logger.hpp"
+#include "utils/pool.hpp"
 #include "utils/tree.hpp"
 
 #include <bits/stdc++.h>
@@ -19,12 +20,12 @@ struct Node {
     explicit Node(int key) : val(key), right(nullptr) {}
 };
 
-auto insert_in_bst(Node* p_root, int val) -> Node* {
-    if (p_root == nullptr) { return new Node(val); }
+auto insert_in_bst(Pool<Node>& pool, Node* p_root, int val) -> Node* {
+    if (p_root == nullptr) { return pool.make(val); }
     if (val < p_root->val) {
-        p_root->left = insert_in_bst(p_root->left, val);
+        p_root->left = insert_in_bst(pool, p_root->left, val);
     } else {
-        p_root->right = insert_in_bst(p_root->right, val);
+        p_root->right = insert_in_bst(pool, p_root->right, val);
     }
     return p_root;
 }
@@ -49,6 +50,7 @@ auto in_order_succesor(Node* p_root) -> Node* {
 // -----------------------------    Delete node in BST
 // ----------------------------
 
+// Unlinks the node, the pool frees it at the end
 auto delete_in_bst(Node* p_root, int key) -> Node* {
     if (!p_root) { return nullptr; }  // key not found
     if (p_root->val > key) {
@@ -58,12 +60,10 @@ auto delete_in_bst(Node* p_root, int key) -> Node* {
     } else {
         if (!p_root->left) {
             Node* temp = p_root->right;
-            delete (p_root);
             return temp;
         }
         if (!p_root->right) {
             Node* temp = p_root->left;
-            delete (p_root);
             return temp;
         }
         Node* temp = in_order_succesor(p_root->right);
@@ -76,18 +76,18 @@ auto delete_in_bst(Node* p_root, int key) -> Node* {
 // -----------------------------    Build a BST from Preorder
 // ----------------------------
 // i is the index of the next value to use, start with 0
-auto build_tree_preorder(const vector<int>& arr, size_t& i, int min = INT_MIN,
-                         int max = INT_MAX) -> Node* {
+auto build_tree_preorder(Pool<Node>& pool, const vector<int>& arr, size_t& i,
+                         int min = INT_MIN, int max = INT_MAX) -> Node* {
     if (i >= arr.size()) { return nullptr; }
     Node* curr = nullptr;
     if (arr[i] >= min && arr[i] <= max) {
-        curr = new Node(arr[i]);
+        curr = pool.make(arr[i]);
         i++;
         if (i < arr.size() && curr->val >= arr[i]) {
-            curr->left = build_tree_preorder(arr, i, min, curr->val);
+            curr->left = build_tree_preorder(pool, arr, i, min, curr->val);
         }
         if (i < arr.size() && curr->val <= arr[i]) {
-            curr->right = build_tree_preorder(arr, i, curr->val, max);
+            curr->right = build_tree_preorder(pool, arr, i, curr->val, max);
         }
     }
     return curr;
@@ -108,19 +108,20 @@ auto is_valid_bst(Node* p_root, long long min = LLONG_MIN,
 
 // -----------------------------    Build a BST from Inorder/Sorted Array
 // ----------------------------
-auto build_tree_sorted(vector<int> arr, int start, int end) -> Node* {
+auto build_tree_sorted(Pool<Node>& pool, vector<int> arr, int start,
+                       int end) -> Node* {
     if (start > end) { return nullptr; }
     int mid = start + (end - start) / 2;
-    Node* curr = new Node(arr[mid]);
-    curr->left = build_tree_sorted(arr, start, mid - 1);
-    curr->right = build_tree_sorted(arr, mid + 1, end);
+    Node* curr = pool.make(arr[mid]);
+    curr->left = build_tree_sorted(pool, arr, start, mid - 1);
+    curr->right = build_tree_sorted(pool, arr, mid + 1, end);
     return curr;
 }
 
 // -----------------------------    No. of Unique BST from n nodes
 // ----------------------------
-// The returned trees share subtrees, so free them with delete_shared_trees()
-auto generate_bst(int start, int end) -> vector<Node*> {
+// The returned trees share subtrees, which is fine because the pool owns them
+auto generate_bst(Pool<Node>& pool, int start, int end) -> vector<Node*> {
     vector<Node*> list;
     if (start > end) {
         list.push_back(nullptr);
@@ -128,12 +129,12 @@ auto generate_bst(int start, int end) -> vector<Node*> {
     }
 
     for (int i = start; i <= end; i++) {
-        vector<Node*> left_subtree = generate_bst(start, i - 1);
-        vector<Node*> right_subtree = generate_bst(i + 1, end);
+        vector<Node*> left_subtree = generate_bst(pool, start, i - 1);
+        vector<Node*> right_subtree = generate_bst(pool, i + 1, end);
 
         for (auto* left : left_subtree) {
             for (auto* right : right_subtree) {
-                Node* curr = new Node(i);
+                Node* curr = pool.make(i);
                 curr->left = left;
                 curr->right = right;
                 list.push_back(curr);
@@ -141,23 +142,6 @@ auto generate_bst(int start, int end) -> vector<Node*> {
         }
     }
     return list;
-}
-
-void collect_nodes(Node* p_root, unordered_set<Node*>& nodes) {
-    if (p_root == nullptr || !nodes.insert(p_root).second) { return; }
-    collect_nodes(p_root->left, nodes);
-    collect_nodes(p_root->right, nodes);
-}
-
-// Deletes every node once, even if several trees point to it
-void delete_shared_trees(const vector<Node*>& trees) {
-    unordered_set<Node*> nodes;
-    for (auto* root : trees) {
-        collect_nodes(root, nodes);
-    }
-    for (auto* node : nodes) {
-        delete node;
-    }
 }
 
 // -----------------------------    Recover Binary Tree
@@ -226,6 +210,7 @@ void self_check() {
     mt19937 generator(42);
     for (int i = 0; i < 500; i++) {
         // Insert, search and delete, with duplicates
+        Pool<Node> pool;
         Node* root = nullptr;
         vector<int> values;
         for (int j = 0; j < 40; j++) {
@@ -236,7 +221,7 @@ void self_check() {
             check_equal(node != nullptr && node->val == val, found,
                         fmt::format("search {} in {}", val, values));
             if (generator() % 2 == 0) {
-                root = insert_in_bst(root, val);
+                root = insert_in_bst(pool, root, val);
                 values.insert(pos, val);
             } else {
                 root = delete_in_bst(root, val);
@@ -244,7 +229,6 @@ void self_check() {
             }
             check_in_order(root, values, "in-order after insert or delete");
         }
-        delete_tree(root);
 
         // Build from preorder and from a sorted array
         set<int> distinct(values.begin(), values.end());
@@ -253,21 +237,18 @@ void self_check() {
         shuffle(shuffled.begin(), shuffled.end(), generator);
         root = nullptr;
         for (int val : shuffled) {
-            root = insert_in_bst(root, val);
+            root = insert_in_bst(pool, root, val);
         }
         vector<int> expected;
         pre_order(root, expected);
         size_t next = 0;
-        Node* copy = build_tree_preorder(expected, next);
+        Node* copy = build_tree_preorder(pool, expected, next);
         vector<int> actual;
         pre_order(copy, actual);
         check_equal(actual, expected, "build_tree_preorder");
-        Node* balanced =
-            build_tree_sorted(values, 0, static_cast<int>(values.size()) - 1);
+        Node* balanced = build_tree_sorted(pool, values, 0,
+                                           static_cast<int>(values.size()) - 1);
         check_in_order(balanced, values, "build_tree_sorted");
-        delete_tree(root);
-        delete_tree(copy);
-        delete_tree(balanced);
     }
 
     // Trees of any shape: valid if the in-order values strictly increase
@@ -291,7 +272,8 @@ void self_check() {
     // The number of BSTs with n nodes is the Catalan number
     const vector<size_t> catalan = {1, 1, 2, 5, 14, 42, 132};
     for (int n = 0; n <= 6; n++) {
-        auto trees = generate_bst(1, n);
+        Pool<Node> pool;
+        auto trees = generate_bst(pool, 1, n);
         set<vector<int>> shapes;
         for (auto* tree : trees) {
             check_equal(is_valid_bst(tree), true, "generated BST is valid");
@@ -301,42 +283,37 @@ void self_check() {
         }
         check_equal(trees.size(), catalan[n], fmt::format("BSTs of {}", n));
         check_equal(shapes.size(), catalan[n], "BSTs are different");
-        delete_shared_trees(trees);
     }
 }
 
 void demo() {
-    Node* root = new Node(50);
-    insert_in_bst(root, 40);
-    insert_in_bst(root, 70);
-    insert_in_bst(root, 60);
-    insert_in_bst(root, 90);
+    Pool<Node> pool;
+    Node* root = pool.make(50);
+    insert_in_bst(pool, root, 40);
+    insert_in_bst(pool, root, 70);
+    insert_in_bst(pool, root, 60);
+    insert_in_bst(pool, root, 90);
     display(root);
 
     root = delete_in_bst(root, 50);
     display(root);
-    delete_tree(root);
 
     vector<int> arr = {7, 5, 4, 6, 8, 9, 8, 12};
     size_t next = 0;
-    Node* tree = build_tree_preorder(arr, next);
+    Node* tree = build_tree_preorder(pool, arr, next);
     display(tree);
 
     vector<int> sorted = {1, 2, 3, 4, 5, 6, 7};
-    root = build_tree_sorted(sorted, 0, sorted.size() - 1);
+    root = build_tree_sorted(pool, sorted, 0, sorted.size() - 1);
     display(root);
 
     print("Is Tree is valid BST?", is_valid_bst(root));
 
-    vector<Node*> trees = generate_bst(1, 7);
+    vector<Node*> trees = generate_bst(pool, 1, 7);
     for (auto* i : trees) {
         display(i);
         print();
     }
-
-    delete_tree(tree);
-    delete_tree(root);
-    delete_shared_trees(trees);
 }
 
 auto main(int argc, char* argv[]) -> int {

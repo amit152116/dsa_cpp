@@ -32,6 +32,7 @@ clang-format -i path/to/File.cpp
   - `utils/benchmark.hpp`: RAII `Benchmark` timer that reports on destruction; `elapsed()` reads it early.
   - `utils/check.hpp`: self-checks, `run_module()`, `check_equal(actual, expected, name)`, `sorts_correctly()`.
   - `utils/graph.hpp`: `Graph` and `WeightedGraph` adjacency lists, `directed_graph(n, edges)`, `undirected_graph(n, edges)`, `print_graph()`, and `random_edges()` and `reachability()` for self-checks. Use it for new graph modules.
-  - `utils/tree.hpp`: `display()` and `delete_tree()` for any node with `val`, `left` and `right`.
+  - `utils/tree.hpp`: `display()` draws a tree with the root on top (sideways if it is wider than the terminal), `tree_to_string()` returns the drawing. For any node with `val`, `left` and `right`. Internals are in `utils/detail/tree_impl.hpp`, which modules must not include.
+  - `utils/pool.hpp`: `Pool<Node>` owns the nodes of lists, trees and graphs. Use `pool.make(...)` instead of `new`, plain `Node*` as links, and no `delete`. Functions that create nodes take the pool as their first parameter. Use `unique_ptr` where every node has one owner (see `Trie`). `Stack`, `Queue`, `HashMap` and `HashTable` use `new` and `delete` on purpose, to show it.
   - `utils/randomNumbers.hpp`: random input generation, and reading/writing `random_numbers.txt` in the current directory.
 - `_GLIBCXX_PARALLEL` is defined globally, so `std::sort` and other standard algorithms may run in parallel. Account for this when benchmarking against them.

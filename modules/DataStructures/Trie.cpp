@@ -10,75 +10,52 @@
 using namespace std;
 
 struct TrieNode {
-  public:
-
     char data;
-    TrieNode* children[26]{};
     bool is_terminal{false};
+    array<unique_ptr<TrieNode>, 26> children;  // frees all nodes below
 
-    explicit TrieNode(char ch) : data(ch) {
-        for (auto& i : this->children) {
-            i = nullptr;
-        }
-    }
+    explicit TrieNode(char ch) : data(ch) {}
 };
 
-void delete_trie(TrieNode* p_root) {
-    if (!p_root) { return; }
-    for (auto* child : p_root->children) {
-        delete_trie(child);
-    }
-    delete p_root;
-}
-
-void dfs(TrieNode* p_root) {
+void dfs(const TrieNode* p_root) {
     if (!p_root) { return; }
 
     print(p_root->data, p_root->is_terminal ? 1 : 0);
 
-    for (auto& i : p_root->children) {
-        dfs(i);
+    for (const auto& child : p_root->children) {
+        dfs(child.get());
     }
 }
 
-void insert(TrieNode*& root, string word) {
+void insert(TrieNode& root, const string& word) {
     if (word.empty()) {
-        root->is_terminal = true;
+        root.is_terminal = true;
         return;
     }
 
-    int idx = word[0] - 'a';
-    TrieNode* child = nullptr;
-    if (root->children[idx] != nullptr) {
-        child = root->children[idx];
-    } else {
-        child = new TrieNode(word[0]);
-        root->children[idx] = child;
-    }
-    insert(child, word.substr(1));
+    auto& child = root.children[word[0] - 'a'];
+    if (!child) { child = make_unique<TrieNode>(word[0]); }
+    insert(*child, word.substr(1));
 }
 
-auto search(TrieNode* p_root, string word) -> bool {
-    if (!p_root) { return false; }
-    if (word.empty()) { return p_root->is_terminal; }
-    int idx = word[0] - 'a';
-
-    return search(p_root->children[idx], word.substr(1));
+auto search(const TrieNode& root, const string& word) -> bool {
+    if (word.empty()) { return root.is_terminal; }
+    const auto& child = root.children[word[0] - 'a'];
+    return child && search(*child, word.substr(1));
 }
 
-void delete_word(TrieNode*& root, string word) {
-    if (!root) { return; }
+// Only removes the mark: the nodes stay, because other words may use them
+void delete_word(TrieNode& root, const string& word) {
     if (word.empty()) {
-        root->is_terminal = false;
+        root.is_terminal = false;
         return;
     }
-
-    int idx = word[0] - 'a';
-    delete_word(root->children[idx], word.substr(1));
+    auto& child = root.children[word[0] - 'a'];
+    if (child) { delete_word(*child, word.substr(1)); }
 }
 
 void self_check() {
-    auto* root = new TrieNode('\0');
+    TrieNode root('\0');
     set<string> expected;
     mt19937 generator(42);
     auto random_word = [&generator] {
@@ -102,17 +79,16 @@ void self_check() {
         check_equal(search(root, probe), expected.contains(probe),
                     "search for " + probe);
     }
-    delete_trie(root);
 }
 
 void demo() {
-    auto* root = new TrieNode('\0');
+    TrieNode root('\0');
 
     insert(root, "amit");
     insert(root, "kumar");
     insert(root, "akhil");
     insert(root, "akhilesh");
-    dfs(root);
+    dfs(&root);
 
     print(search(root, "ajay"));
     print(search(root, "amit"));
@@ -122,8 +98,6 @@ void demo() {
     delete_word(root, "akhil");
 
     print(search(root, "akhil"));
-
-    delete_trie(root);
 }
 
 auto main(int argc, char* argv[]) -> int {

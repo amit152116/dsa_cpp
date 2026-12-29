@@ -6,11 +6,10 @@
 
 #include "utils/check.hpp"
 #include "utils/logger.hpp"
+#include "utils/pool.hpp"
 
 #include <algorithm>
-#include <initializer_list>
 #include <random>
-#include <unordered_set>
 #include <vector>
 using namespace std;
 
@@ -22,8 +21,8 @@ class Node {
 
     explicit Node(int val) : data(val) {}
 
-    void insert_at_tail(int val) {
-        Node* n = new Node(val);
+    void insert_at_tail(Pool<Node>& pool, int val) {
+        Node* n = pool.make(val);
         Node* temp = this;
         while (temp->next != nullptr) {
             temp = temp->next;
@@ -40,8 +39,8 @@ class Node {
         print("NULL");
     }
 
-    auto insert_at_head(int val) -> Node* {
-        Node* n = new Node(val);
+    auto insert_at_head(Pool<Node>& pool, int val) -> Node* {
+        Node* n = pool.make(val);
         n->next = this;
         return n;
     }
@@ -66,37 +65,21 @@ class Node {
     }
 };
 
-// Deletes every node once, even if the lists intersect
-void delete_lists(initializer_list<Node*> heads) {
-    unordered_set<Node*> nodes;
-    for (auto* node : heads) {
-        while (node != nullptr && nodes.insert(node).second) {
-            node = node->next;
-        }
-    }
-    for (auto* node : nodes) {
-        delete node;
-    }
-}
-
 /*---------------------      Delete the Node of the Linked List
  * ---------------------------*/
-// Deletes the first node with this value, if there is one
+// Removes the first node with this value, if there is one. The pool frees it.
 void delete_node(Node*& head, int val) {
     if (head == nullptr) { return; }
     Node* temp = head;
     if (head->data == val) {
         head = head->next;
-        delete temp;
         return;
     }
     while (temp->next != nullptr && temp->next->data != val) {
         temp = temp->next;
     }
     if (temp->next == nullptr) { return; }
-    Node* del_node = temp->next;
     temp->next = temp->next->next;
-    delete del_node;
 }
 
 /*-------------------------  Reverse the Linked List in Iterative way
@@ -351,10 +334,10 @@ void merge_sorting(Node** p_head) {
     *p_head = merge(first, second);
 }
 
-auto make_list(const vector<int>& values) -> Node* {
+auto make_list(Pool<Node>& pool, const vector<int>& values) -> Node* {
     Node* head = nullptr;
     for (auto it = values.rbegin(); it != values.rend(); ++it) {
-        Node* node = new Node(*it);
+        Node* node = pool.make(*it);
         node->next = head;
         head = node;
     }
@@ -382,11 +365,11 @@ void self_check() {
     // Applies change to a list and compares the result
     auto check = [](const vector<int>& values, const vector<int>& expected,
                     const string& name, auto change) {
-        Node* head = make_list(values);
-        head = change(head);
+        Pool<Node> pool;
+        Node* head = make_list(pool, values);
+        head = change(pool, head);
         check_equal(to_vector(head), expected,
                     fmt::format("{} of {}", name, values));
-        delete_lists({head});
     };
 
     for (int i = 0; i < 1000; i++) {
@@ -398,13 +381,18 @@ void self_check() {
         reverse(reversed.begin(), reversed.end());
 
         check(values, reversed, "reverse_list",
-              [](Node* head) { return reverse_list(head); });
+              [](Pool<Node>& /*pool*/, Node* head) {
+                  return reverse_list(head);
+              });
         check(values, reversed, "reverse_recursively",
-              [](Node* head) { return reverse_recursively(head); });
-        check(values, sorted, "merge_sorting", [](Node* head) {
-            merge_sorting(&head);
-            return head;
-        });
+              [](Pool<Node>& /*pool*/, Node* head) {
+                  return reverse_recursively(head);
+              });
+        check(values, sorted, "merge_sorting",
+              [](Pool<Node>& /*pool*/, Node* head) {
+                  merge_sorting(&head);
+                  return head;
+              });
 
         int k = 1 + generator() % 5;
         auto groups = values;
@@ -413,14 +401,17 @@ void self_check() {
                     groups.begin() + min(start + k, size));
         }
         check(values, groups, fmt::format("reverse_k {}", k),
-              [k](Node* head) { return reverse_k(head, k); });
+              [k](Pool<Node>& /*pool*/, Node* head) {
+                  return reverse_k(head, k);
+              });
 
         auto rotated = values;
         if (size > 0) {
             rotate(rotated.begin(), rotated.end() - k % size, rotated.end());
         }
-        check(values, rotated, fmt::format("append {}", k),
-              [k](Node* head) { return append(head, k); });
+        check(
+            values, rotated, fmt::format("append {}", k),
+            [k](Pool<Node>& /*pool*/, Node* head) { return append(head, k); });
 
         vector<int> odd_even;
         for (int start : {0, 1}) {
@@ -428,17 +419,18 @@ void self_check() {
                 odd_even.push_back(values[j]);
             }
         }
-        check(values, odd_even, "even_after_odd", [](Node* head) {
-            even_after_odd(head);
-            return head;
-        });
+        check(values, odd_even, "even_after_odd",
+              [](Pool<Node>& /*pool*/, Node* head) {
+                  even_after_odd(head);
+                  return head;
+              });
 
         int val = generator() % 20;
         auto erased = values;
         auto found = find(erased.begin(), erased.end(), val);
         if (found != erased.end()) { erased.erase(found); }
         check(values, erased, fmt::format("delete_node {}", val),
-              [val](Node* head) {
+              [val](Pool<Node>& /*pool*/, Node* head) {
                   delete_node(head, val);
                   return head;
               });
@@ -448,17 +440,19 @@ void self_check() {
         vector<int> merged(sorted.size() + other.size());
         merge(sorted.begin(), sorted.end(), other.begin(), other.end(),
               merged.begin());
-        check(sorted, merged, "merge",
-              [&other](Node* head) { return merge(head, make_list(other)); });
-        check(sorted, merged, "merge_recursively", [&other](Node* head) {
-            Node* head2 = make_list(other);
-            return merge_recursively(head, head2);
+        check(sorted, merged, "merge", [&other](Pool<Node>& pool, Node* head) {
+            return merge(head, make_list(pool, other));
         });
+        check(sorted, merged, "merge_recursively",
+              [&other](Pool<Node>& pool, Node* head) {
+                  Node* head2 = make_list(pool, other);
+                  return merge_recursively(head, head2);
+              });
 
         if (size == 0) { continue; }
         for (int pos = 0; pos <= size; pos++) {
             check(values, values, fmt::format("cycle to node {}", pos),
-                  [pos, size](Node* head) {
+                  [pos, size](Pool<Node>& /*pool*/, Node* head) {
                       make_cycle(head, pos);
                       if (pos > 0) {
                           Node* start = head;
@@ -477,25 +471,26 @@ void self_check() {
                   });
         }
 
-        Node* head1 = make_list(values);
-        Node* head2 = make_list(random_values(1 + generator() % 10));
+        Pool<Node> pool;
+        Node* head1 = make_list(pool, values);
+        Node* head2 = make_list(pool, random_values(1 + generator() % 10));
         check_equal(intersection_point(head1, head2), -1, "no intersection");
         int pos = 1 + generator() % size;
         intersect(head1, head2, pos);
         check_equal(intersection_point(head1, head2), values[pos - 1],
                     "intersection_point");
-        delete_lists({head1, head2});
     }
 }
 
 void demo_single_list() {
-    Node* head = new Node(10);
-    head->insert_at_tail(20);
-    head->insert_at_tail(30);
-    head->insert_at_tail(40);
+    Pool<Node> pool;
+    Node* head = pool.make(10);
+    head->insert_at_tail(pool, 20);
+    head->insert_at_tail(pool, 30);
+    head->insert_at_tail(pool, 40);
     head->display_list();
 
-    head = head->insert_at_head(5);
+    head = head->insert_at_head(pool, 5);
     head->display_list();
 
     head = reverse_recursively(head);
@@ -506,9 +501,9 @@ void demo_single_list() {
     print("Reverse K node :");
     head->display_list();
 
-    Node* head2 = new Node(20);
-    head2->insert_at_tail(25);
-    head2->insert_at_tail(30);
+    Node* head2 = pool.make(20);
+    head2->insert_at_tail(pool, 25);
+    head2->insert_at_tail(pool, 30);
     head2->display_list();
     intersect(head, head2, 3);
     head2->display_list();
@@ -517,23 +512,22 @@ void demo_single_list() {
     head->display_list();
     head = append(head, 2);
     head->display_list();
-
-    delete_lists({head, head2});
 }
 
 void demo_sorted_lists() {
-    Node* list1 = new Node(1);
-    list1->insert_at_tail(4);
-    list1->insert_at_tail(6);
-    list1->insert_at_tail(8);
-    list1->insert_at_tail(12);
+    Pool<Node> pool;
+    Node* list1 = pool.make(1);
+    list1->insert_at_tail(pool, 4);
+    list1->insert_at_tail(pool, 6);
+    list1->insert_at_tail(pool, 8);
+    list1->insert_at_tail(pool, 12);
     list1->display_list();
 
-    Node* list2 = new Node(3);
-    list2->insert_at_tail(7);
-    list2->insert_at_tail(9);
-    list2->insert_at_tail(13);
-    list2->insert_at_tail(17);
+    Node* list2 = pool.make(3);
+    list2->insert_at_tail(pool, 7);
+    list2->insert_at_tail(pool, 9);
+    list2->insert_at_tail(pool, 13);
+    list2->insert_at_tail(pool, 17);
     list2->display_list();
 
     Node* sorted = merge_recursively(list1, list2);
@@ -547,8 +541,6 @@ void demo_sorted_lists() {
     merge_sorting(&sorted);
     put("After Merge Sort : ");
     sorted->display_list();
-
-    delete_lists({sorted});
 }
 
 void demo() {
