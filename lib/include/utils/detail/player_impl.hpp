@@ -63,16 +63,23 @@ inline auto clip(std::string_view line, int width) -> std::string {
 // Joins a header and rows to a frame, each line cut to `width` characters.
 // `height` is the most lines, header included. If there are more, only the rows
 // around the marked one are kept. 0 means no limit.
+// A second line, if given, stays below the header, but only from height 3 on.
 inline auto fit(std::string_view header, const std::vector<std::string>& rows,
-                size_t marked, int width, int height) -> std::string {
+                size_t marked, int width, int height,
+                std::string_view second_line = "") -> std::string {
+    std::string text = clip(header, width) + "\n";
+    size_t used = 1;
+    if (!second_line.empty() && (height == 0 || height >= 3)) {
+        text += clip(second_line, width) + "\n";
+        used = 2;
+    }
     size_t first = 0;
     size_t shown = rows.size();
     if (height > 0) {
-        shown = std::min(shown, static_cast<size_t>(height - 1));
+        shown = std::min(shown, static_cast<size_t>(height) - used);
         first = marked - std::min(marked, shown / 2);
         first = std::min(first, rows.size() - shown);
     }
-    std::string text = clip(header, width) + "\n";
     for (size_t i = first; i < first + shown; i++) {
         text += clip(rows[i], width) + "\n";
     }

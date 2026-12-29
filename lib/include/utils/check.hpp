@@ -45,14 +45,8 @@ auto check_equal(const Actual& actual, const Expected& expected,
 // Exit code for main()
 inline auto check_result() -> int { return g_failed_checks == 0 ? 0 : 1; }
 
-// The body of main() in every module: runs the demo, then the self-check.
-// With the argument --check, which ctest passes, it runs only the self-check.
-// Returns 1 if a check failed.
-inline auto run_module(int argc, char* argv[], void (*demo)(),
-                       void (*self_check)()) -> int {
-    bool only_check = argc > 1 && std::string_view(argv[1]) == "--check";
-    if (!only_check) { demo(); }
-
+// The body of main() in every library test in tests/
+inline auto run_tests(void (*self_check)()) -> int {
     // _GLIBCXX_PARALLEL would start a full thread team even for tiny arrays,
     // which makes checks with many small inputs very slow
 #if defined(_OPENMP) && __has_include(<omp.h>)
@@ -60,6 +54,16 @@ inline auto run_module(int argc, char* argv[], void (*demo)(),
 #endif
     self_check();
     return check_result();
+}
+
+// The body of main() in every module: runs the demo, then the self-check.
+// With the argument --check, which ctest passes, it runs only the self-check.
+// Returns 1 if a check failed.
+inline auto run_module(int argc, char* argv[], void (*demo)(),
+                       void (*self_check)()) -> int {
+    bool only_check = argc > 1 && std::string_view(argv[1]) == "--check";
+    if (!only_check) { demo(); }
+    return run_tests(self_check);
 }
 
 // Self-check for sorting functions: runs sort_function on edge cases and random

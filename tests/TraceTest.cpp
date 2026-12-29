@@ -172,7 +172,4 @@ void self_check() {
     check_frames();
 }
 
-auto main() -> int {
-    self_check();
-    return check_result();
-}
+auto main() -> int { return run_tests(self_check); }

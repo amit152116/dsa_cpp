@@ -3,6 +3,7 @@
 // Time: O(sum * coins), space: O(sum)
 
 #include "utils/check.hpp"
+#include "utils/dp_table.hpp"
 #include "utils/logger.hpp"
 #include "utils/recursion.hpp"
 
@@ -49,7 +50,7 @@ auto min_coin(int sum, vector<int>& coins, vector<int>& dp) -> int {
 // -----------------------------------------------      Tabulation
 // ------------------------------------------------
 auto min_coin_tab(int sum, const vector<int>& coins) -> int {
-    vector<int> dp = vector(sum + 1, INT_MAX);
+    Table<int> dp(sum + 1, INT_MAX);
     dp[0] = 0;
     for (int i = 1; i <= sum; i++) {
         for (int coin : coins) {
@@ -57,7 +58,7 @@ auto min_coin_tab(int sum, const vector<int>& coins) -> int {
             dp[i] = min(dp[i], 1 + dp[i - coin]);
         }
     }
-    return dp[sum];
+    return dp[sum].value;
 }
 
 // Breadth-first search: how many coins until sum is reached
@@ -109,11 +110,17 @@ void self_check() {
 }
 
 void demo() {
-    // The same problem without and with memoization. q goes on.
+    // The same problem without memoization, with it, and as a table. q goes on.
     vector<int> small_coins = {1, 2, 5};
     vector<int> memo(7, -1);
+    print("Plain recursion:");
     replay_calls([&] { min_coin_plain(6, small_coins); });
+
+    print("\n\n", "Memoization:");
     replay_calls([&] { min_coin(6, small_coins, memo); });
+
+    print("\n\n", "Tabulation:");
+    replay_table([&] { min_coin_tab(6, small_coins); });
 
     vector<int> coins = {3, 43};
     int sum = 100;
