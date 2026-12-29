@@ -1,7 +1,5 @@
 #pragma once
 
-#include "benchmark.hpp"
-
 #include "bits/stdc++.h"
 #include <cstdint>
 
@@ -16,18 +14,14 @@ struct Range {
 inline auto generate_random_nums(int n, int seed = 0,
                                  Range range = Range{}) -> std::vector<int> {
     std::vector<int> arr(n);
-    {
-        Benchmark bench("Generate Random Numbers");
+    // If seed == 0, use random_device for "true random"
+    // Otherwise, use the provided seed for reproducibility
+    std::mt19937 generator(seed == 0 ? std::random_device{}() : seed);
 
-        // If seed == 0, use random_device for "true random"
-        // Otherwise, use the provided seed for reproducibility
-        std::mt19937 generator(seed == 0 ? std::random_device{}() : seed);
+    std::uniform_int_distribution<int> distribution(range.min, range.max);
 
-        std::uniform_int_distribution<int> distribution(range.min, range.max);
-
-        for (int i = 0; i < n; ++i) {
-            arr[i] = distribution(generator);
-        }
+    for (int i = 0; i < n; ++i) {
+        arr[i] = distribution(generator);
     }
 
     return arr;
