@@ -1,11 +1,14 @@
 #pragma once
 
+#include "utils/detail/perf_impl.hpp"
+
 // Internals of utils/benchmark.hpp: rounds, statistics and tables
 
 #include <fmt/format.h>
 #include <tbb/global_control.h>
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <climits>
 #include <cmath>
@@ -21,6 +24,7 @@
 #include <set>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <tuple>
 #include <type_traits>
 #include <utility>
@@ -50,6 +54,16 @@ constexpr int kMaxPairs = 100;
 constexpr double kMaxList = 10'000;
 constexpr double kPrepareSeconds = 1e-3;  // always allowed for the inputs
 constexpr double kShortestTime = 1e-12;   // so that nothing is divided by 0
+
+// For the counters of the processor
+constexpr size_t kCountGroups = 10;  // half for reads, half for writes
+constexpr int kMostInputs = 32;      // per group
+constexpr int kEmptyRuns = 21;       // to measure the cost of counting
+// Of other threads per run, always allowed: a thread that was joined still
+// needs some time to end
+constexpr double kThreadSeconds = 1e-6;
+constexpr int kFirstEmptyRuns = 5;                   // thrown away
+constexpr int kFirstCountRound = 2 * kMaxPairs + 1;  // after all timed ones
 
 #ifdef __OPTIMIZE__
 constexpr bool kIsOptimized = true;
@@ -197,6 +211,11 @@ struct Algorithm {
     std::string name;
     // Runs once per input, and gives the results if they are wanted
     std::function<Sample(const Inputs&, const Clock&, Results*)> run;
+    // The same form with a function that does nothing, to measure what the
+    // counting costs
+    std::function<Sample(const std::vector<const char*>&, const Clock&,
+                         std::vector<Box<char>>*)>
+        empty;
 };
 
 // Form 1: the function changes a copy of the input
@@ -281,6 +300,21 @@ auto building(Build build, Function function) {
     };
 }
 
+// The three forms with a function that does nothing
+inline auto empty_changing() {
+    return changing<char>([](char& /*nothing*/) {});
+}
+
+inline auto empty_returning() {
+    return returning<char, char>([](const char& /*nothing*/) { return '0'; });
+}
+
+inline auto empty_building() {
+    return building<char, char>(
+        [](const char& /*nothing*/) { return '0'; },
+        [](char& /*built*/, const char& /*nothing*/) { return '0'; });
+}
+
 template <typename T>
 concept TupleLike = requires {
     std::tuple_size<T>::value;
@@ -337,6 +371,10 @@ class Warnings {
 
     void add_repeated(const std::string& name) { add(repeated_, name); }
 
+    void add_uncounted(const std::string& name) { add(uncounted_, name); }
+
+    void add_threads(const std::string& name) { add(threads_, name); }
+
     [[nodiscard]] auto lines() const -> std::vector<std::string> {
         std::vector<std::string> lines;
         if (!kIsOptimized) { lines.emplace_back("not optimized, use ./r -f"); }
@@ -353,6 +391,16 @@ class Warnings {
                 "so they look too fast: do more in one run, such as "
                 "n lookups");
         }
+        if (!uncounted_.empty()) {
+            lines.push_back("no counts for " + uncounted_ +
+                            ": the counters ran only part of the time, for "
+                            "example because another program uses them");
+        }
+        if (!threads_.empty()) {
+            lines.push_back(threads_ +
+                            ": other threads were busy during its runs, so "
+                            "their work may be missing in the counts");
+        }
         return lines;
     }
 
@@ -366,8 +414,45 @@ class Warnings {
 
     std::string shaky_;
     std::string repeated_;
+    std::string uncounted_;
+    std::string threads_;
     std::set<std::pair<const std::string*, std::string>> known_;
 };
+
+// What the counters found for one algorithm. The values are per run, and what
+// the counting itself costs is subtracted, so they can be a bit below 0.
+struct Counted {
+    // For each event, the means of the groups that counted it
+    std::array<std::vector<double>, kEvents> groups;
+    double cost_cycles = 0;  // of the counting, per run
+};
+
+// What a run costs that does nothing, for one set of counters
+template <typename Empty>
+auto cost_of_counting(const Empty& empty, Counters& counters,
+                      size_t set) -> std::optional<Counters::Values> {
+    const Clock read = [&counters] { return counters.read(), 0.0; };
+    const char input = '0';
+    std::array<std::vector<double>, kEvents> found;
+    bool is_complete = true;
+    counters.start(set);
+    for (int i = 0; i < kFirstEmptyRuns + kEmptyRuns; i++) {
+        empty({&input}, read, nullptr);
+        const auto values = counters.last();
+        is_complete = is_complete && values;
+        if (!values || i < kFirstEmptyRuns) { continue; }
+        for (size_t event = 0; event < kEvents; event++) {
+            found[event].push_back((*values)[event]);
+        }
+    }
+    counters.stop();
+    if (!is_complete) { return std::nullopt; }
+    Counters::Values cost{};
+    for (size_t event = 0; event < kEvents; event++) {
+        cost[event] = median(found[event]);
+    }
+    return cost;
+}
 
 // One size and one kind of input
 template <typename Input, typename Out>
@@ -427,6 +512,69 @@ class Comparison {
             if (runs_[k] >= 2 * length_) { warnings.add_repeated(name); }
         }
         return rounds;
+    }
+
+    // Counts what algorithm k does, after measure(). Every run is counted
+    // alone, on an input that was just made. In a list, the inputs would push
+    // each other out of the cache.
+    auto count(size_t k, Counters& counters,
+               Warnings& warnings) const -> std::optional<Counted> {
+        const Entry& algorithm = *algorithms_[k];
+        const double cost = make_ + prepare_[k] + seconds_[k];
+        int size = kMostInputs;
+        while (size > 1 && size > fits(options_.target_seconds, cost)) {
+            size /= 2;
+        }
+
+        Counted counted;
+        std::array<Counters::Values, 2> costs{};
+        for (size_t set : {0, 1}) {
+            const auto found = cost_of_counting(algorithm.empty, counters, set);
+            if (!found) {
+                warnings.add_uncounted(algorithm.name);
+                return std::nullopt;
+            }
+            costs[set] = *found;
+            counted.cost_cycles =
+                std::max(counted.cost_cycles,
+                         costs[set][static_cast<size_t>(Event::CYCLES)]);
+        }
+
+        const Clock read = [&counters] { return counters.read(), 0.0; };
+        double others = 0;
+        for (size_t group = 0; group < kCountGroups; group++) {
+            const size_t set = group % 2;
+            // Own inputs for each algorithm: the processor remembers the
+            // branches of the one before
+            const int round =
+                kFirstCountRound + static_cast<int>(k * kCountGroups + group);
+            Counters::Values sums{};
+            counters.start(set);
+            for (int place = 0; place < size; place++) {
+                const Input input = make_input(round, place);
+                algorithm.run({std::addressof(input)}, read, nullptr);
+                const auto values = counters.last();
+                if (!values) {
+                    counters.stop();
+                    warnings.add_uncounted(algorithm.name);
+                    return std::nullopt;
+                }
+                others += counters.last_other_threads();
+                for (size_t event = 0; event < kEvents; event++) {
+                    sums[event] += (*values)[event] - costs[set][event];
+                }
+            }
+            counters.stop();
+            for (size_t event = 0; event < kEvents; event++) {
+                if (!counters.has(set, static_cast<Event>(event))) { continue; }
+                counted.groups[event].push_back(sums[event] / size);
+            }
+        }
+        const double runs = size * static_cast<double>(kCountGroups);
+        if (others > runs * std::max(0.05 * seconds_[k], kThreadSeconds)) {
+            warnings.add_threads(algorithm.name);
+        }
+        return counted;
     }
 
   private:
@@ -779,6 +927,154 @@ struct Ranking {
     }
 };
 
+// ----------------------------------------------------------------- Counts
+struct Count {
+    std::optional<double> value;  // empty if it could not be counted
+    bool is_shaky = false;
+};
+
+// The median of the groups. It is shaky if the middle half of them is wider
+// than a quarter of the median, and also wider than min_spread.
+inline auto count_of(std::vector<double> groups, double min_spread) -> Count {
+    if (groups.empty()) { return {}; }
+    std::sort(groups.begin(), groups.end());
+    const double middle =
+        groups[groups.size() * 3 / 4] - groups[groups.size() / 4];
+    const double value = std::max(0.0, median(groups));
+    return {value, middle > min_spread && middle > value / 4};
+}
+
+inline auto count_text(const Count& count) -> std::string {
+    if (!count.value) { return "-"; }
+    const std::string sign = count.is_shaky ? "~" : "";
+    double value = *count.value;
+    if (value == 0) { return sign + "0"; }
+    if (value < 0.1) { return sign + "<0.1"; }
+    if (value < 9.95) { return sign + fmt::format("{:.1f}", value); }
+    if (value < 999.5) { return sign + fmt::format("{:.0f}", value); }
+    std::string unit;
+    for (const char* next : {"k", "M", "G"}) {
+        if (value < 999.5) { break; }
+        value /= 1000;
+        unit = next;
+    }
+    const int digits = value < 9.995 ? 2 : value < 99.95 ? 1 : 0;
+    return sign + fmt::format("{:.{}f}{}", value, digits, unit);
+}
+
+struct CountRow {
+    std::string name;
+    double seconds = 0;  // 0 if the algorithm was too slow
+    Count instructions;
+    Count per_cycle;
+    Count branch_misses;
+    Count l1_misses;
+    Count l2_misses;
+    Count l3_misses;
+
+    void set(const Counted& counted) {
+        auto groups = [&](Event event) -> const std::vector<double>& {
+            return counted.groups[static_cast<size_t>(event)];
+        };
+        // Reads and writes are different groups, so their medians are added
+        auto sum = [&](Event reads, Event writes) -> Count {
+            const Count a = count_of(groups(reads), 1);
+            const Count b = count_of(groups(writes), 1);
+            if (!a.value || !b.value) { return {}; }
+            return {*a.value + *b.value, a.is_shaky || b.is_shaky};
+        };
+        instructions = count_of(groups(Event::INSTRUCTIONS), 1);
+        branch_misses = count_of(groups(Event::BRANCH_MISSES), 1);
+        l1_misses = count_of(groups(Event::L1_MISSES), 1);
+        l2_misses = sum(Event::L2_READS, Event::L2_WRITES);
+        l3_misses = sum(Event::L3_READS, Event::L3_WRITES);
+
+        const auto& cycles = groups(Event::CYCLES);
+        if (cycles.empty() || median(cycles) <= 0) { return; }
+        std::vector<double> ratios;
+        for (size_t i = 0; i < cycles.size(); i++) {
+            if (cycles[i] <= 0) { continue; }
+            ratios.push_back(groups(Event::INSTRUCTIONS)[i] / cycles[i]);
+        }
+        // Far below the cost of counting, the ratio means nothing
+        if (median(cycles) < counted.cost_cycles / 2) { return; }
+        per_cycle = count_of(ratios, 0);
+        if (median(cycles) < counted.cost_cycles) { per_cycle.is_shaky = true; }
+    }
+};
+
+struct Counts {
+    struct Kind {
+        std::string name;
+        std::vector<CountRow> rows;
+    };
+
+    int n = 0;
+    double max_run = 0;
+    std::string caches;
+    std::vector<Kind> kinds;
+    std::vector<std::string> warnings;
+
+    [[nodiscard]] auto text() const -> std::string {
+        std::string text = lines_of(warnings);
+        text += fmt::format("Counters per run, n = {}\n", n);
+        if (!caches.empty()) { text += "Caches: " + caches + '\n'; }
+        bool has_shaky = false;
+        for (const Kind& kind : kinds) {
+            size_t width = 12;
+            for (const auto& row : kind.rows) {
+                width = std::max(width, row.name.size() + 1);
+            }
+            width = std::max(width, kind.name.size());
+            text += fmt::format("\n{:<{}}{:>11}", kind.name, width, "time");
+            for (const Field& field : kFields) {
+                text += std::string("  ") + field.name;
+            }
+            text += '\n';
+            for (const auto& row : kind.rows) {
+                text += row_text(row, width);
+                for (const Field& field : kFields) {
+                    has_shaky = has_shaky || (row.*field.count).is_shaky;
+                }
+            }
+        }
+        if (has_shaky) { text += "\n~ varies a lot between groups of runs\n"; }
+        return text;
+    }
+
+  private:
+
+    struct Field {
+        const char* name;
+        Count CountRow::*count;
+    };
+
+    static constexpr std::array<Field, 6> kFields = {
+        {{"instructions", &CountRow::instructions},
+         {"per cycle", &CountRow::per_cycle},
+         {"branch misses", &CountRow::branch_misses},
+         {"L1 misses", &CountRow::l1_misses},
+         {"L2 misses", &CountRow::l2_misses},
+         {"L3 misses", &CountRow::l3_misses}}
+    };
+
+    [[nodiscard]] auto row_text(const CountRow& row,
+                                size_t width) const -> std::string {
+        if (row.seconds == 0) {
+            return fmt::format(
+                "{:<{}}not measured, one run takes longer than {} s\n",
+                row.name, width, max_run);
+        }
+        std::string text = fmt::format("{:<{}}{:>11}", row.name, width,
+                                       time_text(row.seconds));
+        for (const Field& field : kFields) {
+            text += fmt::format("  {:>{}}", count_text(row.*field.count),
+                                std::string_view(field.name).size());
+        }
+        return text + '\n';
+    }
+};
+
 // -------------------------------------------------------------- Crossover
 struct Crossover {
     std::string winner;  // empty if there is no clear one at the largest sizes
@@ -879,6 +1175,16 @@ struct fmt::formatter<benchmark_detail::Ranking>
                 Context& context) const {
         return fmt::formatter<std::string_view>::format(ranking.text(),
                                                         context);
+    }
+};
+
+template <>
+struct fmt::formatter<benchmark_detail::Counts>
+    : fmt::formatter<std::string_view> {
+    template <typename Context>
+    auto format(const benchmark_detail::Counts& counts,
+                Context& context) const {
+        return fmt::formatter<std::string_view>::format(counts.text(), context);
     }
 };
 

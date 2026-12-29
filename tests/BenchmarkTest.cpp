@@ -1,14 +1,28 @@
 // Tests of utils/benchmark.hpp. They use a clock that the algorithms move
-// forward themselves, so no result depends on the speed of the computer.
+// forward themselves, so no result depends on the speed of the computer. The
+// counters of the processor are replaced in the same way.
 
 #include "utils/benchmark.hpp"
 #include "utils/check.hpp"
+#include "utils/logger.hpp"
 
+#include <array>
+#include <cerrno>
 #include <cmath>
+#include <fstream>
+#include <iterator>
 #include <map>
 #include <memory>
+#include <optional>
 #include <set>
 #include <stdexcept>
+#include <thread>
+
+#ifdef __linux__
+#include <linux/perf_event.h>
+#include <sys/syscall.h>
+#include <unistd.h>
+#endif
 
 using namespace std;
 
@@ -974,6 +988,808 @@ void check_real_clock() {
                 "form 1: the work is not removed");
 }
 
+// --------------------------------------------------------------- Counters
+using benchmark_detail::Event;
+using EventCounts = array<double, benchmark_detail::kEvents>;
+
+auto at(EventCounts& counts, Event event) -> double& {
+    return counts[static_cast<size_t>(event)];
+}
+
+// Counters that the algorithms move forward themselves. Every reading costs
+// something too, as on a real processor.
+class FakePerf : public benchmark_detail::PerfSystem {
+  public:
+
+    // From an algorithm, a maker or a build function
+    void add(Event event, double count) {
+        for (auto& [leader, set] : sets_) {
+            if (set.is_on) { at(set.counts, event) += count; }
+        }
+    }
+
+    auto open(Event event, int leader) -> int override {
+        if (errors.contains(event)) { return -errors[event]; }
+        if (open_fds.size() >= most_fds) { return -EMFILE; }
+        const int fd = next_++;
+        if (leader < 0) {
+            sets_[fd] = {{event}, {}, 0, 0, false};
+        } else {
+            if (sets_[leader].events.size() >= free_counters) {
+                return -EINVAL;
+            }
+            sets_[leader].events.push_back(event);
+        }
+        open_fds.insert(fd);
+        return fd;
+    }
+
+    void close(int fd) override {
+        open_fds.erase(fd);
+        sets_.erase(fd);
+    }
+
+    void turn(int leader, bool on) override {
+        sets_[leader].is_on = on;
+        log += on ? "on " : "off ";
+        most_on = max(most_on, on_count());
+    }
+
+    auto read(int leader,
+              benchmark_detail::PerfReading& reading) -> bool override {
+        readings++;
+        auto& set = sets_[leader];
+        if (!set.is_on) { read_while_off = true; }
+        for (size_t i = 0; i < set.events.size(); i++) {
+            reading.values[i] =
+                static_cast<uint64_t>(at(set.counts, set.events[i]));
+        }
+        set.enabled += 100;
+        // Linux also accepts a set that never runs
+        const bool is_blocked = set.events.size() > unused_counters;
+        set.running += is_blocked ? 0 : readings > shared_from ? 50 : 100;
+        reading.enabled = set.enabled;
+        reading.running = set.running;
+        // The rest of this reading is counted already
+        const double jitter = array{0, -1, 1, 0, 0}[readings % 5];
+        const bool is_first = readings < 10;
+        // The two sets do not cost the same
+        const bool has_writes = set.events.back() == Event::L3_WRITES;
+        add(Event::INSTRUCTIONS, is_first ? 900 : has_writes ? 150 : 100);
+        add(Event::CYCLES, is_first ? 900 : 200);
+        add(Event::BRANCH_MISSES, (is_first ? 9 : 2) + jitter);
+        return readings <= fails_from;
+    }
+
+    auto paranoid() -> optional<int> override { return level; }
+
+    auto knows_l3_events() -> bool override { return is_intel; }
+
+    auto caches() -> string override { return "L1 48 KB, L3 24 MB"; }
+
+    auto other_threads_seconds() -> double override { return others; }
+
+    [[nodiscard]] auto on_count() const -> int {
+        int count = 0;
+        for (const auto& [leader, set] : sets_) {
+            count += set.is_on ? 1 : 0;
+        }
+        return count;
+    }
+
+    map<Event, int> errors;     // for events that cannot be opened
+    size_t free_counters = 99;  // for one set
+    optional<int> level = 2;
+    bool is_intel = true;
+    size_t most_fds = 99;
+    size_t unused_counters = 99;  // the others are in use all of the time
+    int shared_from = 1'000'000;  // readings until another program counts too
+    int fails_from = 1'000'000;
+    double others = 0;
+
+    string log;
+    set<int> open_fds;
+    int most_on = 0;
+    int readings = 0;
+    bool read_while_off = false;
+
+  private:
+
+    struct Set {
+        vector<Event> events;
+        EventCounts counts{};
+        uint64_t enabled = 0;
+        uint64_t running = 0;
+        bool is_on = false;
+    };
+
+    map<int, Set> sets_;
+    int next_ = 10;
+};
+
+// One counting race whose algorithm "a" does what work_on says
+template <typename Function>
+auto count_one(const shared_ptr<FakePerf>& perf, Function work_on,
+               RaceOptions options = {}) -> benchmark_detail::Counts {
+    Race<Item, int> race(options, fake_clock, perf);
+    race.add("a", [&](const Item& item) {
+        work(100);
+        work_on(item);
+        return 0;
+    });
+    auto counts = race.counters(1, {
+                                       {"items", items}
+    });
+    counts.warnings.erase(remove(counts.warnings.begin(), counts.warnings.end(),
+                                 "not optimized, use ./r -f"),
+                          counts.warnings.end());
+    return counts;
+}
+
+auto row_of(const benchmark_detail::Counts& counts)
+    -> const benchmark_detail::CountRow& {
+    return counts.kinds[0].rows[0];
+}
+
+void check_count_text() {
+    using benchmark_detail::Count;
+    using benchmark_detail::count_text;
+    auto text = [](double value) { return count_text(Count{value, false}); };
+    check_equal(text(0), string("0"), "a true zero");
+    check_equal(text(0.04), string("<0.1"), "nearly zero");
+    check_equal(text(0.1), string("0.1"), "one decimal");
+    check_equal(text(9.94), string("9.9"), "below 10");
+    check_equal(text(9.96), string("10"), "rounded to 10");
+    check_equal(text(999.4), string("999"), "below 1000");
+    check_equal(text(999.6), string("1.00k"), "rounded to 1000");
+    check_equal(text(9143), string("9.14k"), "thousands");
+    check_equal(text(12'430), string("12.4k"), "ten thousands");
+    check_equal(text(717'000), string("717k"), "hundred thousands");
+    check_equal(text(999'600), string("1.00M"), "rounded to a million");
+    check_equal(text(12.4e6), string("12.4M"), "millions");
+    check_equal(text(3.21e9), string("3.21G"), "billions");
+    check_equal(text(4.5e12), string("4500G"), "more than that");
+    check_equal(count_text(Count{1.2, true}), string("~1.2"), "unreliable");
+    check_equal(count_text(Count{}), string("-"), "missing");
+
+    using benchmark_detail::count_of;
+    check_equal(count_text(count_of({0, 0, 0, 1, 1}, 1)), string("0"),
+                "a spread of 1 is fine");
+    check_equal(count_text(count_of({90, 0, 0, 40, 0}, 1)), string("~0"),
+                "a large spread around 0");
+    check_equal(count_text(count_of({100, 100, 100, 124, 76}, 1)),
+                string("100"), "24% are fine");
+    check_equal(count_text(count_of({100, 100, 74, 126, 74}, 1)),
+                string("~100"), "52% are not");
+    check_equal(count_text(count_of({-3, -2, -2}, 1)), string("0"),
+                "never below 0");
+}
+
+void check_count_table() {
+    auto perf = make_shared<FakePerf>();
+    // One maximum run is 1 ms, so "huge" does not take part
+    Race<Numbers, int> race({.max_run = 0.001}, fake_clock, perf);
+    race.add("std::sort", [&](const Numbers& nums) {
+        work(nums[0] == 1 ? 150 : 20);
+        perf->add(Event::INSTRUCTIONS, 3230);
+        perf->add(Event::CYCLES, 4614);
+        perf->add(Event::BRANCH_MISSES, 160);
+        return 0;
+    });
+    int runs = 0;
+    race.add("insertion", [&](const Numbers& nums) {
+        work(nums[0] == 1 ? 106 : 70);
+        perf->add(Event::INSTRUCTIONS, 9140);
+        perf->add(Event::CYCLES, 3515);
+        perf->add(Event::BRANCH_MISSES, 75);
+        // Different in every other pair of groups, five pairs for each kind
+        if (perf->on_count() > 0) {
+            const int pair = runs++ % 320 / 64;
+            perf->add(Event::L1_MISSES, pair % 2 == 0 ? 50 : 0);
+        }
+        perf->add(Event::L2_READS, 1'000);
+        perf->add(Event::L2_WRITES, 500);
+        perf->add(Event::L3_READS, 7);
+        perf->add(Event::L3_WRITES, 4);
+        return 0;
+    });
+    race.add("huge", [](const Numbers&) { return work(5000), 0; });
+    auto ones = [](int n, mt19937&) { return Numbers(n, 1); };
+    auto counts = race.counters(64, {
+                                        {"ones",  ones },
+                                        {"zeros", zeros}
+    });
+    counts.warnings.clear();
+    check_equal(
+        fmt::format("{}", counts),
+        string("Counters per run, n = 64\n"
+               "Caches: L1 48 KB, L3 24 MB\n"
+               "\n"
+               "ones               time  instructions  per cycle  branch misses"
+               "  L1 misses  L2 misses  L3 misses\n"
+               "insertion      106.0 us         9.14k        2.6             75"
+               "        ~50      1.50k         11\n"
+               "std::sort      150.0 us         3.23k        0.7            160"
+               "          0          0          0\n"
+               "huge        not measured, one run takes longer than 0.001 s\n"
+               "\n"
+               "zeros              time  instructions  per cycle  branch misses"
+               "  L1 misses  L2 misses  L3 misses\n"
+               "std::sort       20.0 us         3.23k        0.7            160"
+               "          0          0          0\n"
+               "insertion       70.0 us         9.14k        2.6             75"
+               "        ~50      1.50k         11\n"
+               "huge        not measured, one run takes longer than 0.001 s\n"
+               "\n"
+               "~ varies a lot between groups of runs\n"),
+        "the whole table");
+    check_equal(perf->open_fds.size(), size_t{0}, "all counters are closed");
+    check_equal(perf->most_on, 1, "one set of counters at a time");
+    check_equal(perf->read_while_off, false, "read only while they are on");
+}
+
+// What happens between "on" and "off", for each form
+struct Tracked {
+    explicit Tracked(FakePerf* perf) : perf(perf) { note("make"); }
+
+    Tracked(const Tracked& other) : perf(other.perf) { note("copy"); }
+
+    ~Tracked() = default;
+    Tracked(Tracked&&) = delete;
+    auto operator=(const Tracked&) -> Tracked& = default;
+    auto operator=(Tracked&&) -> Tracked& = delete;
+
+    void note(const string& what) const {
+        perf->log += what + ' ';
+        perf->add(Event::INSTRUCTIONS, what == "run" ? 7 : 5000);
+    }
+
+    auto operator==(const Tracked& /*other*/) const -> bool { return true; }
+
+    FakePerf* perf;
+};
+
+void check_long_names() {
+    Race<Item, int> race({.max_run = 0.001}, fake_clock,
+                         make_shared<FakePerf>());
+    race.add("bubble sort with flag", [](const Item&) { return work(5e3), 0; });
+    const auto counts = race.counters(1, {
+                                             {"items", items}
+    });
+    check_equal(has(counts.text(), "bubble sort with flag not measured"), true,
+                "a space after a long name");
+}
+
+void check_count_order() {
+    auto perf = make_shared<FakePerf>();
+    auto maker = [&](int, mt19937&) { return Tracked(perf.get()); };
+    auto check = [&](const auto& race, const string& once, const string& name) {
+        perf->log.clear();
+        const auto counts = race.counters(1, {
+                                                 {"tracked", maker}
+        });
+        string log = perf->log;
+        // First, two trials and twice the cost of counting
+        for (int i = 0; i < 4; i++) {
+            log = log.substr(log.find("off ") + 4);
+        }
+        log = log.substr(log.find("on "));
+        string expected = "on ";
+        for (int i = 0; i < 32; i++) {
+            expected += once;
+        }
+        expected += "off ";
+        string all;
+        for (int i = 0; i < 10; i++) {
+            all += expected;
+        }
+        check_equal(log == all, true, name + ": order");
+        check_equal(*row_of(counts).instructions.value, 7.0,
+                    name + ": only the run is counted");
+    };
+
+    Race<Tracked> changes({}, fake_clock, perf);
+    changes.add("a", [](Tracked& input) { work(100), input.note("run"); });
+    check(changes, "make copy run ", "form 1");
+
+    Race<Tracked, int> returns({}, fake_clock, perf);
+    returns.add("a", [](const Tracked& input) {
+        return work(100), input.note("run"), 0;
+    });
+    check(returns, "make run ", "form 2");
+
+    Race<Tracked, int> builds({}, fake_clock, perf);
+    builds.add(
+        "a", [](const Tracked& input) { return input.note("build"), 1; },
+        [](int&, const Tracked& input) {
+            return work(100), input.note("run"), 0;
+        });
+    check(builds, "make build run ", "form 3");
+}
+
+// The inputs of the counted runs of each algorithm, and how many there were
+void check_count_inputs() {
+    auto perf = make_shared<FakePerf>();
+    auto inputs_of = [&](const vector<LogCost>& costs, double slower = 1) {
+        map<string, vector<unsigned>> inputs;
+        map<string, vector<unsigned>> timed;
+        Race<Item, int> race({}, fake_clock, perf);
+        for (const auto& [name, microseconds] : costs) {
+            race.add(name, [&, name, microseconds](const Item& item) {
+                work(microseconds * slower);
+                (perf->on_count() > 0 ? inputs : timed)[name].push_back(
+                    item.id);
+                return 0;
+            });
+        }
+        (void)race.counters(1, {
+                                   {"items", items}
+        });
+        set<unsigned> all;
+        size_t count = 0;
+        for (const auto& [name, ids] : inputs) {
+            all.insert(ids.begin(), ids.end());
+            count += ids.size();
+        }
+        check_equal(all.size(), count, "no input is counted twice");
+        for (const auto& [name, ids] : timed) {
+            check_equal(any_of(ids.begin(), ids.end(),
+                               [&](unsigned id) { return all.contains(id); }),
+                        false, "the timed inputs are not used again");
+        }
+        return inputs;
+    };
+
+    auto alone = inputs_of({
+        {"a", 1000}
+    });
+    check_equal(alone["a"].size(), size_t{320}, "ten groups of 32");
+    auto both = inputs_of({
+        {"a", 1000},
+        {"b", 1   }
+    });
+    check_equal(both["a"], alone["a"], "a faster rival changes nothing");
+    // 0.1 s are enough for 8 runs of 12 ms
+    auto slow = inputs_of(
+        {
+            {"a", 1000}
+    },
+        12);
+    check_equal(slow["a"].size(), size_t{80}, "ten groups of 8");
+    bool are_first = true;
+    for (size_t i = 0; i < slow["a"].size(); i++) {
+        are_first = are_first && slow["a"][i] == alone["a"][i / 8 * 32 + i % 8];
+    }
+    check_equal(are_first, true, "the first part of the larger groups");
+}
+
+void check_group_sizes() {
+    auto runs_of = [](double make, double build, double run) {
+        auto perf = make_shared<FakePerf>();
+        int runs = 0;
+        Race<int, int> race({}, fake_clock, perf);
+        race.add(
+            "a", [&](int) { return work(build), 0; },
+            [&](int&, int) {
+                work(run);
+                runs += perf->on_count();
+                return 0;
+            });
+        (void)race.counters(1, {
+                                   {"n", [&](int n, mt19937&) {
+                                        work(make);
+                                        return n;
+                                    }}
+        });
+        return runs;
+    };
+    check_equal(runs_of(1, 1, 1000), 320, "at most 32 per group");
+    check_equal(runs_of(1000, 1000, 1000), 320, "32 x 3 ms fit into 0.1 s");
+    check_equal(runs_of(20'000, 1, 1), 40, "a slow maker");
+    check_equal(runs_of(1, 20'000, 1), 40, "a slow build");
+    check_equal(runs_of(1, 1, 20'000), 40, "a slow run");
+    check_equal(runs_of(300'000, 1, 1), 10, "ten inputs are the minimum");
+}
+
+void check_count_values() {
+    // The cost varies by 1 around 2, which must cancel out
+    auto perf = make_shared<FakePerf>();
+    auto counts = count_one(perf, [](const Item&) {});
+    check_equal(*row_of(counts).branch_misses.value < 0.1, true,
+                "small counts are not pushed up");
+    check_equal(*row_of(counts).instructions.value, 0.0, "nothing is left");
+    check_equal(row_of(counts).per_cycle.value.has_value(), false,
+                "no cycles are left");
+
+    // A mean of one group is 32 / 32, the median over the groups ignores 1000
+    int run = 0;
+    perf = make_shared<FakePerf>();
+    counts = count_one(perf, [&](const Item&) {
+        if (perf->on_count() == 0) { return; }
+        const int group = run / 32;
+        const int place = run++ % 32;
+        perf->add(Event::L1_MISSES, place == 0 ? (group < 4 ? 32000 : 32) : 0);
+        perf->add(Event::INSTRUCTIONS, group < 4 ? 100 : 300);
+        perf->add(Event::CYCLES, 1000);
+    });
+    check_equal(*row_of(counts).l1_misses.value, 1.0, "mean, then median");
+    check_equal(*row_of(counts).per_cycle.value, 0.3, "ratio per group");
+    check_equal(row_of(counts).per_cycle.is_shaky, true, "it varies");
+
+    // Fewer cycles than the counting itself, which takes 200. Below half of
+    // it, the ratio means nothing.
+    for (int cycles : {99, 101, 199, 201}) {
+        perf = make_shared<FakePerf>();
+        counts = count_one(perf, [&](const Item&) {
+            perf->add(Event::INSTRUCTIONS, cycles);
+            perf->add(Event::CYCLES, cycles);
+        });
+        check_equal(row_of(counts).per_cycle.value.has_value(), cycles > 100,
+                    "much shorter than the counting");
+        check_equal(row_of(counts).per_cycle.is_shaky,
+                    cycles > 100 && cycles < 200, "shorter than the counting");
+    }
+
+    // One unreliable half is enough
+    for (Event event : {Event::L3_READS, Event::L3_WRITES}) {
+        perf = make_shared<FakePerf>();
+        run = 0;
+        counts = count_one(perf, [&](const Item&) {
+            if (perf->on_count() == 0) { return; }
+            const bool is_high = run++ / 64 % 2 == 0;
+            perf->add(event, is_high ? 100 : 10);
+            perf->add(Event::L2_READS, 5);
+        });
+        check_equal(row_of(counts).l3_misses.is_shaky, true, "one half varies");
+        check_equal(row_of(counts).l2_misses.is_shaky, false, "L2 does not");
+        check_equal(*row_of(counts).l2_misses.value, 5.0, "only reads");
+    }
+}
+
+void check_missing_counters() {
+    auto count = [](const shared_ptr<FakePerf>& perf) {
+        const auto counts = count_one(perf, [&](const Item&) {
+            for (size_t event = 0; event < benchmark_detail::kEvents; event++) {
+                perf->add(static_cast<Event>(event), 1000);
+            }
+        });
+        check_equal(perf->open_fds.size(), size_t{0}, "closed again");
+        check_equal(row_of(counts).seconds > 99e-6, true, "times are shown");
+        return counts;
+    };
+    // The columns with a value, and the lines above the table
+    auto summary = [](const benchmark_detail::Counts& counts) {
+        const auto& row = row_of(counts);
+        string text;
+        auto add = [&](const benchmark_detail::Count& value,
+                       const string& name) {
+            if (value.value) { text += name + ' '; }
+        };
+        add(row.instructions, "instructions");
+        add(row.per_cycle, "cycle");
+        add(row.branch_misses, "branch");
+        add(row.l1_misses, "L1");
+        add(row.l2_misses, "L2");
+        add(row.l3_misses, "L3");
+        for (const auto& warning : counts.warnings) {
+            text += "| " + warning;
+        }
+        return text;
+    };
+
+    auto perf = make_shared<FakePerf>();
+    check_equal(summary(count(perf)),
+                string("instructions cycle branch L1 L2 L3 "), "everything");
+
+    perf->errors[Event::INSTRUCTIONS] = EACCES;
+    perf->level = 4;
+    check_equal(summary(count(perf)),
+                string("| no counters: not allowed, kernel.perf_event_paranoid "
+                       "is 4 and must be 2 or lower"),
+                "not allowed by the setting");
+    perf->level = 2;
+    check_equal(summary(count(perf)),
+                string("| no counters: Permission denied"),
+                "not allowed by something else");
+    perf->level = nullopt;
+    perf->errors[Event::INSTRUCTIONS] = EPERM;
+    check_equal(summary(count(perf)),
+                string("| no counters: Operation not permitted"),
+                "unknown setting");
+    for (int error : {ENOENT, ENODEV, EOPNOTSUPP}) {
+        perf->errors[Event::INSTRUCTIONS] = error;
+        check_equal(summary(count(perf)),
+                    string("| no counters: this computer has none, for example "
+                           "because it is a virtual machine"),
+                    "virtual machine");
+    }
+    const int readings = perf->readings;
+    (void)count(perf);
+    check_equal(perf->readings, readings, "nothing is read without counters");
+
+    perf = make_shared<FakePerf>();
+    perf->is_intel = false;
+    check_equal(summary(count(perf)),
+                string("instructions cycle branch L1 | L2 misses, L3 misses: "
+                       "not supported by this processor"),
+                "another processor");
+    for (Event event : {Event::L2_READS, Event::L2_WRITES}) {
+        perf = make_shared<FakePerf>();
+        perf->errors[event] = ENOENT;
+        check_equal(summary(count(perf)),
+                    string("instructions cycle branch L1 L3 | L2 misses: "
+                           "not supported by this processor"),
+                    "never half of a sum");
+    }
+    perf = make_shared<FakePerf>();
+    perf->errors[Event::CYCLES] = ENOENT;
+    perf->errors[Event::BRANCH_MISSES] = ENOENT;
+    check_equal(summary(count(perf)),
+                string("instructions L1 L2 L3 | per cycle, branch misses: "
+                       "not supported by this processor"),
+                "no cycles");
+
+    const string kNotEnough =
+        ": not enough free counters, other programs or kernel.nmi_watchdog may "
+        "use them";
+    const vector<pair<size_t, string>> fitting = {
+        {6, "instructions cycle branch L1 L2 L3 "                        },
+        {5, "instructions cycle branch L1 L2 | L3 misses"                },
+        {4, "instructions cycle branch L1 | L2 misses, L3 misses"        },
+        {3, "instructions cycle branch | L1 misses, L2 misses, L3 misses"},
+        {2,
+         "instructions cycle | branch misses, L1 misses, L2 misses, L3 "
+         "misses"                                                        },
+    };
+    for (const auto& [free, expected] : fitting) {
+        perf = make_shared<FakePerf>();
+        perf->free_counters = free;
+        check_equal(summary(count(perf)),
+                    expected + (free < 6 ? kNotEnough : ""),
+                    "columns are left out");
+        perf = make_shared<FakePerf>();
+        perf->unused_counters = free;
+        check_equal(summary(count(perf)),
+                    expected + (free < 6 ? kNotEnough : ""),
+                    "accepted, but it never runs");
+    }
+
+    const string partly =
+        "| no counts for a: the counters ran only part of the time, for "
+        "example because another program uses them";
+    perf = make_shared<FakePerf>();
+    perf->unused_counters = 0;
+    check_equal(summary(count(perf)),
+                string("| no counters: all are in use, for example by another "
+                       "program"),
+                "nothing is free");
+    // 0 for the first event, 1 when a set is opened, 11 for its last event
+    for (size_t most : {0, 1, 11}) {
+        perf = make_shared<FakePerf>();
+        perf->most_fds = most;
+        check_equal(summary(count(perf)),
+                    string("| no counters: Too many open files"),
+                    "no file descriptors");
+    }
+    perf = make_shared<FakePerf>();
+    perf->shared_from = 500;
+    check_equal(summary(count(perf)), partly, "shared counters");
+    perf = make_shared<FakePerf>();
+    perf->fails_from = 500;
+    check_equal(summary(count(perf)), partly, "reading fails");
+}
+
+void check_count_threads() {
+    for (int threads : {0, 2}) {
+        Race<Item, int> race({.threads = threads}, fake_clock,
+                             make_shared<FakePerf>());
+        race.add("a", [](const Item&) { return 0; });
+        check_equal(error_of([&] {
+                        return race.counters(1, {
+                                                    {"items", items}
+                        });
+                    }),
+                    string("invalid: Race: counters() needs .threads = 1, "
+                           "because only one thread is counted"),
+                    "threads");
+    }
+
+    // Runs of 100 us in which other threads work for some us
+    for (double others : {4, 6}) {
+        auto perf = make_shared<FakePerf>();
+        const auto counts = count_one(
+            perf, [&](const Item&) { perf->others += others * 1e-6; });
+        const string line =
+            "a: other threads were busy during its runs, so their work may be "
+            "missing in the counts";
+        check_equal(counts.warnings,
+                    others > 5 ? vector{line} : vector<string>{},
+                    "own threads");
+    }
+
+    // Only during the runs
+    auto perf = make_shared<FakePerf>();
+    Race<int, int> builds({}, fake_clock, perf);
+    builds.add(
+        "a", [&](int) { return perf->others += 1, 0; },
+        [&](int&, int) {
+            // The end of a thread that was joined before the run
+            perf->others += 0.9e-6;
+            return work(2), 0;
+        });
+    const auto counts = builds.counters(1, {
+                                               {"n", [&](int n, mt19937&) {
+                                                    perf->others += 1;
+                                                    return n;
+                                                }}
+    });
+    check_equal(has(counts.text(), "other threads"), false,
+                "making and building may use threads");
+
+    const int openmp_before = openmp_threads();
+    set_openmp_threads(3);
+    const int three = openmp_threads();
+    int openmp = 0;
+    (void)count_one(make_shared<FakePerf>(),
+                    [&](const Item&) { openmp = openmp_threads(); });
+    check_equal(openmp, 1, "OpenMP gets one thread");
+    check_equal(openmp_threads(), three, "OpenMP is set back");
+    set_openmp_threads(openmp_before);
+
+    auto is_invalid = [](auto function, const string& name) {
+        check_equal(error_of(function).substr(0, 9), string("invalid: "), name);
+    };
+    Race<Item, int> race({}, fake_clock, make_shared<FakePerf>());
+    is_invalid(
+        [&] {
+            return race.counters(1, {
+                                        {"items", items}
+            });
+        },
+        "no algorithm");
+    race.add("a", [](const Item&) { return 0; });
+    is_invalid([&] { return race.counters(1, {}); }, "no kind of input");
+    is_invalid(
+        [&] {
+            return race.counters(0, {
+                                        {"items", items}
+            });
+        },
+        "size 0");
+}
+
+// Asks Linux directly, so that a mistake in the library is not taken for a
+// computer without counters
+auto has_real_counters() -> bool {
+#ifdef __linux__
+    perf_event_attr attributes{};
+    attributes.size = sizeof(attributes);
+    attributes.type = PERF_TYPE_HARDWARE;
+    attributes.config = PERF_COUNT_HW_INSTRUCTIONS;
+    attributes.exclude_kernel = 1;
+    attributes.exclude_hv = 1;
+    const long fd = syscall(SYS_perf_event_open, &attributes, 0, -1, -1, 0);
+    if (fd < 0) { return false; }
+    close(static_cast<int>(fd));
+    return true;
+#else
+    return false;
+#endif
+}
+
+// Another profiler can disturb one try
+template <typename Input, typename Result>
+auto real_rows(const Race<Input, Result>& race, int n,
+               const vector<pair<string, typename Race<Input, Result>::Maker>>&
+                   makers) -> vector<benchmark_detail::CountRow> {
+    string text;
+    for (int i = 0; i < 3; i++) {
+        const auto counts = race.counters(n, makers);
+        vector<benchmark_detail::CountRow> rows;
+        bool is_complete = true;
+        for (const auto& kind : counts.kinds) {
+            for (const auto& row : kind.rows) {
+                rows.push_back(row);
+                is_complete = is_complete && row.instructions.value;
+            }
+        }
+        if (is_complete) { return rows; }
+        text = counts.text();
+    }
+    check_equal(text, string(), "the real counters work");
+    return {};
+}
+
+// The counters of this computer, with wide limits. Cache misses depend on the
+// other programs, so they are not checked.
+void check_real_counters() {
+    if (!has_real_counters()) {
+        print("Skipped the tests of the real counters, there are none");
+        return;
+    }
+    Race<Numbers, long> race({.target_seconds = 0.005});
+    race.add("sum of the large ones", [](const Numbers& nums) {
+        long sum = 0;
+        for (int num : nums) {
+            if (num >= 500'000) {
+                sum += num;
+                // Without this, there may be no branch
+                benchmark_detail::hide(sum);
+            }
+        }
+        return sum;
+    });
+    const auto small =
+        real_rows(race, 1000,
+                  {
+                      {"random", random_numbers},
+                      {"sorted", sorted_numbers}
+    });
+    const auto large = real_rows(race, 10'000,
+                                 {
+                                     {"random", random_numbers}
+    });
+    if (small.empty() || large.empty()) { return; }
+    const auto& random = small[0];
+    const auto& sorted = small[1];
+    const double ratio =
+        *large[0].instructions.value / *random.instructions.value;
+    check_equal(ratio > 8 && ratio < 12, true, "ten times the instructions");
+    if (random.branch_misses.value && sorted.branch_misses.value) {
+        check_equal(*random.branch_misses.value > 200, true, "random branches");
+        check_equal(*sorted.branch_misses.value < 100, true, "sorted branches");
+    }
+    if (random.per_cycle.value && sorted.per_cycle.value) {
+        check_equal(*random.per_cycle.value < *sorted.per_cycle.value, true,
+                    "wrong guesses cost cycles");
+    }
+
+    // Nothing but the call is left of an empty function, in every form
+    auto number = [](int n, mt19937&) { return n; };
+    Race<int> changes({.target_seconds = 0.001});
+    changes.add("form 1", [](int&) {});
+    Race<int, int> returns({.target_seconds = 0.001});
+    returns.add("form 2", [](const int&) { return 0; });
+    returns.add(
+        "form 3", [](const int&) { return 0; },
+        [](int&, const int&) { return 0; });
+    auto rows = real_rows(changes, 1,
+                          {
+                              {"n", number}
+    });
+    for (const auto& row : real_rows(returns, 1,
+                                     {
+                                         {"n", number}
+    })) {
+        rows.push_back(row);
+    }
+    const double most = benchmark_detail::kIsOptimized ? 15 : 200;
+    for (const auto& row : rows) {
+        check_equal(*row.instructions.value < most, true, "empty " + row.name);
+    }
+
+    Race<int, int> threads({.target_seconds = 0.001});
+    threads.add("a", [](const int&) {
+        int sum = 0;
+        thread([&] { sum = slow_sum(22); }).join();
+        return sum;
+    });
+    const auto counts = threads.counters(1, {
+                                                {"n", number}
+    });
+    check_equal(has(counts.text(), "other threads were busy"), true,
+                "a real thread is noticed");
+
+#ifdef __linux__
+    ifstream file("/proc/cpuinfo");
+    const string info(istreambuf_iterator<char>(file), {});
+    benchmark_detail::RealPerf perf;
+    check_equal(perf.knows_l3_events(),
+                has(info, "GenuineIntel") && has(perf.caches(), "L3"),
+                "Intel with an L3 cache");
+#endif
+}
+
 void self_check() {
     check_growth();
     check_wide_numbers();
@@ -995,6 +1811,16 @@ void self_check() {
     check_errors();
     check_makers();
     check_real_clock();
+    check_count_text();
+    check_count_table();
+    check_long_names();
+    check_count_order();
+    check_count_inputs();
+    check_group_sizes();
+    check_count_values();
+    check_missing_counters();
+    check_count_threads();
+    check_real_counters();
 }
 }  // namespace
 

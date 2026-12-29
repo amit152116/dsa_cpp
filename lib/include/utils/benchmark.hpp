@@ -1,71 +1,15 @@
 #pragma once
 #include "utils/detail/benchmark_impl.hpp"
 
-#include <fmt/color.h>
-#include <fmt/core.h>
-
 #include <algorithm>
-#include <chrono>
-#include <fstream>
 #include <functional>
+#include <memory>
 #include <random>
 #include <stdexcept>
 #include <string>
 #include <type_traits>
 #include <utility>
 #include <vector>
-
-// -----------------------------------------------------------------------------
-// Benchmark Utility
-// -----------------------------------------------------------------------------
-// Usage:
-//     {
-//         Benchmark bench("Prims MST");
-//         prims_MST();
-//     } // prints "[Benchmark] Prims MST: 12.34 ms"
-// -----------------------------------------------------------------------------
-class Benchmark {
-  public:
-
-    Benchmark(const Benchmark&) = default;
-    Benchmark(Benchmark&&) = delete;
-
-    auto operator=(const Benchmark&) -> Benchmark& = default;
-    auto operator=(Benchmark&&) -> Benchmark& = delete;
-
-    explicit Benchmark(std::string label, bool log_to_file = false)
-        : label_(std::move(label)),
-          start_(Clock::now()),
-          log_to_file_(log_to_file) {}
-
-    ~Benchmark() {
-        std::string log_line =
-            fmt::format("[Benchmark] {}: {:.3f} ms", label_, elapsed());
-
-        // Print to console (green)
-        fmt::print(fmt::fg(fmt::color::green), "{}\n", log_line);
-
-        // Optional file output
-        if (log_to_file_) {
-            static std::ofstream log_file("benchmark.log", std::ios::app);
-            if (log_file.is_open()) { log_file << log_line << '\n'; }
-        }
-    }
-
-    [[nodiscard]] auto elapsed() const -> double {
-        return std::chrono::duration_cast<
-                   std::chrono::duration<double, std::milli>>(Clock::now() -
-                                                              start_)
-            .count();
-    }
-
-  private:
-
-    using Clock = std::chrono::high_resolution_clock;
-    std::string label_;
-    std::chrono::time_point<Clock> start_;
-    bool log_to_file_;
-};
 
 // -----------------------------------------------------------------------------
 // Race: compares algorithms fairly
@@ -82,6 +26,8 @@ class Benchmark {
 //                                   {"sorted", sorted_numbers}}));
 //     // From which size on one is faster than the other
 //     print(race.crossover("merge", "std::sort", 8, 2048, random_numbers));
+//     // Why: what the processor did in one run
+//     print(race.counters(64, {{"random", random_numbers}}));
 //
 // There are three forms:
 //     Race<Input> race;          // 1. The function changes the input
@@ -101,6 +47,28 @@ class Benchmark {
 // - Options: Race<Input> race({.max_run = 1, .threads = 0}); see RaceOptions.
 //   Without .threads = 0, OpenMP and TBB get one thread.
 // - One operation of a few nanoseconds must be repeated in the function.
+//
+// The columns of counters(), all per run of the function:
+//     per cycle      Instructions per clock cycle. Below 1, it mostly waits.
+//     branch misses  Wrong guesses at an if or at the end of a loop
+//     L1 misses      Lines of 64 bytes brought into the smallest cache
+//     L2, L3 misses  Reads and writes that were not in this cache either. After
+//                    an L3 miss, the processor needs the main memory.
+// - Reading in order shows almost no L2 and L3 misses, even for large arrays:
+//   the processor loads the next lines in advance.
+// - A copy of a large array (memcpy, vector) can write past the caches. These
+//   writes are not counted, so it looks almost free.
+// - Up to three cache misses per run can belong to the call itself. So for a
+//   tiny operation, such as one lookup, do many of them in one run.
+// - ~ means that the value varies a lot, - that it could not be counted. L2 and
+//   L3 misses need an Intel processor.
+// - The counted inputs were just made, copied or built. If they fit into a
+//   cache, reading them costs no misses there. In the timed runs it can.
+// - Every algorithm gets other inputs of the same kind, so small differences
+//   mean nothing. The counts give a reason for a time, but no proof.
+// - Work inside Linux, such as getting new memory, is only in the time. So is
+//   the work of other threads.
+// - It takes at least ten inputs per algorithm, also if they are slow to make.
 // -----------------------------------------------------------------------------
 template <typename Input, typename Result = void>
 class Race {
@@ -112,11 +80,13 @@ class Race {
 
     using Maker = std::function<Input(int, std::mt19937&)>;
 
-    // Only the tests of the library use another clock
+    // Only the tests of the library use another clock and other counters
     explicit Race(
         RaceOptions options = {},
-        benchmark_detail::Clock clock = benchmark_detail::steady_seconds)
-        : options_(options), clock_(std::move(clock)) {
+        benchmark_detail::Clock clock = benchmark_detail::steady_seconds,
+        std::shared_ptr<benchmark_detail::PerfSystem> perf =
+            std::make_shared<benchmark_detail::RealPerf>())
+        : options_(options), clock_(std::move(clock)), perf_(std::move(perf)) {
         // Written so that NaN is an error too
         if (!(options.target_seconds > 0) || !(options.max_run > 0)) {
             throw std::invalid_argument(
@@ -146,7 +116,8 @@ class Race {
             if constexpr (kIsValid && !kChangesNothing) {
                 algorithms_.push_back(
                     {std::move(name),
-                     benchmark_detail::changing<Input>(function)});
+                     benchmark_detail::changing<Input>(function),
+                     benchmark_detail::empty_changing()});
             }
         } else {
             constexpr bool kIsValid =
@@ -160,7 +131,8 @@ class Race {
                 if constexpr (kFits) {
                     algorithms_.push_back(
                         {std::move(name),
-                         benchmark_detail::returning<Input, Out>(function)});
+                         benchmark_detail::returning<Input, Out>(function),
+                         benchmark_detail::empty_returning()});
                 }
             }
         }
@@ -188,7 +160,8 @@ class Race {
                     algorithms_.push_back(
                         {std::move(name),
                          benchmark_detail::building<Input, Out>(build,
-                                                                function)});
+                                                                function),
+                         benchmark_detail::empty_building()});
                 }
             }
         }
@@ -234,11 +207,7 @@ class Race {
     [[nodiscard]] auto over_inputs(
         int n, const std::vector<std::pair<std::string, Maker>>& makers) const
         -> benchmark_detail::Ranking {
-        check_ready();
-        check_size(n);
-        if (makers.empty()) {
-            throw std::invalid_argument("Race: no kind of input");
-        }
+        check_kinds(n, makers);
 
         const benchmark_detail::ThreadLimit limit(options_.threads);
         benchmark_detail::Warnings warnings;
@@ -252,6 +221,54 @@ class Race {
         }
         ranking.warnings = warnings.lines();
         return ranking;
+    }
+
+    // What the processor did in one run of each algorithm, for each kind of
+    // input: instructions, wrong guesses at branches, and cache misses. The
+    // times are measured first, without counting.
+    [[nodiscard]] auto counters(
+        int n, const std::vector<std::pair<std::string, Maker>>& makers) const
+        -> benchmark_detail::Counts {
+        check_kinds(n, makers);
+        if (options_.threads != 1) {
+            throw std::invalid_argument(
+                "Race: counters() needs .threads = 1, because only one thread "
+                "is counted");
+        }
+
+        const benchmark_detail::ThreadLimit limit(options_.threads);
+        benchmark_detail::Warnings warnings;
+        benchmark_detail::Counters counters(*perf_);
+        benchmark_detail::Counts counts{
+            n, options_.max_run, perf_->caches(), {}, {}};
+        for (const auto& [name, maker] : makers) {
+            std::vector<bool> is_too_slow(algorithms_.size());
+            auto comparison = compare(everybody(), n, maker);
+            const auto rounds =
+                comparison.measure(is_too_slow, false, warnings);
+            auto& kind = counts.kinds.emplace_back();
+            kind.name = name;
+            for (size_t k = 0; k < rounds.size(); k++) {
+                auto& row = kind.rows.emplace_back();
+                row.name = algorithms_[k].name;
+                if (rounds[k].empty()) { continue; }
+                row.seconds = benchmark_detail::median(rounds[k]);
+                if (!counters.is_available()) { continue; }
+                const auto counted = comparison.count(k, counters, warnings);
+                if (counted) { row.set(*counted); }
+            }
+            // From fast to slow, and at the end those that were too slow
+            std::stable_sort(kind.rows.begin(), kind.rows.end(),
+                             [](const auto& a, const auto& b) {
+                                 if (a.seconds == 0) { return false; }
+                                 return b.seconds == 0 || a.seconds < b.seconds;
+                             });
+        }
+        counts.warnings = warnings.lines();
+        counts.warnings.insert(counts.warnings.end(),
+                               counters.messages().begin(),
+                               counters.messages().end());
+        return counts;
     }
 
     // From which size on one of the two is faster. Tests four sizes per
@@ -312,6 +329,15 @@ class Race {
         }
     }
 
+    void check_kinds(
+        int n, const std::vector<std::pair<std::string, Maker>>& makers) const {
+        check_ready();
+        check_size(n);
+        if (makers.empty()) {
+            throw std::invalid_argument("Race: no kind of input");
+        }
+    }
+
     static void check_size(int n) {
         if (n < 1) { throw std::invalid_argument("Race: n must be above 0"); }
     }
@@ -347,6 +373,7 @@ class Race {
 
     RaceOptions options_;
     benchmark_detail::Clock clock_;
+    std::shared_ptr<benchmark_detail::PerfSystem> perf_;
     std::vector<Algorithm> algorithms_;
     std::function<bool(const Out&, const Out&)> same_;
 };

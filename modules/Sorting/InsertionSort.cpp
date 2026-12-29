@@ -2,6 +2,7 @@
 // Idea: shift larger elements one place to the right to make room.
 // Time: O(n^2), O(n) if already sorted, space: O(1)
 
+#include "utils/benchmark.hpp"
 #include "utils/check.hpp"
 #include "utils/logger.hpp"
 #include "utils/randomNumbers.hpp"
@@ -36,6 +37,18 @@ void demo() {
         put(i, ' ');
     }
     print("\nNo of swap required :", count);
+
+    // Why it beats std::sort on small arrays: it executes more instructions,
+    // but the processor guesses wrong less often
+    Race<vector<int>> race;
+    race.add("insertion", [](auto& nums) { return insertion_sort(nums); });
+    race.add("std::sort", [](auto& nums) { sort(nums.begin(), nums.end()); });
+    put('\n');
+    print(race.counters(
+        64, {
+                {"random", random_numbers},
+                {"sorted", sorted_numbers}
+    }));
 }
 
 auto main(int argc, char* argv[]) -> int {
