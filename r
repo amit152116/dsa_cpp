@@ -141,7 +141,7 @@ build_and_run() {
     if ! $check; then
         "$build/bin/$name" "$@"
     elif [[ -n $name ]]; then
-        ctest --test-dir "$build" -R "^$name\$" --output-on-failure --no-tests=error
+        ctest --test-dir "$build" -R "^$name(\.|\$)" --output-on-failure --no-tests=error
     else
         ctest --test-dir "$build" -j4 --output-on-failure
     fi
@@ -228,7 +228,7 @@ fi
 # The library tests are only offered with -t
 folders=("$root/modules")
 $check && folders+=("$root/tests")
-mapfile -t programs < <(find "${folders[@]}" -name '*.cpp' -printf '%f\n' | sed 's/\.cpp$//' | sort)
+mapfile -t programs < <(find "${folders[@]}" -name '*.cpp' -not -path '*/compile_errors/*' -printf '%f\n' | sed 's/\.cpp$//' | sort)
 
 name=
 if (($#)); then

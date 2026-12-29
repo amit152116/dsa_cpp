@@ -44,6 +44,7 @@ add_subdirectory(lib)
 enable_testing()
 file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/modules/*.cpp
      ${PROJECT_SOURCE_DIR}/tests/*.cpp)
+list(FILTER SOURCES EXCLUDE REGEX "/tests/compile_errors/")
 
 foreach(source ${SOURCES})
   get_filename_component(module ${source} NAME_WE)
@@ -60,3 +61,33 @@ foreach(source ${SOURCES})
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${source})
   endif()
 endforeach()
+
+# --- Compile errors ---
+# Uses of the library that must not compile, each with its own message. Such a
+# test only runs the compiler. VALID must compile.
+if(NOT MSVC)
+  # The same include folders as the test program, also those of fmt
+  set(folders $<TARGET_PROPERTY:MemoryMapTest,INCLUDE_DIRECTORIES>)
+
+  function(add_compile_test case message)
+    add_test(
+      NAME MemoryMapTest.${case}
+      COMMAND
+        ${CMAKE_CXX_COMPILER} -std=c++20 -fsyntax-only
+        "$<$<BOOL:${folders}>:-I$<JOIN:${folders},;-I>>" -D${case}
+        ${PROJECT_SOURCE_DIR}/tests/compile_errors/MemoryMap.cpp
+      COMMAND_EXPAND_LISTS)
+    # English messages
+    set_tests_properties(MemoryMapTest.${case} PROPERTIES ENVIRONMENT LC_ALL=C)
+    if(message)
+      set_tests_properties(MemoryMapTest.${case}
+                           PROPERTIES PASS_REGULAR_EXPRESSION "${message}")
+    endif()
+  endfunction()
+
+  add_compile_test(VALID "")
+  add_compile_test(TOO_MANY_FIELDS "FIELDS takes 1 to 16 fields")
+  add_compile_test(NO_FIELDS "FIELDS takes 1 to 16 fields")
+  add_compile_test(BIT_FIELD "bit-?field")
+  add_compile_test(PRIVATE_MEMBER "is (a )?private")
+endif()
