@@ -21,6 +21,7 @@ sudo apt install cmake g++ libfmt-dev libtbb-dev
 ./r -w mergesort # run again after every change
 ./r -f mergesort # optimized build, for timing
 ./r -s mergesort # with sanitizers, to find memory bugs
+./r -n Graph/MyAlgorithm # create a new module
 ```
 
 To use CMake directly, the target name is the file name without its extension:
@@ -44,7 +45,7 @@ ctest --test-dir build
 
 ## Add a module
 
-Create `modules/<Topic>/<Name>.cpp` with its own `main`. Every module has the same layout: a header comment with the idea and the complexity, the algorithm, `self_check()`, `demo()` and `main()`. CMake picks it up without any edits. The file name must be unique across all topics because it becomes the target name.
+Run `./r -n <Topic>/<Name>`, or create `modules/<Topic>/<Name>.cpp` with its own `main`. For an empty planned module, `./r -n <Name>` is enough. Every module has the same layout: a header comment with the idea and the complexity, the algorithm, `self_check()`, `demo()` and `main()`. CMake picks it up without any edits. The file name must be unique across all topics because it becomes the target name.
 
 If the program includes `utils/check.hpp`, `ctest` runs it too.
 

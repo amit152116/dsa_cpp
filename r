@@ -13,6 +13,8 @@ Usage: ./r [options] [name] [program arguments]
   -w   build and run again after every change, stop with Ctrl-C
   -f   optimized build (Release), for timing
   -s   build with ASan and UBSan, to find memory bugs
+  -n   create a module: ./r -n Graph/MyAlgorithm
+       An empty planned module gets the layout too: ./r -n KMP
   -h   show this help
 
 Options go before the name. Everything after the name goes to the program.
@@ -30,11 +32,13 @@ build_type=Debug
 flags=()
 check=false
 watch=false
+create=false
 
-while getopts ":twfsh" option; do
+while getopts ":twfsnh" option; do
     case $option in
         t) check=true ;;
         w) watch=true ;;
+        n) create=true ;;
         f)
             build=$root/build/release
             build_type=Release
@@ -142,6 +146,84 @@ build_and_run() {
         ctest --test-dir "$build" -j4 --output-on-failure
     fi
 }
+
+# Prints the layout that every module has
+template() {
+    cat <<'EOF'
+// TODO: what it does.
+// Idea: TODO
+// Time: O(TODO), space: O(TODO)
+
+#include "utils/check.hpp"
+#include "utils/logger.hpp"
+
+#include <bits/stdc++.h>
+using namespace std;
+
+// TODO: the algorithm. Returns the result and prints nothing.
+auto solve(const vector<int>& /*arr*/) -> int { return 0; }
+
+void self_check() {
+    // TODO: compare with a brute-force version on random inputs
+    check_equal(solve({1, 2, 3}), 6, "TODO: replace this example");
+}
+
+void demo() { print(solve({1, 2, 3})); }
+
+auto main(int argc, char* argv[]) -> int {
+    return run_module(argc, argv, demo, self_check);
+}
+EOF
+}
+
+# True if the file contains nothing but an empty main()
+is_empty_module() {
+    local code
+    code=$(grep -vE '^[[:space:]]*(#include.*|using namespace std;)?[[:space:]]*$' "$1")
+    [[ $code =~ ^auto\ main\([^\)]*\)\ -\>\ int\ \{[[:space:]]*(return\ 0\;)?[[:space:]]*\}$ ]]
+}
+
+# Creates the module $1, given as Topic/Name. Fills an empty one instead if
+# there is one with this name.
+create_module() {
+    local path=${1%.cpp}
+    path=${path#modules/}
+    local new_name=${path##*/} topic='' existing file part match
+    [[ $path == */* ]] && topic=${path%/*}
+
+    [[ $new_name =~ ^[A-Z][A-Za-z0-9]*$ ]] ||
+        die "the name must be PascalCase, letters and digits only: '$new_name'"
+
+    existing=$(find "$root/modules" -iname "$new_name.cpp" -print -quit)
+    if [[ -n $existing ]]; then
+        is_empty_module "$existing" || die "${existing#"$root"/} already exists"
+        file=$existing
+    else
+        [[ -n $topic ]] || die "add the topic, for example: ./r -n Graph/$new_name"
+        [[ $topic =~ ^[A-Za-z0-9]+(/[A-Za-z0-9]+)*$ ]] ||
+            die "the topic must contain letters and digits only: '$topic'"
+        # Use existing folders even if upper and lower case differ
+        file=$root/modules
+        while IFS= read -r part; do
+            match=$(find "$file" -maxdepth 1 -type d -iname "$part" -print -quit 2>/dev/null)
+            file=${match:-$file/$part}
+        done <<<"${topic//\//$'\n'}"
+        mkdir -p "$file" || exit 1
+        file=$file/$new_name.cpp
+    fi
+
+    template >"$file" || exit 1
+    new_name=$(basename "$file" .cpp)
+    mkdir -p "$root/build" && echo "$new_name" >"$last_file"
+    echo "Created ${file#"$root"/}"
+    echo "Run its check on every save: ./r -wt $new_name"
+}
+
+if $create; then
+    (($# == 1)) || die "usage: ./r -n Topic/Name"
+    create_module "$1"
+    exit
+fi
 
 mapfile -t programs < <(find "$root/modules" -name '*.cpp' -printf '%f\n' | sed 's/\.cpp$//' | sort)
 
