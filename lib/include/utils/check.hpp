@@ -11,7 +11,7 @@
 #include <string_view>
 #include <vector>
 
-#ifdef _OPENMP
+#if defined(_OPENMP) && __has_include(<omp.h>)
 #include <omp.h>
 #endif
 
@@ -55,7 +55,7 @@ inline auto run_module(int argc, char* argv[], void (*demo)(),
 
     // _GLIBCXX_PARALLEL would start a full thread team even for tiny arrays,
     // which makes checks with many small inputs very slow
-#ifdef _OPENMP
+#if defined(_OPENMP) && __has_include(<omp.h>)
     omp_set_num_threads(1);
 #endif
     self_check();

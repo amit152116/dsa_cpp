@@ -21,11 +21,8 @@ using Grid = vector<vector<int>>;
 using Cell = pair<int, int>;  // {row, column}
 
 // Direction vector for north, west, south and east
-const vector<Cell> DIRECTIONS = {
-    {1,  0 },
-    {-1, 0 },
-    {0,  1 },
-    {0,  -1}
+constexpr array<Cell, 4> kDirections = {
+    {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}
 };
 
 auto is_free(const Grid& grid, int x, int y) -> bool {
@@ -57,7 +54,7 @@ auto shortest_path(const Grid& grid, Cell source,
             reverse(path.begin(), path.end());
             return path;
         }
-        for (auto [dx, dy] : DIRECTIONS) {
+        for (auto [dx, dy] : kDirections) {
             int x = current.first + dx;
             int y = current.second + dy;
             if (!is_free(grid, x, y) || parent[x][y] != unvisited) { continue; }
@@ -80,7 +77,7 @@ auto brute_force(const Grid& grid, Cell source, Cell destination) -> int {
     for (int round = 0; round < n * m; round++) {
         for (int x = 0; x < n; x++) {
             for (int y = 0; y < m; y++) {
-                for (auto [dx, dy] : DIRECTIONS) {
+                for (auto [dx, dy] : kDirections) {
                     if (is_free(grid, x, y) && is_free(grid, x + dx, y + dy)) {
                         dist[x][y] = min(dist[x][y], dist[x + dx][y + dy] + 1);
                     }
