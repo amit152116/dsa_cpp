@@ -69,32 +69,33 @@ auto error_of(Function function) -> string {
     return "none";
 }
 
-// A race whose algorithms only take the given time
-class FakeRace {
+// A benchmark whose algorithms only take the given time
+class FakeBenchmark {
   public:
 
-    explicit FakeRace(RaceOptions options = {}) : race(options, fake_clock) {}
+    explicit FakeBenchmark(BenchmarkOptions options = {})
+        : benchmark(options, fake_clock) {}
 
     template <typename Cost>
     void add(const string& name, Cost cost) {
-        race.add(name, [cost](const Numbers& nums) {
+        benchmark.add(name, [cost](const Numbers& nums) {
             work(cost(static_cast<double>(nums.size())));
             return 0;
         });
     }
 
-    Race<Numbers, int> race;
+    Benchmark<Numbers, int> benchmark;
 };
 
 auto zeros(int n, mt19937& /*generator*/) -> Numbers { return Numbers(n); }
 
 // ---------------------------------------------------------------- Growth
 void check_growth() {
-    FakeRace fake;
+    FakeBenchmark fake;
     fake.add("linear", [](double n) { return n; });
     fake.add("square", [](double n) { return n * n / 100; });
     fake.add("n log n", [](double n) { return n * log2(n) / 10; });
-    auto growth = fake.race.over_sizes({32, 64, 128, 256}, zeros);
+    auto growth = fake.benchmark.over_sizes({32, 64, 128, 256}, zeros);
     growth.warnings.clear();
     check_equal(
         growth.text(),
@@ -110,24 +111,26 @@ void check_growth() {
         "growth table");
     check_equal(fmt::format("{}", growth), growth.text(), "can be printed");
 
-    FakeRace close;
+    FakeBenchmark close;
     close.add("fib", [](double n) { return pow(1.6, n); });
-    const auto text = close.race.over_sizes({10, 11, 12, 13}, zeros).text();
+    const auto text =
+        close.benchmark.over_sizes({10, 11, 12, 13}, zeros).text();
     check_equal(has(text, "x1.60 per n"), true, "factor per step");
     check_equal(has(text, "When n doubles"), false, "no hint without doubling");
 
-    FakeRace two;
+    FakeBenchmark two;
     two.add("linear", [](double n) { return n; });
-    check_equal(has(two.race.over_sizes({10, 20}, zeros).text(), "grows"),
+    check_equal(has(two.benchmark.over_sizes({10, 20}, zeros).text(), "grows"),
                 false, "two sizes are not enough for the slope");
-    check_equal(has(two.race.over_sizes({10, 30, 90}, zeros).text(), "doubles"),
-                false, "no hint for other steps");
+    check_equal(
+        has(two.benchmark.over_sizes({10, 30, 90}, zeros).text(), "doubles"),
+        false, "no hint for other steps");
 
-    FakeRace names;
+    FakeBenchmark names;
     names.add("a name that is longer than a column",
               [](double n) { return n; });
     names.add("b", [](double n) { return n; });
-    auto wide = names.race.over_sizes({10, 20}, zeros);
+    auto wide = names.benchmark.over_sizes({10, 20}, zeros);
     wide.warnings.clear();
     const string wide_text = wide.text();
     check_equal(wide_text.substr(0, wide_text.find('\n')),
@@ -137,9 +140,9 @@ void check_growth() {
 }
 
 void check_wide_numbers() {
-    FakeRace fake;
+    FakeBenchmark fake;
     fake.add("a", [](double n) { return n < 100 ? 0.1 : 200; });
-    auto growth = fake.race.over_sizes({10, 1'000'000}, zeros);
+    auto growth = fake.benchmark.over_sizes({10, 1'000'000}, zeros);
     growth.warnings.clear();
     check_equal(growth.text(),
                 string("       n                 a\n"
@@ -149,7 +152,7 @@ void check_wide_numbers() {
 }
 
 void check_too_slow_sizes() {
-    FakeRace fake({.max_run = 0.001});
+    FakeBenchmark fake({.max_run = 0.001});
     int slow_runs = 0;
     fake.add("fast", [](double n) { return n; });
     fake.add("slow", [&](double n) {
@@ -157,7 +160,7 @@ void check_too_slow_sizes() {
         return n * n;
     });
     // 100 us, 400 us, 1.6 ms
-    auto growth = fake.race.over_sizes({10, 20, 40, 80}, zeros);
+    auto growth = fake.benchmark.over_sizes({10, 20, 40, 80}, zeros);
     check_equal(growth.seconds[1][1].has_value(), true, "20 is measured");
     check_equal(growth.seconds[2][1].has_value(), false, "40 is too slow");
     check_equal(growth.seconds[3][1].has_value(), false, "80 is skipped");
@@ -166,21 +169,21 @@ void check_too_slow_sizes() {
     check_equal(has(growth.text(), "    40    40.0 us   x2.0          -\n"),
                 true, "a dash in the table");
     slow_runs = 0;
-    (void)fake.race.over_sizes({40, 80}, zeros);
+    (void)fake.benchmark.over_sizes({40, 80}, zeros);
     check_equal(slow_runs, 1, "one run is enough to see it");
 }
 
 // ---------------------------------------------------------------- Ranking
 void check_ranking() {
-    FakeRace fake;
+    FakeBenchmark fake;
     fake.add("slow", [](double) { return 250; });
     fake.add("twin a", [](double) { return 40; });
     fake.add("best", [](double) { return 20; });
     fake.add("twin b", [](double) { return 40; });
     auto ranking =
-        fake.race.over_inputs(5, {
-                                     {"zeros", zeros},
-                                     {"again", zeros}
+        fake.benchmark.over_inputs(5, {
+                                          {"zeros", zeros},
+                                          {"again", zeros}
     });
     ranking.warnings.clear();
     const string table =
@@ -220,15 +223,16 @@ void check_ranking() {
 }
 
 void check_too_slow_inputs() {
-    Race<Numbers, int> race({.max_run = 0.001}, fake_clock);
-    race.add("fast", [](const Numbers&) { return work(30), 0; });
-    race.add("picky", [](const Numbers& nums) {
+    Benchmark<Numbers, int> benchmark({.max_run = 0.001}, fake_clock);
+    benchmark.add("fast", [](const Numbers&) { return work(30), 0; });
+    benchmark.add("picky", [](const Numbers& nums) {
         return work(nums[0] == 1 ? 5000 : 10), 0;
     });
     auto ones = [](int n, mt19937&) { return Numbers(n, 1); };
-    auto ranking = race.over_inputs(3, {
-                                           {"ones",  ones },
-                                           {"zeros", zeros}
+    auto ranking =
+        benchmark.over_inputs(3, {
+                                     {"ones",  ones },
+                                     {"zeros", zeros}
     });
     ranking.warnings.clear();
     check_equal(
@@ -263,19 +267,20 @@ void check_statistics() {
     check_equal(time_text(0.0123), string("12.3 ms"), "ms");
     check_equal(time_text(2.345), string("2.35 s"), "s");
 
-    // The range must contain the true factor 1.5 in about 95 of 100 races
+    // The range must contain the true factor 1.5 in about 95 of 100 benchmarks
     mt19937 generator(7);
     uniform_real_distribution<double> noise(0.8, 1.2);
     int hits = 0;
     int equal = 0;
     for (int i = 0; i < 100; i++) {
         // About 20 rounds
-        FakeRace fake({.target_seconds = 0.0024});
+        FakeBenchmark fake({.target_seconds = 0.0024});
         fake.add("a", [&](double) { return 100 * noise(generator); });
         fake.add("b", [&](double) { return 150 * noise(generator); });
         fake.add("a again", [&](double) { return 100 * noise(generator); });
-        const auto ranking = fake.race.over_inputs(1, {
-                                                          {"zeros", zeros}
+        const auto ranking =
+            fake.benchmark.over_inputs(1, {
+                                              {"zeros", zeros}
         });
         const auto& entries = ranking.kinds[0].entries;
         // Relative to whichever of the two equal ones is in front
@@ -308,12 +313,13 @@ struct LogCost {
     double microseconds;
 };
 
-auto log_race(const vector<LogCost>& costs, RaceOptions options = {}) -> Log {
+auto log_benchmark(const vector<LogCost>& costs,
+                   BenchmarkOptions options = {}) -> Log {
     Log log;
     bool is_fresh = true;
-    Race<Item> race(options, fake_clock);
+    Benchmark<Item> benchmark(options, fake_clock);
     for (const auto& [name, microseconds] : costs) {
-        race.add(name, [&log, &is_fresh, name, microseconds](Item& item) {
+        benchmark.add(name, [&log, &is_fresh, name, microseconds](Item& item) {
             is_fresh = is_fresh && !item.is_changed;
             item.is_changed = true;
             log.inputs[name].push_back(item.id);
@@ -321,7 +327,7 @@ auto log_race(const vector<LogCost>& costs, RaceOptions options = {}) -> Log {
             work(microseconds);
         });
     }
-    (void)race.over_sizes({1}, items);
+    (void)benchmark.over_sizes({1}, items);
     check_equal(is_fresh, true, "every run gets a fresh copy");
     return log;
 }
@@ -334,7 +340,7 @@ auto measured(const vector<unsigned>& inputs) -> vector<unsigned> {
 void check_rounds() {
     // 20 us need 10 inputs of 2 us. The target ends it: 0.1 s for each of two
     // algorithms, 20 + 30 us per round, would be 4000 rounds, so 200 it is
-    auto log = log_race({
+    auto log = log_benchmark({
         {"a", 2},
         {"b", 3}
     });
@@ -345,7 +351,7 @@ void check_rounds() {
     check_equal(set(a.begin(), a.end()).size(), a.size(), "always new inputs");
 
     // One input per round: the second round of a pair has the reverse order
-    log = log_race({
+    log = log_benchmark({
         {"a", 20},
         {"b", 30},
         {"c", 40}
@@ -361,17 +367,17 @@ void check_rounds() {
     check_equal(orders.size(), size_t{6}, "every order comes up");
 
     // 1 ms and 1 ms: 0.2 s are 100 rounds of one input
-    log = log_race({
+    log = log_benchmark({
         {"a", 1000},
         {"b", 1000}
     });
     check_equal(measured(log.inputs["a"]).size(), size_t{100}, "target");
     // 50 ms are more than the target allows, but 10 rounds are the minimum
-    log = log_race({
+    log = log_benchmark({
         {"a", 50000}
     });
     check_equal(measured(log.inputs["a"]).size(), size_t{10}, "at least 10");
-    log = log_race(
+    log = log_benchmark(
         {
             {"a", 1000}
     },
@@ -380,7 +386,7 @@ void check_rounds() {
 
     // The slow one may take 10 ms per round, so 2 runs of 4 ms. The fast one
     // needs 20 runs of 1 us, all with different inputs
-    log = log_race({
+    log = log_benchmark({
         {"slow", 4000},
         {"fast", 1   }
     });
@@ -397,7 +403,7 @@ void check_rounds() {
                 "the slow one gets the first part of the list");
 
     // A small target must not shorten the list either
-    log = log_race(
+    log = log_benchmark(
         {
             {"a", 1}
     },
@@ -408,7 +414,7 @@ void check_rounds() {
 
     // Free: the longest list. The sixth run is the first one after the warm-up,
     // and the whole list exists by then
-    Race<int, int> longest({}, fake_clock);
+    Benchmark<int, int> longest({}, fake_clock);
     int made = 0;
     int runs = 0;
     longest.add("free", [&](int) {
@@ -426,14 +432,14 @@ void check_rounds() {
 // Whoever runs second in a round is much faster, as if both share some code
 void check_position() {
     int runs = 0;
-    Race<int, int> race({}, fake_clock);
+    Benchmark<int, int> benchmark({}, fake_clock);
     for (const char* name : {"a", "b"}) {
-        race.add(name,
-                 [&runs](int) { return work(runs++ % 2 == 0 ? 90 : 40), 0; });
+        benchmark.add(
+            name, [&runs](int) { return work(runs++ % 2 == 0 ? 90 : 40), 0; });
     }
     auto one = [](int, mt19937&) { return 1; };
-    const auto ranking = race.over_inputs(1, {
-                                                 {"one", one}
+    const auto ranking = benchmark.over_inputs(1, {
+                                                      {"one", one}
     });
     const auto& second = ranking.kinds[0].entries[1];
     check_equal(benchmark_detail::time_text(second.seconds), string("60.0 us"),
@@ -450,7 +456,7 @@ void check_warm_up() {
     // the fastest of the others says that 2 runs of 10 us are needed
     int runs = 0;
     int made = 0;
-    Race<int, int> estimate({.target_seconds = 0.001}, fake_clock);
+    Benchmark<int, int> estimate({.target_seconds = 0.001}, fake_clock);
     estimate.add("a", [&](int) {
         runs++;
         if (runs == 6) { throw runtime_error("enough"); }
@@ -464,39 +470,40 @@ void check_warm_up() {
 
     // Too slow and wrong only with the fifth input
     made = 0;
-    Race<int, int> late({.max_run = 0.001}, fake_clock);
+    Benchmark<int, int> late({.max_run = 0.001}, fake_clock);
     late.add("a", [&](int id) { return work(id == 5 ? 2000 : 10), 0; });
     check_equal(late.over_sizes({1}, counting).seconds[0][0].has_value(), false,
                 "every run of the warm-up can be too slow");
     made = 0;
-    Race<int, int> wrong({}, fake_clock);
+    Benchmark<int, int> wrong({}, fake_clock);
     wrong.add("a", [](int) { return work(10), 0; });
     wrong.add("b", [](int id) { return work(10), id == 5 ? 1 : 0; });
-    check_equal(error_of([&] { return wrong.over_sizes({1}, counting); }),
-                string("logic: Race: a and b give different results for n = 1"),
-                "every result of the warm-up is compared");
+    check_equal(
+        error_of([&] { return wrong.over_sizes({1}, counting); }),
+        string("logic: Benchmark: a and b give different results for n = 1"),
+        "every result of the warm-up is compared");
 
     // The warm-up has inputs of its own, and other sizes have other inputs
     set<unsigned> ids;
     int count = 0;
-    Race<Item> race({}, fake_clock);
-    race.add("a", [&](Item& item) {
+    Benchmark<Item> benchmark({}, fake_clock);
+    benchmark.add("a", [&](Item& item) {
         ids.insert(item.id);
         count++;
         work(1000);
     });
-    (void)race.over_sizes({1, 2}, items);
+    (void)benchmark.over_sizes({1, 2}, items);
     check_equal(ids.size(), static_cast<size_t>(count), "all inputs differ");
 }
 
 void check_expensive_inputs() {
     // An input takes 5 ms, a search in it 1 us. A list of 20 would be 100 ms
     // and a lot of memory, so the list has 2
-    Race<Numbers, int> race({}, fake_clock);
+    Benchmark<Numbers, int> benchmark({}, fake_clock);
     int made = 0;
     int runs = 0;
-    race.add("search", [&](const Numbers&) { return runs++, work(1), 0; });
-    (void)race.over_sizes({4}, [&](int n, mt19937&) {
+    benchmark.add("search", [&](const Numbers&) { return runs++, work(1), 0; });
+    (void)benchmark.over_sizes({4}, [&](int n, mt19937&) {
         made++;
         work(5000);
         return Numbers(n);
@@ -507,7 +514,7 @@ void check_expensive_inputs() {
     // Building takes 5 ms too, so there is no room for repeats
     made = 0;
     runs = 0;
-    Race<int, int> builds({}, fake_clock);
+    Benchmark<int, int> builds({}, fake_clock);
     builds.add(
         "builds", [&](int) { return made++, work(5000), 0; },
         [&](int&, int) { return runs++, work(1), 0; });
@@ -532,7 +539,7 @@ void check_what_is_timed() {
         auto operator==(const Slow&) const -> bool { return work(100), true; }
     };
 
-    Race<Slow> changes({}, fake_clock);
+    Benchmark<Slow> changes({}, fake_clock);
     changes.add("changes", [](Slow&) { work(40); });
     auto maker = [](int, mt19937&) { return work(500), Slow(); };
     auto time_of = [](const auto& growth) {
@@ -541,13 +548,13 @@ void check_what_is_timed() {
     check_equal(time_of(changes.over_sizes({1}, maker)), string("40.0 us"),
                 "form 1: only the algorithm");
 
-    Race<int, Slow> results({}, fake_clock);
+    Benchmark<int, Slow> results({}, fake_clock);
     results.add("results", [](int) { return work(60), Slow(); });
     auto number = [](int n, mt19937&) { return n; };
     check_equal(time_of(results.over_sizes({1}, number)), string("60.0 us"),
                 "form 2: not the end of the results");
 
-    Race<Slow, int> builds({}, fake_clock);
+    Benchmark<Slow, int> builds({}, fake_clock);
     builds.add(
         "builds", [](const Slow&) { return work(700), 1; },
         [](int& built, const Slow&) { return work(50), built; });
@@ -557,8 +564,8 @@ void check_what_is_timed() {
 
 // ------------------------------------------------------------------- Seed
 void check_seed() {
-    auto inputs_of = [](RaceOptions options, double factor = 1) {
-        auto log = log_race(
+    auto inputs_of = [](BenchmarkOptions options, double factor = 1) {
+        auto log = log_benchmark(
             {
                 {"a", 1000 * factor}
         },
@@ -579,10 +586,10 @@ void check_seed() {
     auto first_of_round = [](const Log& log, size_t list, size_t round) {
         return log.inputs.at("a")[5 + round * list];
     };
-    const auto ones = log_race({
+    const auto ones = log_benchmark({
         {"a", 20}
     });
-    const auto tens = log_race({
+    const auto tens = log_benchmark({
         {"a", 2}
     });
     check_equal(first_of_round(ones, 1, 3), first_of_round(tens, 10, 3),
@@ -608,9 +615,9 @@ struct Path {  // no ==
 
 void check_forms() {
     // Real functions, so the real clock
-    const RaceOptions quick = {.target_seconds = 0.001};
+    const BenchmarkOptions quick = {.target_seconds = 0.001};
 
-    Race<Numbers> sorts(quick);
+    Benchmark<Numbers> sorts(quick);
     sorts.add("std::sort", [](auto& nums) { sort(nums.begin(), nums.end()); });
     sorts.add("stable", [](auto& nums) {
         stable_sort(nums.begin(), nums.end());
@@ -622,28 +629,29 @@ void check_forms() {
     sorts.add("broken", [](auto& nums) { nums.back()++; });
     check_equal(
         error_of([&] { return sorts.over_sizes({9}, sorted_numbers); }),
-        string("logic: Race: std::sort and broken give different results "
+        string("logic: Benchmark: std::sort and broken give different results "
                "for n = 9"),
         "form 1, different");
 
-    Race<int, bool> even(quick);
+    Benchmark<int, bool> even(quick);
     even.add("modulo", [](int n) { return n % 2 == 0; });
     even.add("bit", [](const int& n) { return (n & 1) == 0; });
     auto number = [](int n, mt19937&) { return n; };
     check_equal(error_of([&] { return even.over_sizes({4, 5}, number); }),
                 string("none"), "form 2, equal");
     even.add("always", [](int) { return true; });
-    check_equal(error_of([&] { return even.over_sizes({4, 5}, number); }),
-                string("logic: Race: modulo and always give different results "
-                       "for n = 5"),
-                "form 2, different");
+    check_equal(
+        error_of([&] { return even.over_sizes({4, 5}, number); }),
+        string("logic: Benchmark: modulo and always give different results "
+               "for n = 5"),
+        "form 2, different");
     check_equal(
         error_of([&] { return even.crossover("bit", "always", 1, 9, number); }),
-        string("logic: Race: bit and always give different results for "
+        string("logic: Benchmark: bit and always give different results for "
                "n = 1"),
         "crossover compares too");
 
-    Race<Numbers, int> lookups(quick);
+    Benchmark<Numbers, int> lookups(quick);
     lookups.add(
         "tree", [](const Numbers& nums) { return make_unique<Tree>(nums); },
         [](auto& tree, const auto& nums) {
@@ -658,25 +666,25 @@ void check_forms() {
         error_of([&] { return lookups.over_sizes({3, 30}, random_numbers); }),
         string("none"), "form 3 gets the tree and the input");
 
-    Race<int, Path> paths(quick);
+    Benchmark<int, Path> paths(quick);
     paths.add("up", [](int n) { return Path{n, 1}; });
     paths.add("down", [](int n) { return Path{n, 2}; });
     check_equal(
         has(error_of([&] { return paths.over_sizes({4}, number); }),
-            "logic: Race: the results have no ==, so say with same_if()"),
+            "logic: Benchmark: the results have no ==, so say with same_if()"),
         true, "a type without ==");
     paths.same_if(
         [](const auto& a, const auto& b) { return a.length == b.length; });
     check_equal(error_of([&] { return paths.over_sizes({4}, number); }),
                 string("none"), "same_if");
 
-    Race<int, tuple<Path, int>> tuples(quick);
+    Benchmark<int, tuple<Path, int>> tuples(quick);
     tuples.add("a", [](int n) { return tuple(Path{n, 1}, n); });
     tuples.same_if([](auto& a, auto& b) { return get<1>(a) == get<1>(b); });
     check_equal(error_of([&] { return tuples.over_sizes({4}, number); }),
                 string("none"), "a tuple with a type without ==");
 
-    Race<int, vector<Path>> lists(quick);
+    Benchmark<int, vector<Path>> lists(quick);
     lists.add("a", [](int n) { return vector<Path>(n); });
     lists.same_if([](auto& a, auto& b) { return a.size() == b.size(); });
     check_equal(error_of([&] { return lists.over_sizes({4}, number); }),
@@ -743,36 +751,37 @@ void check_crossover_rules() {
                 "nothing tested");
 }
 
-void check_crossover_race() {
-    FakeRace fake;
+void check_crossover_benchmark() {
+    FakeBenchmark fake;
     fake.add("square", [](double n) { return n * n; });
     fake.add("linear", [](double n) { return 30 * n; });
-    auto text_of = [&](const auto& race, const char* a, const char* b,
+    auto text_of = [&](const auto& benchmark, const char* a, const char* b,
                        int high) {
-        auto result = race.crossover(a, b, 8, high, zeros);
+        auto result = benchmark.crossover(a, b, 8, high, zeros);
         result.warnings.clear();
         return result.text();
     };
     const string expected =
         "linear is faster from n = 32 on, square up to n = 27 (tested 8 to "
         "100)\n";
-    check_equal(text_of(fake.race, "square", "linear", 100), expected, "race");
-    check_equal(text_of(fake.race, "linear", "square", 100), expected,
+    check_equal(text_of(fake.benchmark, "square", "linear", 100), expected,
+                "benchmark");
+    check_equal(text_of(fake.benchmark, "linear", "square", 100), expected,
                 "swapped");
 
     // From 38 on, square takes more than 1.1 ms. From 128 on, linear does too
-    FakeRace slow({.max_run = 0.0011});
+    FakeBenchmark slow({.max_run = 0.0011});
     slow.add("square", [](double n) { return n * n; });
     slow.add("linear", [](double n) { return 10 * n; });
-    check_equal(text_of(slow.race, "square", "linear", 200),
+    check_equal(text_of(slow.benchmark, "square", "linear", 200),
                 string("linear is faster from n = 11 on, square up to n = 8 "
                        "(tested 8 to 108)\n"),
                 "too slow: one loses, both end the test");
     // The one that is too slow loses, also if it was never compared
-    FakeRace never({.max_run = 0.001});
+    FakeBenchmark never({.max_run = 0.001});
     never.add("slow", [](double) { return 2000; });
     never.add("fast", [](double) { return 10; });
-    check_equal(text_of(never.race, "slow", "fast", 20),
+    check_equal(text_of(never.benchmark, "slow", "fast", 20),
                 string("fast is faster at all sizes (tested 8 to 20)\n"),
                 "too slow from the start");
 }
@@ -788,27 +797,27 @@ void check_threads() {
 
     int openmp = 0;
     size_t tbb = 0;
-    auto run = [&](RaceOptions options, bool throws = false,
+    auto run = [&](BenchmarkOptions options, bool throws = false,
                    const string& kind = "sizes") {
         options.target_seconds = 0.001;
-        Race<int, int> race(options, fake_clock);
-        race.add("threads", [&](int) {
+        Benchmark<int, int> benchmark(options, fake_clock);
+        benchmark.add("threads", [&](int) {
             work(100);
             openmp = openmp_threads();
             tbb = global_control::active_value(kTbb);
             if (throws) { throw runtime_error("stop"); }
             return 0;
         });
-        race.add("other", [](int) { return work(100), 0; });
+        benchmark.add("other", [](int) { return work(100), 0; });
         auto number = [](int n, mt19937&) { return n; };
-        if (kind == "sizes") { (void)race.over_sizes({1}, number); }
+        if (kind == "sizes") { (void)benchmark.over_sizes({1}, number); }
         if (kind == "inputs") {
-            (void)race.over_inputs(1, {
-                                          {"n", number}
+            (void)benchmark.over_inputs(1, {
+                                               {"n", number}
             });
         }
         if (kind == "crossover") {
-            (void)race.crossover("threads", "other", 1, 4, number);
+            (void)benchmark.crossover("threads", "other", 1, 4, number);
         }
     };
 
@@ -845,9 +854,9 @@ void check_threads() {
 }
 
 void check_warnings() {
-    FakeRace steady;
+    FakeBenchmark steady;
     steady.add("steady", [](double) { return 100; });
-    const string calm = steady.race.over_sizes({1}, zeros).text();
+    const string calm = steady.benchmark.over_sizes({1}, zeros).text();
     check_equal(has(calm, "not optimized, use ./r -f"),
                 !benchmark_detail::kIsOptimized, "Debug build");
     check_equal(has(calm, "times differ"), false, "steady times");
@@ -859,19 +868,19 @@ void check_warnings() {
     }
     check_equal(benchmark_detail::is_shaky(close), false, "17% is fine");
     check_equal(benchmark_detail::is_shaky(apart), true, "22% is not");
-    check_equal(RaceOptions{}.max_run, 0.1, "default of max_run");
+    check_equal(BenchmarkOptions{}.max_run, 0.1, "default of max_run");
 
     int run = 0;
-    FakeRace shaky;
+    FakeBenchmark shaky;
     shaky.add("steady", [](double) { return 100; });
     shaky.add("shaky", [&](double) { return ++run / 4 % 2 == 0 ? 100 : 150; });
     const string warning =
         "shaky: times differ by more than 20% between rounds: other programs, "
         "or "
         "inputs that are not equally hard\n";
-    check_equal(has(shaky.race.over_sizes({1, 2}, zeros).text(), warning), true,
-                "growth warns");
-    check_equal(has(shaky.race
+    check_equal(has(shaky.benchmark.over_sizes({1, 2}, zeros).text(), warning),
+                true, "growth warns");
+    check_equal(has(shaky.benchmark
                         .over_inputs(1,
                                      {
                                          {"zeros", zeros}
@@ -879,12 +888,13 @@ void check_warnings() {
                         .text(),
                     warning),
                 true, "ranking warns");
-    check_equal(has(shaky.race.crossover("shaky", "steady", 1, 9, zeros).text(),
-                    warning),
-                true, "crossover warns");
+    check_equal(
+        has(shaky.benchmark.crossover("shaky", "steady", 1, 9, zeros).text(),
+            warning),
+        true, "crossover warns");
 
     // Inputs that take long to make, and runs of 1 us
-    FakeRace brief;
+    FakeBenchmark brief;
     brief.add("brief", [](double) { return 1; });
     brief.add("long", [](double) { return 100; });
     auto expensive = [](int n, mt19937&) { return work(5000), Numbers(n); };
@@ -892,10 +902,10 @@ void check_warnings() {
         "brief: very short runs that repeat the same few inputs, so they look "
         "too "
         "fast: do more in one run, such as n lookups\n";
-    const string text = brief.race.over_sizes({1}, expensive).text();
+    const string text = brief.benchmark.over_sizes({1}, expensive).text();
     check_equal(has(text, repeated), true, "repeated inputs");
-    check_equal(has(brief.race.over_sizes({1}, zeros).text(), "repeat"), false,
-                "enough different inputs");
+    check_equal(has(brief.benchmark.over_sizes({1}, zeros).text(), "repeat"),
+                false, "enough different inputs");
 }
 
 // ----------------------------------------------------------------- Errors
@@ -904,51 +914,55 @@ void check_errors() {
         const string error = error_of(function);
         check_equal(error.substr(0, 9), string("invalid: "), name);
     };
-    FakeRace fake;
-    is_invalid([&] { return fake.race.over_sizes({1}, zeros); },
+    FakeBenchmark fake;
+    is_invalid([&] { return fake.benchmark.over_sizes({1}, zeros); },
                "no algorithm");
     is_invalid(
         [&] {
-            return fake.race.over_inputs(1, {
-                                                {"zeros", zeros}
+            return fake.benchmark.over_inputs(1, {
+                                                     {"zeros", zeros}
             });
         },
         "no algorithm in a ranking");
     fake.add("a", [](double) { return 1; });
     fake.add("b", [](double) { return 1; });
     is_invalid([&] { fake.add("a", [](double) { return 1; }); }, "equal names");
-    is_invalid([&] { return fake.race.over_sizes({}, zeros); }, "no size");
-    is_invalid([&] { return fake.race.over_sizes({0, 1}, zeros); }, "size 0");
-    is_invalid([&] { return fake.race.over_sizes({2, 1}, zeros); },
+    is_invalid([&] { return fake.benchmark.over_sizes({}, zeros); }, "no size");
+    is_invalid([&] { return fake.benchmark.over_sizes({0, 1}, zeros); },
+               "size 0");
+    is_invalid([&] { return fake.benchmark.over_sizes({2, 1}, zeros); },
                "sizes go down");
-    is_invalid([&] { return fake.race.over_sizes({2, 2}, zeros); },
+    is_invalid([&] { return fake.benchmark.over_sizes({2, 2}, zeros); },
                "a size twice");
     is_invalid(
         [&] {
-            return fake.race.over_inputs(0, {
-                                                {"zeros", zeros}
+            return fake.benchmark.over_inputs(0, {
+                                                     {"zeros", zeros}
             });
         },
         "ranking with size 0");
-    is_invalid([&] { return fake.race.over_inputs(1, {}); },
+    is_invalid([&] { return fake.benchmark.over_inputs(1, {}); },
                "no kind of input");
-    is_invalid([&] { return fake.race.crossover("a", "c", 1, 9, zeros); },
+    is_invalid([&] { return fake.benchmark.crossover("a", "c", 1, 9, zeros); },
                "unknown name");
-    is_invalid([&] { return fake.race.crossover("a", "a", 1, 9, zeros); },
+    is_invalid([&] { return fake.benchmark.crossover("a", "a", 1, 9, zeros); },
                "the same name twice");
-    is_invalid([&] { return fake.race.crossover("a", "b", 9, 9, zeros); },
+    is_invalid([&] { return fake.benchmark.crossover("a", "b", 9, 9, zeros); },
                "low = high");
-    is_invalid([&] { return fake.race.crossover("a", "b", 9, 1, zeros); },
+    is_invalid([&] { return fake.benchmark.crossover("a", "b", 9, 1, zeros); },
                "low > high");
-    is_invalid([&] { return fake.race.crossover("a", "b", 0, 9, zeros); },
+    is_invalid([&] { return fake.benchmark.crossover("a", "b", 0, 9, zeros); },
                "low = 0");
-    is_invalid([&] { return fake.race.crossover("a", "b", 8, 9, zeros); },
+    is_invalid([&] { return fake.benchmark.crossover("a", "b", 8, 9, zeros); },
                "fewer than three sizes");
-    is_invalid([] { FakeRace race({.target_seconds = 0}); }, "no target");
-    is_invalid([] { FakeRace race({.target_seconds = NAN}); },
+    is_invalid([] { FakeBenchmark benchmark({.target_seconds = 0}); },
+               "no target");
+    is_invalid([] { FakeBenchmark benchmark({.target_seconds = NAN}); },
                "target is no number");
-    is_invalid([] { FakeRace race({.max_run = -1}); }, "negative max_run");
-    is_invalid([] { FakeRace race({.threads = -1}); }, "negative threads");
+    is_invalid([] { FakeBenchmark benchmark({.max_run = -1}); },
+               "negative max_run");
+    is_invalid([] { FakeBenchmark benchmark({.threads = -1}); },
+               "negative threads");
 }
 
 // ----------------------------------------------------------------- Makers
@@ -975,13 +989,14 @@ auto slow_sum(int n) -> int {
 
 // Real time, only to see that it runs
 void check_real_clock() {
-    Race<Numbers> race({.target_seconds = 0.001});
-    race.add("std::sort", [](auto& nums) { sort(nums.begin(), nums.end()); });
-    const auto growth = race.over_sizes({100, 200}, random_numbers);
+    Benchmark<Numbers> benchmark({.target_seconds = 0.001});
+    benchmark.add("std::sort",
+                  [](auto& nums) { sort(nums.begin(), nums.end()); });
+    const auto growth = benchmark.over_sizes({100, 200}, random_numbers);
     check_equal(*growth.seconds[1][0] > 1e-9, true, "real clock");
 
     // 10,000 additions and more take at least 1 us
-    Race<int> unused({.target_seconds = 0.001});
+    Benchmark<int> unused({.target_seconds = 0.001});
     unused.add("sum", [](int& n) { return slow_sum(n); });
     auto twenty = [](int, mt19937&) { return 20; };
     check_equal(*unused.over_sizes({1}, twenty).seconds[0][0] > 1e-6, true,
@@ -1107,18 +1122,18 @@ class FakePerf : public benchmark_detail::PerfSystem {
     int next_ = 10;
 };
 
-// One counting race whose algorithm "a" does what work_on says
+// One counting benchmark whose algorithm "a" does what work_on says
 template <typename Function>
 auto count_one(const shared_ptr<FakePerf>& perf, Function work_on,
-               RaceOptions options = {}) -> benchmark_detail::Counts {
-    Race<Item, int> race(options, fake_clock, perf);
-    race.add("a", [&](const Item& item) {
+               BenchmarkOptions options = {}) -> benchmark_detail::Counts {
+    Benchmark<Item, int> benchmark(options, fake_clock, perf);
+    benchmark.add("a", [&](const Item& item) {
         work(100);
         work_on(item);
         return 0;
     });
-    auto counts = race.counters(1, {
-                                       {"items", items}
+    auto counts = benchmark.counters(1, {
+                                            {"items", items}
     });
     counts.warnings.erase(remove(counts.warnings.begin(), counts.warnings.end(),
                                  "not optimized, use ./r -f"),
@@ -1168,8 +1183,8 @@ void check_count_text() {
 void check_count_table() {
     auto perf = make_shared<FakePerf>();
     // One maximum run is 1 ms, so "huge" does not take part
-    Race<Numbers, int> race({.max_run = 0.001}, fake_clock, perf);
-    race.add("std::sort", [&](const Numbers& nums) {
+    Benchmark<Numbers, int> benchmark({.max_run = 0.001}, fake_clock, perf);
+    benchmark.add("std::sort", [&](const Numbers& nums) {
         work(nums[0] == 1 ? 150 : 20);
         perf->add(Event::INSTRUCTIONS, 3230);
         perf->add(Event::CYCLES, 4614);
@@ -1177,7 +1192,7 @@ void check_count_table() {
         return 0;
     });
     int runs = 0;
-    race.add("insertion", [&](const Numbers& nums) {
+    benchmark.add("insertion", [&](const Numbers& nums) {
         work(nums[0] == 1 ? 106 : 70);
         perf->add(Event::INSTRUCTIONS, 9140);
         perf->add(Event::CYCLES, 3515);
@@ -1193,11 +1208,11 @@ void check_count_table() {
         perf->add(Event::L3_WRITES, 4);
         return 0;
     });
-    race.add("huge", [](const Numbers&) { return work(5000), 0; });
+    benchmark.add("huge", [](const Numbers&) { return work(5000), 0; });
     auto ones = [](int n, mt19937&) { return Numbers(n, 1); };
-    auto counts = race.counters(64, {
-                                        {"ones",  ones },
-                                        {"zeros", zeros}
+    auto counts = benchmark.counters(64, {
+                                             {"ones",  ones },
+                                             {"zeros", zeros}
     });
     counts.warnings.clear();
     check_equal(
@@ -1250,11 +1265,12 @@ struct Tracked {
 };
 
 void check_long_names() {
-    Race<Item, int> race({.max_run = 0.001}, fake_clock,
-                         make_shared<FakePerf>());
-    race.add("bubble sort with flag", [](const Item&) { return work(5e3), 0; });
-    const auto counts = race.counters(1, {
-                                             {"items", items}
+    Benchmark<Item, int> benchmark({.max_run = 0.001}, fake_clock,
+                                   make_shared<FakePerf>());
+    benchmark.add("bubble sort with flag",
+                  [](const Item&) { return work(5e3), 0; });
+    const auto counts = benchmark.counters(1, {
+                                                  {"items", items}
     });
     check_equal(has(counts.text(), "bubble sort with flag not measured"), true,
                 "a space after a long name");
@@ -1263,10 +1279,11 @@ void check_long_names() {
 void check_count_order() {
     auto perf = make_shared<FakePerf>();
     auto maker = [&](int, mt19937&) { return Tracked(perf.get()); };
-    auto check = [&](const auto& race, const string& once, const string& name) {
+    auto check = [&](const auto& benchmark, const string& once,
+                     const string& name) {
         perf->log.clear();
-        const auto counts = race.counters(1, {
-                                                 {"tracked", maker}
+        const auto counts = benchmark.counters(1, {
+                                                      {"tracked", maker}
         });
         string log = perf->log;
         // First, two trials and twice the cost of counting
@@ -1288,17 +1305,17 @@ void check_count_order() {
                     name + ": only the run is counted");
     };
 
-    Race<Tracked> changes({}, fake_clock, perf);
+    Benchmark<Tracked> changes({}, fake_clock, perf);
     changes.add("a", [](Tracked& input) { work(100), input.note("run"); });
     check(changes, "make copy run ", "form 1");
 
-    Race<Tracked, int> returns({}, fake_clock, perf);
+    Benchmark<Tracked, int> returns({}, fake_clock, perf);
     returns.add("a", [](const Tracked& input) {
         return work(100), input.note("run"), 0;
     });
     check(returns, "make run ", "form 2");
 
-    Race<Tracked, int> builds({}, fake_clock, perf);
+    Benchmark<Tracked, int> builds({}, fake_clock, perf);
     builds.add(
         "a", [](const Tracked& input) { return input.note("build"), 1; },
         [](int&, const Tracked& input) {
@@ -1313,17 +1330,17 @@ void check_count_inputs() {
     auto inputs_of = [&](const vector<LogCost>& costs, double slower = 1) {
         map<string, vector<unsigned>> inputs;
         map<string, vector<unsigned>> timed;
-        Race<Item, int> race({}, fake_clock, perf);
+        Benchmark<Item, int> benchmark({}, fake_clock, perf);
         for (const auto& [name, microseconds] : costs) {
-            race.add(name, [&, name, microseconds](const Item& item) {
+            benchmark.add(name, [&, name, microseconds](const Item& item) {
                 work(microseconds * slower);
                 (perf->on_count() > 0 ? inputs : timed)[name].push_back(
                     item.id);
                 return 0;
             });
         }
-        (void)race.counters(1, {
-                                   {"items", items}
+        (void)benchmark.counters(1, {
+                                        {"items", items}
         });
         set<unsigned> all;
         size_t count = 0;
@@ -1367,19 +1384,19 @@ void check_group_sizes() {
     auto runs_of = [](double make, double build, double run) {
         auto perf = make_shared<FakePerf>();
         int runs = 0;
-        Race<int, int> race({}, fake_clock, perf);
-        race.add(
+        Benchmark<int, int> benchmark({}, fake_clock, perf);
+        benchmark.add(
             "a", [&](int) { return work(build), 0; },
             [&](int&, int) {
                 work(run);
                 runs += perf->on_count();
                 return 0;
             });
-        (void)race.counters(1, {
-                                   {"n", [&](int n, mt19937&) {
-                                        work(make);
-                                        return n;
-                                    }}
+        (void)benchmark.counters(1, {
+                                        {"n", [&](int n, mt19937&) {
+                                             work(make);
+                                             return n;
+                                         }}
         });
         return runs;
     };
@@ -1581,15 +1598,15 @@ void check_missing_counters() {
 
 void check_count_threads() {
     for (int threads : {0, 2}) {
-        Race<Item, int> race({.threads = threads}, fake_clock,
-                             make_shared<FakePerf>());
-        race.add("a", [](const Item&) { return 0; });
+        Benchmark<Item, int> benchmark({.threads = threads}, fake_clock,
+                                       make_shared<FakePerf>());
+        benchmark.add("a", [](const Item&) { return 0; });
         check_equal(error_of([&] {
-                        return race.counters(1, {
-                                                    {"items", items}
+                        return benchmark.counters(1, {
+                                                         {"items", items}
                         });
                     }),
-                    string("invalid: Race: counters() needs .threads = 1, "
+                    string("invalid: Benchmark: counters() needs .threads = 1, "
                            "because only one thread is counted"),
                     "threads");
     }
@@ -1609,7 +1626,7 @@ void check_count_threads() {
 
     // Only during the runs
     auto perf = make_shared<FakePerf>();
-    Race<int, int> builds({}, fake_clock, perf);
+    Benchmark<int, int> builds({}, fake_clock, perf);
     builds.add(
         "a", [&](int) { return perf->others += 1, 0; },
         [&](int&, int) {
@@ -1639,20 +1656,20 @@ void check_count_threads() {
     auto is_invalid = [](auto function, const string& name) {
         check_equal(error_of(function).substr(0, 9), string("invalid: "), name);
     };
-    Race<Item, int> race({}, fake_clock, make_shared<FakePerf>());
+    Benchmark<Item, int> benchmark({}, fake_clock, make_shared<FakePerf>());
     is_invalid(
         [&] {
-            return race.counters(1, {
-                                        {"items", items}
+            return benchmark.counters(1, {
+                                             {"items", items}
             });
         },
         "no algorithm");
-    race.add("a", [](const Item&) { return 0; });
-    is_invalid([&] { return race.counters(1, {}); }, "no kind of input");
+    benchmark.add("a", [](const Item&) { return 0; });
+    is_invalid([&] { return benchmark.counters(1, {}); }, "no kind of input");
     is_invalid(
         [&] {
-            return race.counters(0, {
-                                        {"items", items}
+            return benchmark.counters(0, {
+                                             {"items", items}
             });
         },
         "size 0");
@@ -1679,12 +1696,13 @@ auto has_real_counters() -> bool {
 
 // Another profiler can disturb one try
 template <typename Input, typename Result>
-auto real_rows(const Race<Input, Result>& race, int n,
-               const vector<pair<string, typename Race<Input, Result>::Maker>>&
-                   makers) -> vector<benchmark_detail::CountRow> {
+auto real_rows(
+    const Benchmark<Input, Result>& benchmark, int n,
+    const vector<pair<string, typename Benchmark<Input, Result>::Maker>>&
+        makers) -> vector<benchmark_detail::CountRow> {
     string text;
     for (int i = 0; i < 3; i++) {
-        const auto counts = race.counters(n, makers);
+        const auto counts = benchmark.counters(n, makers);
         vector<benchmark_detail::CountRow> rows;
         bool is_complete = true;
         for (const auto& kind : counts.kinds) {
@@ -1707,8 +1725,8 @@ void check_real_counters() {
         print("Skipped the tests of the real counters, there are none");
         return;
     }
-    Race<Numbers, long> race({.target_seconds = 0.005});
-    race.add("sum of the large ones", [](const Numbers& nums) {
+    Benchmark<Numbers, long> benchmark({.target_seconds = 0.005});
+    benchmark.add("sum of the large ones", [](const Numbers& nums) {
         long sum = 0;
         for (int num : nums) {
             if (num >= 500'000) {
@@ -1720,12 +1738,12 @@ void check_real_counters() {
         return sum;
     });
     const auto small =
-        real_rows(race, 1000,
+        real_rows(benchmark, 1000,
                   {
                       {"random", random_numbers},
                       {"sorted", sorted_numbers}
     });
-    const auto large = real_rows(race, 10'000,
+    const auto large = real_rows(benchmark, 10'000,
                                  {
                                      {"random", random_numbers}
     });
@@ -1746,9 +1764,9 @@ void check_real_counters() {
 
     // Nothing but the call is left of an empty function, in every form
     auto number = [](int n, mt19937&) { return n; };
-    Race<int> changes({.target_seconds = 0.001});
+    Benchmark<int> changes({.target_seconds = 0.001});
     changes.add("form 1", [](int&) {});
-    Race<int, int> returns({.target_seconds = 0.001});
+    Benchmark<int, int> returns({.target_seconds = 0.001});
     returns.add("form 2", [](const int&) { return 0; });
     returns.add(
         "form 3", [](const int&) { return 0; },
@@ -1768,7 +1786,7 @@ void check_real_counters() {
         check_equal(*row.instructions.value < most, true, "empty " + row.name);
     }
 
-    Race<int, int> threads({.target_seconds = 0.001});
+    Benchmark<int, int> threads({.target_seconds = 0.001});
     threads.add("a", [](const int&) {
         int sum = 0;
         thread([&] { sum = slow_sum(22); }).join();
@@ -1805,7 +1823,7 @@ void self_check() {
     check_seed();
     check_forms();
     check_crossover_rules();
-    check_crossover_race();
+    check_crossover_benchmark();
     check_threads();
     check_warnings();
     check_errors();

@@ -12,39 +12,45 @@
 #include <vector>
 
 // -----------------------------------------------------------------------------
-// Race: compares algorithms fairly
+// Benchmark: compares algorithms fairly
 // -----------------------------------------------------------------------------
 // Usage in demo(), and then ./r -f Name for an optimized build:
-//     Race<vector<int>> race;
-//     race.add("merge", [](auto& arr) { merge_sort(arr); });
-//     race.add("std::sort", [](auto& arr) { sort(arr.begin(), arr.end()); });
+//     Benchmark<vector<int>> benchmark;
+//     benchmark.add("merge", [](auto& arr) { merge_sort(arr); });
+//     benchmark.add("std::sort",
+//                   [](auto& arr) { sort(arr.begin(), arr.end()); });
 //
 //     // How the time grows
-//     print(race.over_sizes({250, 500, 1000, 2000}, random_numbers));
+//     print(benchmark.over_sizes({250, 500, 1000, 2000}, random_numbers));
 //     // Who wins on which kind of input
-//     print(race.over_inputs(4000, {{"random", random_numbers},
-//                                   {"sorted", sorted_numbers}}));
+//     print(benchmark.over_inputs(4000, {{"random", random_numbers},
+//                                        {"sorted", sorted_numbers}}));
 //     // From which size on one is faster than the other
-//     print(race.crossover("merge", "std::sort", 8, 2048, random_numbers));
+//     print(benchmark.crossover("merge", "std::sort", 8, 2048,
+//                               random_numbers));
 //     // Why: what the processor did in one run
-//     print(race.counters(64, {{"random", random_numbers}}));
+//     print(benchmark.counters(64, {{"random", random_numbers}}));
 //
 // There are three forms:
-//     Race<Input> race;          // 1. The function changes the input
-//     race.add(name, function);  //    function(Input&)
+//     // 1. The function changes the input
+//     Benchmark<Input> benchmark;
+//     benchmark.add(name, function);  // function(Input&)
 //
-//     Race<Input, Result> race;  // 2. The function returns a result
-//     race.add(name, function);  //    function(const Input&)
+//     // 2. The function returns a result
+//     Benchmark<Input, Result> benchmark;
+//     benchmark.add(name, function);  // function(const Input&)
 //
 //     // 3. Something is built first, which is not timed
-//     race.add(name, build, function);  // function(built&, const Input&)
+//     benchmark.add(name, build, function);  // function(built&, const Input&)
 //
 // - An input comes from a maker, Input(int n, mt19937& generator). For
 //   vector<int>: random_numbers, sorted_numbers, reversed_numbers, few_values.
-// - All algorithms must give equal results, otherwise the race is an error. If
-//   several results are correct: race.same_if([](auto& a, auto& b) { ... });
+// - All algorithms must give equal results, otherwise the benchmark is an
+//   error. If several results are correct:
+//       benchmark.same_if([](auto& a, auto& b) { ... });
 //   Pointers need it too, because == compares only their addresses.
-// - Options: Race<Input> race({.max_run = 1, .threads = 0}); see RaceOptions.
+// - Options, see BenchmarkOptions:
+//       Benchmark<Input> benchmark({.max_run = 1, .threads = 0});
 //   Without .threads = 0, OpenMP and TBB get one thread.
 // - One operation of a few nanoseconds must be repeated in the function.
 //
@@ -71,7 +77,7 @@
 // - It takes at least ten inputs per algorithm, also if they are slow to make.
 // -----------------------------------------------------------------------------
 template <typename Input, typename Result = void>
-class Race {
+class Benchmark {
     // What is compared: the results, or the changed inputs
     using Out = std::conditional_t<std::is_void_v<Result>, Input, Result>;
     using Algorithm = benchmark_detail::Algorithm<Input, Out>;
@@ -81,8 +87,8 @@ class Race {
     using Maker = std::function<Input(int, std::mt19937&)>;
 
     // Only the tests of the library use another clock and other counters
-    explicit Race(
-        RaceOptions options = {},
+    explicit Benchmark(
+        BenchmarkOptions options = {},
         benchmark_detail::Clock clock = benchmark_detail::steady_seconds,
         std::shared_ptr<benchmark_detail::PerfSystem> perf =
             std::make_shared<benchmark_detail::RealPerf>())
@@ -90,10 +96,11 @@ class Race {
         // Written so that NaN is an error too
         if (!(options.target_seconds > 0) || !(options.max_run > 0)) {
             throw std::invalid_argument(
-                "Race: target_seconds and max_run must be above 0");
+                "Benchmark: target_seconds and max_run must be above 0");
         }
         if (options.threads < 0) {
-            throw std::invalid_argument("Race: threads must not be negative");
+            throw std::invalid_argument(
+                "Benchmark: threads must not be negative");
         }
         if constexpr (benchmark_detail::has_equality<Out>()) {
             same_ = [](const Out& a, const Out& b) -> bool { return a == b; };
@@ -108,11 +115,12 @@ class Race {
             // Such a function takes the input by value or as const Input&
             constexpr bool kChangesNothing =
                 std::is_invocable_v<Function&, Input>;
-            static_assert(kIsValid, "Race: the function must take an Input&");
+            static_assert(kIsValid,
+                          "Benchmark: the function must take an Input&");
             static_assert(
                 !kChangesNothing,
-                "Race: the function must take an Input& and change it. "
-                "If it returns a result, write Race<Input, Result>");
+                "Benchmark: the function must take an Input& and change it. "
+                "If it returns a result, write Benchmark<Input, Result>");
             if constexpr (kIsValid && !kChangesNothing) {
                 algorithms_.push_back(
                     {std::move(name),
@@ -123,11 +131,12 @@ class Race {
             constexpr bool kIsValid =
                 std::is_invocable_v<Function&, const Input&>;
             static_assert(kIsValid,
-                          "Race: the function must take a const Input&");
+                          "Benchmark: the function must take a const Input&");
             if constexpr (kIsValid) {
                 using Returned = std::invoke_result_t<Function&, const Input&>;
                 constexpr bool kFits = benchmark_detail::kFits<Returned, Out>;
-                static_assert(kFits, "Race: the function must return a Result");
+                static_assert(kFits,
+                              "Benchmark: the function must return a Result");
                 if constexpr (kFits) {
                     algorithms_.push_back(
                         {std::move(name),
@@ -140,22 +149,25 @@ class Race {
 
     template <typename Build, typename Function>
     void add(std::string name, Build build, Function function) {
-        static_assert(!std::is_void_v<Result>,
-                      "Race: with a build function, write Race<Input, Result>");
+        static_assert(
+            !std::is_void_v<Result>,
+            "Benchmark: with a build function, write Benchmark<Input, Result>");
         check_name(name);
         if constexpr (!std::is_void_v<Result>) {
             using Built =
                 std::decay_t<std::invoke_result_t<Build&, const Input&>>;
             constexpr bool kIsValid =
                 std::is_invocable_v<Function&, Built&, const Input&>;
-            static_assert(kIsValid,
-                          "Race: the function must take what was built, and a "
-                          "const Input&");
+            static_assert(
+                kIsValid,
+                "Benchmark: the function must take what was built, and a "
+                "const Input&");
             if constexpr (kIsValid) {
                 using Returned =
                     std::invoke_result_t<Function&, Built&, const Input&>;
                 constexpr bool kFits = benchmark_detail::kFits<Returned, Out>;
-                static_assert(kFits, "Race: the function must return a Result");
+                static_assert(kFits,
+                              "Benchmark: the function must return a Result");
                 if constexpr (kFits) {
                     algorithms_.push_back(
                         {std::move(name),
@@ -177,11 +189,13 @@ class Race {
                                   const Maker& maker) const
         -> benchmark_detail::Growth {
         check_ready();
-        if (sizes.empty()) { throw std::invalid_argument("Race: no size"); }
+        if (sizes.empty()) {
+            throw std::invalid_argument("Benchmark: no size");
+        }
         for (size_t i = 0; i < sizes.size(); i++) {
             check_size(sizes[i]);
             if (i > 0 && sizes[i] <= sizes[i - 1]) {
-                throw std::invalid_argument("Race: the sizes must go up");
+                throw std::invalid_argument("Benchmark: the sizes must go up");
             }
         }
 
@@ -232,7 +246,8 @@ class Race {
         check_kinds(n, makers);
         if (options_.threads != 1) {
             throw std::invalid_argument(
-                "Race: counters() needs .threads = 1, because only one thread "
+                "Benchmark: counters() needs .threads = 1, because only one "
+                "thread "
                 "is counted");
         }
 
@@ -280,12 +295,12 @@ class Race {
         check_size(low);
         if (a == b) {
             throw std::invalid_argument(
-                "Race: crossover() needs two algorithms");
+                "Benchmark: crossover() needs two algorithms");
         }
         const auto sizes = benchmark_detail::crossover_sizes(low, high);
         if (low >= high || sizes.size() < 3) {
             throw std::invalid_argument(
-                "Race: crossover() needs at least three sizes from low to "
+                "Benchmark: crossover() needs at least three sizes from low to "
                 "high");
         }
 
@@ -317,7 +332,7 @@ class Race {
     void check_name(const std::string& name) const {
         for (const auto& algorithm : algorithms_) {
             if (algorithm.name == name) {
-                throw std::invalid_argument("Race: " + name +
+                throw std::invalid_argument("Benchmark: " + name +
                                             " was already added");
             }
         }
@@ -325,7 +340,7 @@ class Race {
 
     void check_ready() const {
         if (algorithms_.empty()) {
-            throw std::invalid_argument("Race: no algorithm");
+            throw std::invalid_argument("Benchmark: no algorithm");
         }
     }
 
@@ -334,19 +349,21 @@ class Race {
         check_ready();
         check_size(n);
         if (makers.empty()) {
-            throw std::invalid_argument("Race: no kind of input");
+            throw std::invalid_argument("Benchmark: no kind of input");
         }
     }
 
     static void check_size(int n) {
-        if (n < 1) { throw std::invalid_argument("Race: n must be above 0"); }
+        if (n < 1) {
+            throw std::invalid_argument("Benchmark: n must be above 0");
+        }
     }
 
     [[nodiscard]] auto find(const std::string& name) const -> const Algorithm* {
         for (const auto& algorithm : algorithms_) {
             if (algorithm.name == name) { return &algorithm; }
         }
-        throw std::invalid_argument("Race: there is no algorithm " + name);
+        throw std::invalid_argument("Benchmark: there is no algorithm " + name);
     }
 
     [[nodiscard]] auto everybody() const -> std::vector<const Algorithm*> {
@@ -371,14 +388,15 @@ class Race {
             std::move(algorithms), n, maker, same_, options_, clock_);
     }
 
-    RaceOptions options_;
+    BenchmarkOptions options_;
     benchmark_detail::Clock clock_;
     std::shared_ptr<benchmark_detail::PerfSystem> perf_;
     std::vector<Algorithm> algorithms_;
     std::function<bool(const Out&, const Out&)> same_;
 };
 
-// Makers for a Race. The first three hold the same numbers in another order.
+// Makers for a Benchmark. The first three hold the same numbers in another
+// order.
 inline auto random_numbers(int n, std::mt19937& generator) -> std::vector<int> {
     std::vector<int> numbers(static_cast<size_t>(n));
     for (int& number : numbers) {

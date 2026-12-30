@@ -96,17 +96,17 @@ if(NOT MSVC)
 
   add_compile_test(BenchmarkTest Benchmark.cpp VALID "")
   add_compile_test(BenchmarkTest Benchmark.cpp BUILD_WITHOUT_RESULT
-                   "Race: with a build function, write Race<Input, Result>")
+                   "Benchmark: with a build function, write Benchmark<Input, Result>")
   add_compile_test(BenchmarkTest Benchmark.cpp WRONG_FUNCTION
-                   "Race: the function must take a const Input&")
+                   "Benchmark: the function must take a const Input&")
   add_compile_test(BenchmarkTest Benchmark.cpp BY_VALUE
-                   "Race: the function must take an Input& and change it")
+                   "Benchmark: the function must take an Input& and change it")
   add_compile_test(BenchmarkTest Benchmark.cpp OTHER_RESULT
-                   "Race: the function must return a Result")
+                   "Benchmark: the function must return a Result")
   add_compile_test(BenchmarkTest Benchmark.cpp CUT_RESULT
-                   "Race: the function must return a Result")
+                   "Benchmark: the function must return a Result")
   add_compile_test(BenchmarkTest Benchmark.cpp NO_RESULT
-                   "Race: the function must return a Result")
+                   "Benchmark: the function must return a Result")
   add_compile_test(BenchmarkTest Benchmark.cpp WITHOUT_INPUT
-                   "Race: the function must take what was built")
+                   "Benchmark: the function must take what was built")
 endif()

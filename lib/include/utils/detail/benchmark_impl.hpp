@@ -37,8 +37,8 @@
 #define BENCHMARK_HAS_OPENMP 0
 #endif
 
-// How a Race measures. Times are in seconds.
-struct RaceOptions {
+// How a Benchmark measures. Times are in seconds.
+struct BenchmarkOptions {
     double target_seconds = 0.1;  // aim per algorithm and size, not a limit
     double max_run = 0.1;  // algorithms with slower runs do not take part
     int threads = 1;       // for OpenMP and TBB, 0 leaves them alone
@@ -339,8 +339,8 @@ consteval auto has_equality() -> bool {
     return std::equality_comparable<T>;
 }
 
-// True if a function that returns From fits a Race with the Result To. Without
-// this, 1.2 and 1.9 would both become 1 and count as equal.
+// True if a function that returns From fits a Benchmark with the Result To.
+// Without this, 1.2 and 1.9 would both become 1 and count as equal.
 template <typename From, typename To>
 constexpr bool kFits = std::is_convertible_v<From, To> &&
                        !(std::is_floating_point_v<std::remove_cvref_t<From>> &&
@@ -363,7 +363,7 @@ inline auto runs_needed(double seconds) -> double {
         std::ceil(kGroupSeconds / std::max(seconds, kShortestTime) - 1e-6));
 }
 
-// Collects the warnings of a race, with the names of the algorithms
+// Collects the warnings of a benchmark, with the names of the algorithms
 class Warnings {
   public:
 
@@ -464,7 +464,8 @@ class Comparison {
     using Same = std::function<bool(const Out&, const Out&)>;
 
     Comparison(std::vector<const Entry*> algorithms, int n, const Maker& maker,
-               const Same& same, const RaceOptions& options, const Clock& clock)
+               const Same& same, const BenchmarkOptions& options,
+               const Clock& clock)
         : algorithms_(std::move(algorithms)),
           n_(n),
           maker_(maker),
@@ -625,14 +626,15 @@ class Comparison {
                  const std::string& other_name) const {
         if (!same_) {
             throw std::logic_error(
-                "Race: the results have no ==, so say with same_if() which "
+                "Benchmark: the results have no ==, so say with same_if() "
+                "which "
                 "ones "
                 "are equal");
         }
         if (!same_(first[0].value, other[0].value)) {
-            throw std::logic_error(
-                fmt::format("Race: {} and {} give different results for n = {}",
-                            first_name, other_name, n_));
+            throw std::logic_error(fmt::format(
+                "Benchmark: {} and {} give different results for n = {}",
+                first_name, other_name, n_));
         }
     }
 
@@ -694,7 +696,7 @@ class Comparison {
     int n_;
     const Maker& maker_;
     const Same& same_;
-    const RaceOptions& options_;
+    const BenchmarkOptions& options_;
     const Clock& clock_;
 
     // From the warm-up, in seconds per run

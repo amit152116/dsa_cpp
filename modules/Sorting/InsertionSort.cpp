@@ -40,11 +40,12 @@ void demo() {
 
     // Why it beats std::sort on small arrays: it executes more instructions,
     // but the processor guesses wrong less often
-    Race<vector<int>> race;
-    race.add("insertion", [](auto& nums) { return insertion_sort(nums); });
-    race.add("std::sort", [](auto& nums) { sort(nums.begin(), nums.end()); });
+    Benchmark<vector<int>> benchmark;
+    benchmark.add("insertion", [](auto& nums) { return insertion_sort(nums); });
+    benchmark.add("std::sort",
+                  [](auto& nums) { sort(nums.begin(), nums.end()); });
     put('\n');
-    print(race.counters(
+    print(benchmark.counters(
         64, {
                 {"random", random_numbers},
                 {"sorted", sorted_numbers}
