@@ -36,7 +36,8 @@ void self_check() { sorts_correctly(selection_sort); }
 
 void demo() {
     int n = 1000;
-    auto arr = generate_random_nums(n, 42, Range{.max = 1000});
+    mt19937 generator(42);
+    auto arr = random_numbers({.max = 1000})(n, generator);
     print(n);
 
     int count = selection_sort(arr);

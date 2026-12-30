@@ -69,7 +69,8 @@ void self_check() {
 
 void demo() {
     int n = 20;
-    auto input = generate_random_nums(n, 42, Range{.max = 25});
+    mt19937 generator(42);
+    auto input = random_numbers({.max = 25})(n, generator);
     print("Size of the array  :", n);
     replay(input, [](auto& arr) {
         merge_sort(arr, 0, static_cast<int>(arr.size()) - 1);

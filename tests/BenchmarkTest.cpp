@@ -5,6 +5,7 @@
 #include "utils/benchmark.hpp"
 #include "utils/check.hpp"
 #include "utils/logger.hpp"
+#include "utils/randomNumbers.hpp"
 
 #include <array>
 #include <cerrno>
@@ -624,11 +625,11 @@ void check_forms() {
         return 5;  // a result that nobody asked for
     });
     check_equal(
-        error_of([&] { return sorts.over_sizes({1, 9}, random_numbers); }),
+        error_of([&] { return sorts.over_sizes({1, 9}, random_numbers()); }),
         string("none"), "form 1, equal");
     sorts.add("broken", [](auto& nums) { nums.back()++; });
     check_equal(
-        error_of([&] { return sorts.over_sizes({9}, sorted_numbers); }),
+        error_of([&] { return sorts.over_sizes({9}, sorted_numbers()); }),
         string("logic: Benchmark: std::sort and broken give different results "
                "for n = 9"),
         "form 1, different");
@@ -663,7 +664,7 @@ void check_forms() {
         });
     lookups.add("count", [](const auto& nums) { return ssize(nums); });
     check_equal(
-        error_of([&] { return lookups.over_sizes({3, 30}, random_numbers); }),
+        error_of([&] { return lookups.over_sizes({3, 30}, random_numbers()); }),
         string("none"), "form 3 gets the tree and the input");
 
     Benchmark<int, Path> paths(quick);
@@ -971,15 +972,29 @@ void check_makers() {
     mt19937 b(1);
     mt19937 c(1);
     mt19937 d(1);
-    auto random = random_numbers(500, a);
+    auto random = random_numbers()(500, a);
     check_equal(random.size(), size_t{500}, "random size");
     check_equal(is_sorted(random.begin(), random.end()), false, "random order");
     sort(random.begin(), random.end());
-    check_equal(sorted_numbers(500, b), random, "sorted, the same numbers");
+    check_equal(sorted_numbers()(500, b), random, "sorted, the same numbers");
     reverse(random.begin(), random.end());
-    check_equal(reversed_numbers(500, c), random, "reversed, the same numbers");
-    const auto few = few_values(500, d);
+    check_equal(reversed_numbers()(500, c), random,
+                "reversed, the same numbers");
+    const auto few = few_values()(500, d);
     check_equal(set(few.begin(), few.end()).size(), size_t{10}, "ten values");
+
+    const auto dice = random_numbers({.min = 1, .max = 6})(500, d);
+    check_equal(set(dice.begin(), dice.end()), set{1, 2, 3, 4, 5, 6}, "range");
+    mt19937 e(1);
+    mt19937 f(1);
+    mt19937 g(1);
+    auto small = random_numbers({.min = -5, .max = 5})(500, e);
+    sort(small.begin(), small.end());
+    check_equal(sorted_numbers({.min = -5, .max = 5})(500, f), small,
+                "sorted range");
+    reverse(small.begin(), small.end());
+    check_equal(reversed_numbers({.min = -5, .max = 5})(500, g), small,
+                "reversed range");
 }
 
 // clang may remove a pure function if nobody uses its result
@@ -992,7 +1007,7 @@ void check_real_clock() {
     Benchmark<Numbers> benchmark({.target_seconds = 0.001});
     benchmark.add("std::sort",
                   [](auto& nums) { sort(nums.begin(), nums.end()); });
-    const auto growth = benchmark.over_sizes({100, 200}, random_numbers);
+    const auto growth = benchmark.over_sizes({100, 200}, random_numbers());
     check_equal(*growth.seconds[1][0] > 1e-9, true, "real clock");
 
     // 10,000 additions and more take at least 1 us
@@ -1737,15 +1752,15 @@ void check_real_counters() {
         }
         return sum;
     });
-    const auto small =
-        real_rows(benchmark, 1000,
-                  {
-                      {"random", random_numbers},
-                      {"sorted", sorted_numbers}
+    const auto small = real_rows(
+        benchmark, 1000,
+        {
+            {"random", random_numbers()},
+            {"sorted", sorted_numbers()}
     });
     const auto large = real_rows(benchmark, 10'000,
                                  {
-                                     {"random", random_numbers}
+                                     {"random", random_numbers()}
     });
     if (small.empty() || large.empty()) { return; }
     const auto& random = small[0];

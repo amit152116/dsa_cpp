@@ -6,6 +6,7 @@
 #include "utils/benchmark.hpp"
 #include "utils/check.hpp"
 #include "utils/logger.hpp"
+#include "utils/randomNumbers.hpp"
 
 #include "bits/stdc++.h"
 #include <cmath>
@@ -82,7 +83,8 @@ void demo() {
 
     // This benchmark is about threads, so they are not limited. merge_sort
     // needs up to a second in a Debug build.
-    Benchmark<Numbers, Numbers> benchmark({.max_run = 2, .threads = 0});
+    Benchmark<Numbers, Numbers> benchmark(
+        {.max_run = 2, .threads = 0, .seed = 4});
 
     // Every sort gets the numbers and a buffer, which is not timed
     auto with_buffer = [](const Numbers& nums) {
@@ -112,8 +114,12 @@ void demo() {
     });
 
     print("No. of threads:", std::thread::hardware_concurrency());
-    print(benchmark.over_inputs(1'000'000, {
-                                               {"random", random_numbers}
+    print(benchmark.over_inputs(1'000'000,
+                                {
+                                    {"random",   random_numbers()             },
+                                    {"random2",  random_numbers({.max = 9999})},
+                                    {"sorted",   sorted_numbers()             },
+                                    {"reversed", reversed_numbers()           },
     }));
 }
 

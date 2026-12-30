@@ -31,7 +31,8 @@ void self_check() { sorts_correctly(insertion_sort); }
 
 void demo() {
     int n = 1000;
-    auto arr = generate_random_nums(n, 42, Range{.max = 1000});
+    mt19937 generator(42);
+    auto arr = random_numbers({.max = 1000})(n, generator);
     int count = insertion_sort(arr);
     for (auto i : arr) {
         put(i, ' ');
@@ -47,8 +48,8 @@ void demo() {
     put('\n');
     print(benchmark.counters(
         64, {
-                {"random", random_numbers},
-                {"sorted", sorted_numbers}
+                {"random", random_numbers()},
+                {"sorted", sorted_numbers()}
     }));
 }
 

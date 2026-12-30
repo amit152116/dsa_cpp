@@ -1,7 +1,6 @@
 #pragma once
 #include "utils/detail/benchmark_impl.hpp"
 
-#include <algorithm>
 #include <functional>
 #include <memory>
 #include <random>
@@ -21,15 +20,15 @@
 //                   [](auto& arr) { sort(arr.begin(), arr.end()); });
 //
 //     // How the time grows
-//     print(benchmark.over_sizes({250, 500, 1000, 2000}, random_numbers));
+//     print(benchmark.over_sizes({250, 500, 1000, 2000}, random_numbers()));
 //     // Who wins on which kind of input
-//     print(benchmark.over_inputs(4000, {{"random", random_numbers},
-//                                        {"sorted", sorted_numbers}}));
+//     print(benchmark.over_inputs(4000, {{"random", random_numbers()},
+//                                        {"sorted", sorted_numbers()}}));
 //     // From which size on one is faster than the other
 //     print(benchmark.crossover("merge", "std::sort", 8, 2048,
-//                               random_numbers));
+//                               random_numbers()));
 //     // Why: what the processor did in one run
-//     print(benchmark.counters(64, {{"random", random_numbers}}));
+//     print(benchmark.counters(64, {{"random", random_numbers()}}));
 //
 // There are three forms:
 //     // 1. The function changes the input
@@ -43,8 +42,14 @@
 //     // 3. Something is built first, which is not timed
 //     benchmark.add(name, build, function);  // function(built&, const Input&)
 //
-// - An input comes from a maker, Input(int n, mt19937& generator). For
-//   vector<int>: random_numbers, sorted_numbers, reversed_numbers, few_values.
+// - An input comes from a maker, a function that builds one input of size n.
+//   Take all random values from the generator, so that a run can be repeated:
+//       auto maze = [](int n, mt19937& generator) {
+//           return random_grid(n, n, 0.3, generator);
+//       };
+//   utils/randomNumbers.hpp has functions that return a maker for vector<int>:
+//   random_numbers(), random_numbers({.max = 25}), sorted_numbers(),
+//   reversed_numbers() and few_values().
 // - All algorithms must give equal results, otherwise the benchmark is an
 //   error. If several results are correct:
 //       benchmark.same_if([](auto& a, auto& b) { ... });
@@ -394,35 +399,3 @@ class Benchmark {
     std::vector<Algorithm> algorithms_;
     std::function<bool(const Out&, const Out&)> same_;
 };
-
-// Makers for a Benchmark. The first three hold the same numbers in another
-// order.
-inline auto random_numbers(int n, std::mt19937& generator) -> std::vector<int> {
-    std::vector<int> numbers(static_cast<size_t>(n));
-    for (int& number : numbers) {
-        number = static_cast<int>(generator() % 1'000'000);
-    }
-    return numbers;
-}
-
-inline auto sorted_numbers(int n, std::mt19937& generator) -> std::vector<int> {
-    auto numbers = random_numbers(n, generator);
-    std::sort(numbers.begin(), numbers.end());
-    return numbers;
-}
-
-inline auto reversed_numbers(int n,
-                             std::mt19937& generator) -> std::vector<int> {
-    auto numbers = sorted_numbers(n, generator);
-    std::reverse(numbers.begin(), numbers.end());
-    return numbers;
-}
-
-// Only 10 different numbers
-inline auto few_values(int n, std::mt19937& generator) -> std::vector<int> {
-    auto numbers = random_numbers(n, generator);
-    for (int& number : numbers) {
-        number %= 10;
-    }
-    return numbers;
-}

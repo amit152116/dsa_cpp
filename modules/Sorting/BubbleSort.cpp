@@ -34,7 +34,8 @@ void self_check() { sorts_correctly(bubble_sort); }
 
 void demo() {
     int n = 1000;
-    auto arr = generate_random_nums(n, 42, Range{.max = 1000});
+    mt19937 generator(42);
+    auto arr = random_numbers({.max = 1000})(n, generator);
     int count = bubble_sort(arr);
     print("No of swaps required :", count);
     for (int i = 0; i < n; i++) {
